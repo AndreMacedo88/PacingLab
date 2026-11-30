@@ -36,6 +36,13 @@ enum class Sex(val weighting: BanisterWeighting) {
     FEMALE(BanisterWeighting.FEMALE),
 }
 
+/** How physical controls and cards look; mirrors the design system's Physicality. Controls and cards by default. */
+enum class DepthChoice {
+    FLAT,
+    CONTROLS,
+    CARDS,
+}
+
 enum class DarkMode {
     SYSTEM,
     LIGHT,
@@ -79,6 +86,7 @@ data class UserPreferences(
     val sessionMergeGap: Duration = TrainingSessions.DEFAULT_MAX_GAP,
     val theme: ThemeChoice = ThemeChoice.INDIGO,
     val darkMode: DarkMode = DarkMode.SYSTEM,
+    val depth: DepthChoice = DepthChoice.CARDS,
     val speedByDefault: Boolean = false,
     val sleepNeed: Duration? = null,
     val strengthInLoad: Boolean = true,
@@ -108,6 +116,7 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
                 ?: TrainingSessions.DEFAULT_MAX_GAP,
             theme = values[THEME]?.let { name -> ThemeChoice.entries.firstOrNull { it.name == name } } ?: ThemeChoice.INDIGO,
             darkMode = values[DARK_MODE]?.let { name -> DarkMode.entries.firstOrNull { it.name == name } } ?: DarkMode.SYSTEM,
+            depth = values[DEPTH]?.let { name -> DepthChoice.entries.firstOrNull { it.name == name } } ?: DepthChoice.CARDS,
             speedByDefault = values[SPEED_BY_DEFAULT] ?: false,
             sleepNeed = values[SLEEP_NEED_MINUTES]?.let { Duration.ofMinutes(it.toLong()) },
             strengthInLoad = values[STRENGTH_IN_LOAD] ?: true,
@@ -147,6 +156,10 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
 
     suspend fun setDarkMode(mode: DarkMode) {
         dataStore.edit { it[DARK_MODE] = mode.name }
+    }
+
+    suspend fun setDepth(depth: DepthChoice) {
+        dataStore.edit { it[DEPTH] = depth.name }
     }
 
     suspend fun setSpeedByDefault(speed: Boolean) {
@@ -240,6 +253,7 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         private val SESSION_MERGE_GAP_MINUTES = intPreferencesKey("session_merge_gap_minutes")
         private val THEME = stringPreferencesKey("theme")
         private val DARK_MODE = stringPreferencesKey("dark_mode")
+        private val DEPTH = stringPreferencesKey("depth")
         private val SPEED_BY_DEFAULT = booleanPreferencesKey("speed_by_default")
         private val SLEEP_NEED_MINUTES = intPreferencesKey("sleep_need_minutes")
         private val STRENGTH_IN_LOAD = booleanPreferencesKey("strength_in_load")

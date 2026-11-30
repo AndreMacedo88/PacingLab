@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -61,6 +60,9 @@ import app.pacinglab.core.data.home.ClimateRole
 import app.pacinglab.core.data.home.ConnectResult
 import app.pacinglab.core.data.home.HomeAssistantProblem
 import app.pacinglab.core.data.home.HomeAssistantStatus
+import app.pacinglab.core.designsystem.component.KeyButton
+import app.pacinglab.core.designsystem.component.OutlinedKeyButton
+import app.pacinglab.core.designsystem.component.ToggleSwitch
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.model.home.HomeSensor
 import app.pacinglab.feature.settings.R
@@ -135,7 +137,7 @@ fun HomeAssistantScreen(
                     }
                 }
                 item { SendCard(state.status, onSending, onShowYaml) }
-                item { OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.home_assistant_disconnect)) } }
+                item { OutlinedKeyButton(onClick = onDisconnect) { Text(stringResource(R.string.home_assistant_disconnect)) } }
             }
         }
     }
@@ -200,7 +202,7 @@ private fun ConnectionCard(state: HomeAssistantUiState, zoneId: ZoneId, onConnec
             else -> Unit
         }
         if (state.connecting) LinearProgressIndicator(Modifier.fillMaxWidth())
-        Button(onClick = { onConnect(url, token) }, enabled = !state.connecting && url.isNotBlank() && token.isNotBlank()) {
+        KeyButton(onClick = { onConnect(url, token) }, enabled = !state.connecting && url.isNotBlank() && token.isNotBlank()) {
             Text(stringResource(R.string.home_assistant_connect))
         }
     }
@@ -274,7 +276,7 @@ private fun SendCard(status: HomeAssistantStatus, onSending: (Boolean) -> Unit, 
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
             )
-            Switch(checked = status.sending, onCheckedChange = null)
+            ToggleSwitch(checked = status.sending)
         }
         Detail(stringResource(R.string.home_assistant_send_summary))
         TextButton(onClick = onShowYaml) { Text(stringResource(R.string.home_assistant_show_yaml)) }

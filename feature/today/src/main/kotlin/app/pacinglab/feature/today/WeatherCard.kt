@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.data.weather.WeatherState
 import app.pacinglab.core.designsystem.component.CardHeader
+import app.pacinglab.core.designsystem.component.TonalKeyButton
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.core.model.WeatherCondition
@@ -69,7 +69,7 @@ internal fun WeatherCard(state: WeatherState?, locale: Locale, access: WeatherAc
 
                 WeatherState.NeedsLocation -> {
                     Note(stringResource(R.string.weather_needs_location))
-                    FilledTonalButton(onClick = access.onAllowLocation) {
+                    TonalKeyButton(onClick = access.onAllowLocation) {
                         Text(
                             stringResource(if (access.locationRefused) R.string.weather_open_settings else R.string.weather_allow_location),
                         )

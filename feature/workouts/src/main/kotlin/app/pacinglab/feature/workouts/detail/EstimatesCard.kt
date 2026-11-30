@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.component.CardHeader
+import app.pacinglab.core.designsystem.component.ToggleSwitch
 import app.pacinglab.feature.workouts.R
 
 /**
@@ -48,7 +49,7 @@ internal fun EstimatesCard(used: Boolean, onUsedChange: (Boolean) -> Unit, modif
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(checked = used, onCheckedChange = null)
+                ToggleSwitch(checked = used)
             }
         }
     }

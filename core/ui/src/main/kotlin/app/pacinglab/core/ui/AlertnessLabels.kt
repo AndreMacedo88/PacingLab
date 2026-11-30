@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +34,7 @@ import app.pacinglab.core.analytics.alertness.AlertnessHistory
 import app.pacinglab.core.analytics.alertness.AlertnessLevel
 import app.pacinglab.core.analytics.alertness.ScoredTest
 import app.pacinglab.core.designsystem.component.StatusPill
+import app.pacinglab.core.designsystem.component.TonalKeyButton
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.StatusColors
 import app.pacinglab.core.designsystem.theme.chartColors
@@ -156,7 +156,7 @@ private fun TestRow(history: AlertnessHistory, onTest: () -> Unit, button: Boole
             Muted(pluralStringResource(R.plurals.alertness_tuned, calibration.tests, calibration.tests))
         }
         if (button && history.testDue) {
-            FilledTonalButton(onClick = onTest) { Text(stringResource(R.string.alertness_take_test)) }
+            TonalKeyButton(onClick = onTest) { Text(stringResource(R.string.alertness_take_test)) }
         }
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -28,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -51,6 +54,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.R
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.Depth
+import app.pacinglab.core.designsystem.theme.LocalDepth
+import app.pacinglab.core.designsystem.theme.raised
 import kotlinx.coroutines.delay
 
 /**
@@ -93,8 +99,12 @@ fun DashboardCard(
     }
     val outline = MaterialTheme.colorScheme.primary
     val menu = actions != null && (actions.todayId != null || actions.onHide != null || actions.onArrange != null)
+    val depth = LocalDepth.current
+    // Only the outer card stands up: a tile inside a card stays flat on it.
+    val standing = depth.cards && LocalCardPress.current == null
     Box(
         modifier
+            .then(if (standing) Modifier.raised(CARD_SHAPE, depth, CARD_HEIGHT) else Modifier)
             .onSizeChanged { height = it.height }
             .then(
                 if (menu) {
@@ -111,6 +121,7 @@ fun DashboardCard(
             )
             .drawWithContent {
                 drawContent()
+                if (standing) drawRoundRect(rimBrush(depth), cornerRadius = CornerRadius(CARD_CORNER.toPx()), style = Stroke(RIM.toPx()))
                 val shown = flash.value
                 if (shown > 0f) {
                     val radius = CornerRadius(CARD_CORNER.toPx())
@@ -261,6 +272,12 @@ fun rememberFocusedCard(focus: String?, listState: LazyListState, ready: Boolean
 }
 
 private val CARD_CORNER = 12.dp
+private val CARD_SHAPE = RoundedCornerShape(CARD_CORNER)
+private val CARD_HEIGHT = 4.dp
+private val RIM = 1.dp
+
+/** The card's edge catching the light at the top left, drawn over the card itself. */
+private fun rimBrush(depth: Depth) = Brush.linearGradient(0f to depth.rim, 0.5f to Color.Transparent)
 private val FLASH_STROKE = 2.dp
 private const val FLASH_FILL = 0.14f
 private const val FLASH_IN_MILLIS = 200

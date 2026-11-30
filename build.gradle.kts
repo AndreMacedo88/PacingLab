@@ -30,7 +30,8 @@ spotless {
     // like the theme, so they may travel as CompositionLocals; LocalCardPress links a card to the charts inside it, and
     // LocalSharedScreens gives shared elements the frame's transition scopes.
     val composeStyle =
-        ktlintStyle + ("compose_allowed_composition_locals" to "LocalMapSnapshots,LocalDashboardHost,LocalCardPress,LocalSharedScreens")
+        ktlintStyle +
+            ("compose_allowed_composition_locals" to "LocalMapSnapshots,LocalDashboardHost,LocalCardPress,LocalSharedScreens,LocalDepth")
     kotlin {
         target(sources("**/*.kt"))
         ktlint(ktlintVersion)

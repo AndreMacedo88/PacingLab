@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.R
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.LocalDepth
 
 /**
  * What the app frame offers every dashboard: the search, and pinning cards of other screens to Today.
@@ -154,6 +155,10 @@ fun SearchAction(modifier: Modifier = Modifier) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    if (LocalDepth.current.controls) {
+        KeyTabs(titles, selected, onSelect, modifier)
+        return
+    }
     PrimaryTabRow(selectedTabIndex = selected, modifier = modifier, containerColor = MaterialTheme.colorScheme.surface) {
         titles.forEachIndexed { i, title ->
             Tab(selected = i == selected, onClick = { onSelect(i) }, text = { Text(title, maxLines = 1) })
@@ -168,8 +173,13 @@ fun JumpChips(labels: List<String>, onJump: (Int) -> Unit, modifier: Modifier = 
         modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        val physical = LocalDepth.current.controls
         labels.forEachIndexed { i, label ->
-            SuggestionChip(onClick = { onJump(i) }, label = { Text(label, maxLines = 1) })
+            if (physical) {
+                KeyChip(label, onClick = { onJump(i) })
+            } else {
+                SuggestionChip(onClick = { onJump(i) }, label = { Text(label, maxLines = 1) })
+            }
         }
     }
 }
@@ -193,16 +203,21 @@ fun SectionHeading(text: String, modifier: Modifier = Modifier) {
  */
 @Composable
 fun dashboardCardColors(hero: Boolean = false): CardColors =
-    CardDefaults.cardColors(containerColor = if (hero) heroContainer() else MaterialTheme.colorScheme.surfaceContainerLow)
+    CardDefaults.cardColors(containerColor = if (hero) heroContainer() else cardFace())
 
-/** The thin outline of the hero card; none for the others. */
+/**
+ * The thin outline of the hero card; none for the others, and none when cards stand up: their lit edge and shadow
+ * draw the outline then, and a second one would look like a frame.
+ */
 @Composable
 fun heroBorder(hero: Boolean = true): BorderStroke? =
-    if (hero) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = HERO_BORDER_ALPHA)) else null
+    if (hero && !LocalDepth.current.cards) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = HERO_BORDER_ALPHA)) else null
 
 @Composable
-private fun heroContainer(): Color =
-    MaterialTheme.colorScheme.primary.copy(alpha = HERO_TINT).compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
+private fun heroContainer(): Color = MaterialTheme.colorScheme.primary.copy(alpha = HERO_TINT).compositeOver(cardFace())
+
+@Composable
+private fun cardFace(): Color = LocalDepth.current.let { if (it.cards) it.card else MaterialTheme.colorScheme.surfaceContainerLow }
 
 private const val HERO_TINT = 0.12f
 private const val HERO_BORDER_ALPHA = 0.32f

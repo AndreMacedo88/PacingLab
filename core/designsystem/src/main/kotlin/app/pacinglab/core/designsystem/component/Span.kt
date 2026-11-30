@@ -2,13 +2,8 @@ package app.pacinglab.core.designsystem.component
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -32,26 +27,22 @@ enum class Span(val days: Long?, @param:StringRes val label: Int) {
 }
 
 /** A row of span buttons, [options] in the order of [Span], [selected] marked. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpanButtons(options: List<Span>, selected: Span, onSelect: (Span) -> Unit, modifier: Modifier = Modifier) {
-    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
-        options.forEachIndexed { i, span ->
-            SegmentedButton(
-                selected = span == selected,
-                onClick = { onSelect(span) },
-                shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                // Four spans in a card leave no room for a check mark or the usual padding on a phone, and a long
-                // word shrinks a little rather than being cut.
-                icon = {},
-                contentPadding = PaddingValues(horizontal = 4.dp),
-            ) {
-                Text(
-                    stringResource(span.label),
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = LocalTextStyle.current.fontSize),
-                )
-            }
-        }
+    ChoiceRow(
+        count = options.size,
+        selected = options.indexOf(selected),
+        onSelect = { onSelect(options[it]) },
+        modifier = modifier,
+        // Four spans in a card leave no room for a check mark or the usual padding on a phone, and a long
+        // word shrinks a little rather than being cut.
+        checkMark = false,
+        contentPadding = PaddingValues(horizontal = 4.dp),
+    ) { i ->
+        Text(
+            stringResource(options[i].label),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = LocalTextStyle.current.fontSize),
+        )
     }
 }

@@ -3,6 +3,7 @@ package app.pacinglab.feature.settings
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -44,6 +44,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.designsystem.component.SliderGroove
+import app.pacinglab.core.designsystem.component.SliderKnob
+import app.pacinglab.core.designsystem.component.ToggleSwitch
+import app.pacinglab.core.designsystem.component.dashboardCardColors
+import app.pacinglab.core.designsystem.component.physicalControls
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import kotlin.math.roundToInt
@@ -56,7 +61,7 @@ import kotlin.math.roundToInt
 internal fun SettingsTile(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = dashboardCardColors(),
     ) {
         Column(Modifier.padding(vertical = 8.dp)) { content() }
     }
@@ -67,7 +72,7 @@ internal fun SwitchItem(title: String, summary: String, checked: Boolean, onChan
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(summary) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        trailingContent = { ToggleSwitch(checked = checked) },
         modifier = modifier.selectable(selected = checked, role = Role.Switch, onClick = { onChange(!checked) }),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
@@ -148,6 +153,8 @@ internal fun RangeItem(
         }
         Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         above()
+        val physical = physicalControls()
+        val interaction = remember { MutableInteractionSource() }
         Slider(
             value = shown.toFloat(),
             onValueChange = { shown = it.roundToInt() },
@@ -156,6 +163,10 @@ internal fun RangeItem(
             steps = (range.last - range.first) / step - 1,
             enabled = enabled,
             modifier = Modifier.semantics { stateDescription = text },
+            interactionSource = interaction,
+            thumb = {
+                if (physical) SliderKnob(enabled) else SliderDefaults.Thumb(interactionSource = interaction, enabled = enabled)
+            },
             track = { state -> RangeTrack(state, enabled, range, band, default) },
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -201,7 +212,11 @@ private fun RangeTrack(state: SliderState, enabled: Boolean, range: IntRange, ba
                 drawRoundRect(bandColor, Offset(from, 0f), Size(to - from, size.height), CornerRadius(size.height / 2))
             }
         }
-        SliderDefaults.Track(sliderState = state, enabled = enabled, drawStopIndicator = null, drawTick = { _, _ -> })
+        if (physicalControls()) {
+            SliderGroove((state.value - range.first) / (range.last - range.first), enabled)
+        } else {
+            SliderDefaults.Track(sliderState = state, enabled = enabled, drawStopIndicator = null, drawTick = { _, _ -> })
+        }
         if (default != null && enabled && default != state.value.roundToInt()) {
             Canvas(Modifier.matchParentSize()) {
                 val color = if (default < state.value) colors.activeTickColor else colors.inactiveTickColor

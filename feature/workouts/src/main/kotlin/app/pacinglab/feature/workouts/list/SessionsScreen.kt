@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -35,11 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -65,7 +60,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pacinglab.core.data.sync.SyncStatus
+import app.pacinglab.core.designsystem.component.ChoiceRow
 import app.pacinglab.core.designsystem.component.DashboardScaffold
+import app.pacinglab.core.designsystem.component.KeyButton
+import app.pacinglab.core.designsystem.component.OutlinedKeyButton
 import app.pacinglab.core.designsystem.component.icon
 import app.pacinglab.core.designsystem.component.label
 import app.pacinglab.core.designsystem.format.Formats
@@ -168,15 +166,12 @@ fun SessionsScreen(
 @Composable
 private fun ViewSwitch(view: SessionsView, onChange: (SessionsView) -> Unit, modifier: Modifier = Modifier) {
     val options = listOf(SessionsView.LIST to R.string.sessions_list, SessionsView.CALENDAR to R.string.sessions_calendar)
-    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        options.forEachIndexed { i, (option, label) ->
-            SegmentedButton(
-                selected = option == view,
-                onClick = { onChange(option) },
-                shape = SegmentedButtonDefaults.itemShape(i, options.size),
-            ) { Text(stringResource(label)) }
-        }
-    }
+    ChoiceRow(
+        count = options.size,
+        selected = options.indexOfFirst { it.first == view },
+        onSelect = { onChange(options[it].first) },
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    ) { Text(stringResource(options[it].second)) }
 }
 
 @Composable
@@ -481,7 +476,7 @@ internal fun FilterSheetContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = { onFilter(WorkoutFilter()) }, enabled = filter.active) { Text(stringResource(R.string.filter_clear)) }
-            Button(onClick = onDone) { Text(pluralStringResource(R.plurals.filter_show, shown, shown)) }
+            KeyButton(onClick = onDone) { Text(pluralStringResource(R.plurals.filter_show, shown, shown)) }
         }
     }
 }
@@ -590,7 +585,7 @@ private fun NoticeCard(title: String, detail: String?, action: String, onAction:
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            OutlinedButton(onClick = onAction) { Text(action) }
+            OutlinedKeyButton(onClick = onAction) { Text(action) }
         }
     }
 }

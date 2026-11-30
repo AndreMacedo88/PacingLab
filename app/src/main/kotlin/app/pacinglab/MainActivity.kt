@@ -17,6 +17,7 @@ import app.pacinglab.core.data.repository.UserPreferences
 import app.pacinglab.core.data.repository.UserPreferencesRepository
 import app.pacinglab.core.data.sync.SyncScheduler
 import app.pacinglab.core.designsystem.theme.PacingLabTheme
+import app.pacinglab.core.designsystem.theme.Physicality
 import app.pacinglab.core.designsystem.theme.ThemePalette
 import app.pacinglab.core.maps.LocalMapSnapshots
 import app.pacinglab.core.maps.MapSnapshots
@@ -51,7 +52,11 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose {}
             }
-            PacingLabTheme(darkTheme = dark, palette = ThemePalette.valueOf(settings.theme.name)) {
+            PacingLabTheme(
+                darkTheme = dark,
+                palette = ThemePalette.valueOf(settings.theme.name),
+                physicality = Physicality.valueOf(settings.depth.name),
+            ) {
                 CompositionLocalProvider(LocalMapSnapshots provides mapSnapshots) {
                     PacingLabApp(syncProblems = syncScheduler.problems)
                 }

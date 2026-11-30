@@ -219,6 +219,7 @@ object SearchIndex {
         ),
         setting(SettingsR.string.settings_theme, SettingsSection.APPEARANCE, "theme", "colour", "color", "palette"),
         setting(SettingsR.string.settings_dark_mode, SettingsSection.APPEARANCE, "dark_mode", "dark", "light", "night mode"),
+        setting(SettingsR.string.settings_depth, SettingsSection.APPEARANCE, "depth", "neumorphism", "shadows", "physical", "3d", "flat"),
         setting(SettingsR.string.settings_speed_by_default, SettingsSection.APPEARANCE, "speed", "km/h", "pace"),
         setting(SettingsR.string.settings_route_coloring, SettingsSection.APPEARANCE, "route_coloring", "map", "route colours"),
         SearchEntry(

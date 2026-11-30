@@ -12,6 +12,7 @@ import app.pacinglab.core.data.repository.CardSpec
 import app.pacinglab.core.data.repository.DarkMode
 import app.pacinglab.core.data.repository.Dashboard
 import app.pacinglab.core.data.repository.DashboardRepository
+import app.pacinglab.core.data.repository.DepthChoice
 import app.pacinglab.core.data.repository.HomeScreenWidget
 import app.pacinglab.core.data.repository.NightRepository
 import app.pacinglab.core.data.repository.PlacedCard
@@ -81,6 +82,8 @@ class SettingsViewModel @Inject constructor(
     fun setTheme(theme: ThemeChoice) = launch { repository.setTheme(theme) }
 
     fun setDarkMode(mode: DarkMode) = launch { repository.setDarkMode(mode) }
+
+    fun setDepth(depth: DepthChoice) = launch { repository.setDepth(depth) }
 
     fun setStrengthInLoad(count: Boolean) = launch { repository.setStrengthInLoad(count) }
 

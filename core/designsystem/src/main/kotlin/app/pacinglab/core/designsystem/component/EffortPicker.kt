@@ -5,17 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.R
 import app.pacinglab.core.designsystem.theme.tabularNumbers
@@ -25,23 +20,18 @@ import app.pacinglab.core.designsystem.theme.tabularNumbers
  * uses it for session RPE. The word under the row names the chosen value. Picking the chosen value again
  * is reported like any other pick; callers clear the rating then.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EffortPicker(rating: Int?, onRate: (Int) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            for (value in 1..EFFORT_MAX) {
-                val word = effortWord(value)
-                SegmentedButton(
-                    selected = rating == value,
-                    onClick = { onRate(value) },
-                    shape = SegmentedButtonDefaults.itemShape(value - 1, EFFORT_MAX),
-                    icon = {},
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.semantics { contentDescription = "$value, $word" },
-                ) { Text(value.toString(), style = MaterialTheme.typography.labelLarge.tabularNumbers()) }
-            }
-        }
+        val words = (1..EFFORT_MAX).map { effortWord(it) }
+        KeyRow(
+            count = EFFORT_MAX,
+            selected = rating?.let { it - 1 },
+            onSelect = { onRate(it + 1) },
+            description = { "${it + 1}, ${words[it]}" },
+            gap = 4.dp,
+            contentPadding = PaddingValues(0.dp),
+        ) { Text((it + 1).toString(), style = LocalTextStyle.current.tabularNumbers()) }
         Row(Modifier.fillMaxWidth()) {
             Text(
                 text = effortWord(rating ?: 1),

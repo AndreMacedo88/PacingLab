@@ -13,6 +13,13 @@
     <string name="dark_mode_system">System</string>
     <string name="dark_mode_light">Light</string>
     <string name="dark_mode_dark">Dark</string>
+    <string name="settings_depth">Depth</string>
+    <string name="depth_flat">Flat</string>
+    <string name="depth_controls">Controls</string>
+    <string name="depth_cards">Cards</string>
+    <string name="settings_depth_flat_summary">Everything flat, as Material draws it.</string>
+    <string name="settings_depth_controls_summary">The bottom bar, switches, ratings and buttons stand up and press in, lit from the top left.</string>
+    <string name="settings_depth_cards_summary">The controls, and the cards of each screen stand up from the page.</string>
     <string name="settings_strength_in_load">Count gym sessions in training load</string>
     <string name="settings_strength_in_load_summary">Rated sessions count by your effort rating, others by heart rate</string>
     <string name="settings_speed_by_default">Show speed in km/h</string>

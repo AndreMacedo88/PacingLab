@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,9 +23,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -49,6 +45,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pacinglab.core.analytics.zones.ThresholdHeartRateEstimate
 import app.pacinglab.core.designsystem.component.CardHeader
+import app.pacinglab.core.designsystem.component.ChoiceRow
+import app.pacinglab.core.designsystem.component.KeyButton
 import app.pacinglab.core.designsystem.component.ZoneSwatch
 import app.pacinglab.core.designsystem.component.zoneName
 import app.pacinglab.core.designsystem.component.zoneNumber
@@ -196,7 +194,7 @@ private fun EmptyCard(onAdd: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.physiology_empty), style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onAdd) { Text(stringResource(R.string.physiology_set_values)) }
+            KeyButton(onClick = onAdd) { Text(stringResource(R.string.physiology_set_values)) }
         }
     }
 }
@@ -293,15 +291,8 @@ private fun ZonesCard(
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionHeading(stringResource(R.string.physiology_zones))
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                listOf(R.string.physiology_zones_five, R.string.physiology_zones_three).forEachIndexed { index, label ->
-                    SegmentedButton(
-                        selected = selected == index,
-                        onClick = { selected = index },
-                        shape = SegmentedButtonDefaults.itemShape(index, 2),
-                    ) { Text(stringResource(label)) }
-                }
-            }
+            val models = listOf(R.string.physiology_zones_five, R.string.physiology_zones_three)
+            ChoiceRow(count = models.size, selected = selected, onSelect = { selected = it }) { Text(stringResource(models[it])) }
             ZoneTable(zones)
             Text(
                 text = stringResource(

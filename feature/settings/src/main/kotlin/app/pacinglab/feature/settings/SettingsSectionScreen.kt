@@ -34,9 +34,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -67,12 +64,14 @@ import app.pacinglab.core.analytics.workout.TrainingSessions
 import app.pacinglab.core.data.reminder.MorningQuestion
 import app.pacinglab.core.data.repository.BackupRepository
 import app.pacinglab.core.data.repository.DarkMode
+import app.pacinglab.core.data.repository.DepthChoice
 import app.pacinglab.core.data.repository.PlacedCard
 import app.pacinglab.core.data.repository.Sex
 import app.pacinglab.core.data.repository.ThemeChoice
 import app.pacinglab.core.data.repository.UserPreferences
 import app.pacinglab.core.data.repository.UserPreferencesRepository
 import app.pacinglab.core.data.repository.WidgetChart
+import app.pacinglab.core.designsystem.component.ChoiceRow
 import app.pacinglab.core.designsystem.component.DashboardCard
 import app.pacinglab.core.designsystem.component.DashboardEditor
 import app.pacinglab.core.designsystem.component.DashboardEntry
@@ -129,6 +128,7 @@ fun SettingsSectionRoute(
         actions = SettingsActions(
             onTheme = viewModel::setTheme,
             onDarkMode = viewModel::setDarkMode,
+            onDepth = viewModel::setDepth,
             onStrengthInLoad = viewModel::setStrengthInLoad,
             onMergeGap = viewModel::setMergeGap,
             onSpeedByDefault = viewModel::setSpeedByDefault,
@@ -166,6 +166,7 @@ fun SettingsSectionRoute(
 class SettingsActions(
     val onTheme: (ThemeChoice) -> Unit = {},
     val onDarkMode: (DarkMode) -> Unit = {},
+    val onDepth: (DepthChoice) -> Unit = {},
     val onStrengthInLoad: (Boolean) -> Unit = {},
     val onMergeGap: (Duration) -> Unit = {},
     val onSpeedByDefault: (Boolean) -> Unit = {},
@@ -332,6 +333,7 @@ fun SettingsSectionScreen(
                 SettingsSection.APPEARANCE -> {
                     tile("theme", flashing) { ThemeRow(preferences.theme, actions.onTheme) }
                     tile("dark_mode", flashing) { DarkModeRow(preferences.darkMode, actions.onDarkMode) }
+                    tile("depth", flashing) { DepthRow(preferences.depth, actions.onDepth) }
                     tile("speed", flashing) {
                         SwitchItem(
                             title = stringResource(R.string.settings_speed_by_default),
@@ -400,7 +402,7 @@ internal val SETTINGS_ON_PAGE: Map<SettingsSection, List<String>> = mapOf(
     SettingsSection.PROFILE to listOf("sex", "birth_date", "physiology"),
     SettingsSection.TRAINING to listOf("merge_gap", "strength_in_load", "gym_reminder", "running_increase", "heat"),
     SettingsSection.SLEEP to listOf("sleep_need", "free_days", "morning_reminder", "morning_fallback"),
-    SettingsSection.APPEARANCE to listOf("theme", "dark_mode", "speed", "route_coloring"),
+    SettingsSection.APPEARANCE to listOf("theme", "dark_mode", "depth", "speed", "route_coloring"),
     SettingsSection.DATA to listOf("data_sources", "session_weather", "backup", "restore"),
 )
 
@@ -470,21 +472,18 @@ private fun SleepNeedItem(need: Duration?, automatic: Duration?, onChange: (Dura
         enabled = fixed != null,
         note = if (fixed == null) stringResource(R.string.settings_sleep_need_now) else null,
         above = {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                choices.forEachIndexed { i, label ->
+            ChoiceRow(
+                count = choices.size,
+                selected = if (fixed == null) 0 else 1,
+                onSelect = { i ->
                     val automaticChoice = i == 0
-                    SegmentedButton(
-                        selected = automaticChoice == (fixed == null),
-                        onClick = {
-                            when {
-                                automaticChoice && fixed != null -> onChange(null)
-                                !automaticChoice && fixed == null -> onChange(Duration.ofMinutes(start.toLong()))
-                            }
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(i, choices.size),
-                    ) { Text(stringResource(label)) }
-                }
-            }
+                    when {
+                        automaticChoice && fixed != null -> onChange(null)
+                        !automaticChoice && fixed == null -> onChange(Duration.ofMinutes(start.toLong()))
+                    }
+                },
+                modifier = Modifier.padding(vertical = 4.dp),
+            ) { Text(stringResource(choices[it])) }
         },
     )
 }
@@ -578,16 +577,41 @@ private fun ThemeRow(selected: ThemeChoice, onSelect: (ThemeChoice) -> Unit, mod
 private fun DarkModeRow(selected: DarkMode, onSelect: (DarkMode) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.settings_dark_mode), style = MaterialTheme.typography.bodyLarge)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            DarkMode.entries.forEachIndexed { i, mode ->
-                SegmentedButton(
-                    selected = mode == selected,
-                    onClick = { onSelect(mode) },
-                    shape = SegmentedButtonDefaults.itemShape(i, DarkMode.entries.size),
-                ) { Text(stringResource(mode.label())) }
-            }
+        ChoiceRow(count = DarkMode.entries.size, selected = selected.ordinal, onSelect = { onSelect(DarkMode.entries[it]) }) {
+            Text(stringResource(DarkMode.entries[it].label()))
         }
     }
+}
+
+/**
+ * How physical the app looks: flat, physical controls (the bottom keys, switches, ratings, buttons), or controls
+ * and dashboard cards. The words under the switch say what the choice changes.
+ */
+@Composable
+private fun DepthRow(selected: DepthChoice, onSelect: (DepthChoice) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.settings_depth), style = MaterialTheme.typography.bodyLarge)
+        ChoiceRow(count = DepthChoice.entries.size, selected = selected.ordinal, onSelect = { onSelect(DepthChoice.entries[it]) }) {
+            Text(stringResource(DepthChoice.entries[it].label()), maxLines = 1)
+        }
+        Text(
+            text = stringResource(
+                when (selected) {
+                    DepthChoice.FLAT -> R.string.settings_depth_flat_summary
+                    DepthChoice.CONTROLS -> R.string.settings_depth_controls_summary
+                    DepthChoice.CARDS -> R.string.settings_depth_cards_summary
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private fun DepthChoice.label(): Int = when (this) {
+    DepthChoice.FLAT -> R.string.depth_flat
+    DepthChoice.CONTROLS -> R.string.depth_controls
+    DepthChoice.CARDS -> R.string.depth_cards
 }
 
 /** The athlete's birth date, for comparisons with people of the same age; a date picker sets it. */

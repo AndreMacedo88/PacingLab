@@ -17,13 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -61,6 +59,8 @@ import app.pacinglab.core.analytics.alertness.ReactionResult
 import app.pacinglab.core.analytics.alertness.ReactionTestRun
 import app.pacinglab.core.analytics.alertness.ReactionTestRun.State
 import app.pacinglab.core.data.repository.AlertnessRepository
+import app.pacinglab.core.designsystem.component.KeyButton
+import app.pacinglab.core.designsystem.component.OutlinedKeyButton
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.core.model.ReactionTest
@@ -192,7 +192,7 @@ private fun Message(text: String, action: String, onAction: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Text(text, style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = onAction) { Text(action) }
+        KeyButton(onClick = onAction) { Text(action) }
     }
 }
 
@@ -298,7 +298,7 @@ private fun Result(test: ReactionTest, history: AlertnessHistory?, onDone: () ->
     ) {
         if (result == null) {
             Text(stringResource(R.string.reaction_too_few), style = MaterialTheme.typography.bodyLarge)
-            Button(onClick = onDone) { Text(stringResource(R.string.reaction_done)) }
+            KeyButton(onClick = onDone) { Text(stringResource(R.string.reaction_done)) }
             return@Column
         }
         Text(stringResource(R.string.reaction_result_title), style = MaterialTheme.typography.titleMedium)
@@ -336,8 +336,8 @@ private fun Result(test: ReactionTest, history: AlertnessHistory?, onDone: () ->
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = onDone) { Text(stringResource(R.string.reaction_done)) }
-            OutlinedButton(onClick = onDiscard) { Text(stringResource(R.string.reaction_discard)) }
+            KeyButton(onClick = onDone) { Text(stringResource(R.string.reaction_done)) }
+            OutlinedKeyButton(onClick = onDiscard) { Text(stringResource(R.string.reaction_discard)) }
         }
         Box(Modifier.height(24.dp))
     }

@@ -14,9 +14,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.zones.ZoneDistribution
 import app.pacinglab.core.designsystem.chart.HeartRateChart
 import app.pacinglab.core.designsystem.component.CardHeader
+import app.pacinglab.core.designsystem.component.ChoiceRow
 import app.pacinglab.core.designsystem.component.zoneName
 import app.pacinglab.core.designsystem.component.zoneNumber
 import app.pacinglab.core.designsystem.format.Formats
@@ -88,15 +86,8 @@ internal fun HeartRateCard(
                 )
 
                 else -> {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        listOf(R.string.zones_five, R.string.zones_three).forEachIndexed { index, label ->
-                            SegmentedButton(
-                                selected = selected == index,
-                                onClick = { selected = index },
-                                shape = SegmentedButtonDefaults.itemShape(index, 2),
-                            ) { Text(stringResource(label)) }
-                        }
-                    }
+                    val models = listOf(R.string.zones_five, R.string.zones_three)
+                    ChoiceRow(count = models.size, selected = selected, onSelect = { selected = it }) { Text(stringResource(models[it])) }
                     val distribution = distributions[selected.coerceAtMost(distributions.lastIndex)]
                     HeartRateChart(
                         heartRate = heartRate,

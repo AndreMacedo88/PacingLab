@@ -24,6 +24,9 @@ class AndroidScreenshotConventionPlugin : Plugin<Project> {
         tasks.withType<Test>().configureEach {
             systemProperty("robolectric.graphicsMode", "NATIVE")
             systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            // -Ppacinglab.physicality=FLAT or CONTROLS renders every screenshot in that look (see PacingLabTheme);
+            // the references are in the default, CARDS.
+            systemProperty("pacinglab.physicality", providers.gradleProperty("pacinglab.physicality").getOrElse("CARDS"))
             // Tall screenshots (the sleep screen is 10,800 px high) are held several times over while
             // Roborazzi compares them, which outgrows the default 512 MB heap.
             maxHeapSize = "1g"

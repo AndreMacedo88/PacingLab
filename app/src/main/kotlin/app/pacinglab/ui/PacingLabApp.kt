@@ -11,8 +11,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -34,6 +36,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,9 +54,11 @@ import androidx.navigation3.ui.NavDisplay
 import app.pacinglab.R
 import app.pacinglab.core.data.sync.SyncProblem
 import app.pacinglab.core.designsystem.component.DashboardHost
+import app.pacinglab.core.designsystem.component.KeyBar
 import app.pacinglab.core.designsystem.component.LocalDashboardHost
 import app.pacinglab.core.designsystem.component.LocalSharedScreens
 import app.pacinglab.core.designsystem.component.SharedScreens
+import app.pacinglab.core.designsystem.component.physicalControls
 import app.pacinglab.feature.metrics.navigation.AlertnessKey
 import app.pacinglab.feature.metrics.navigation.BodyKey
 import app.pacinglab.feature.metrics.navigation.HeartRateDayKey
@@ -220,9 +226,21 @@ fun PacingLabApp(modifier: Modifier = Modifier, syncProblems: Flow<SyncProblem> 
 }
 
 @Composable
-private fun Destinations(current: TopLevelDestination?, onSelect: (TopLevelDestination) -> Unit) {
+internal fun Destinations(current: TopLevelDestination?, onSelect: (TopLevelDestination) -> Unit) {
+    val destinations = TopLevelDestination.entries
+    if (physicalControls()) {
+        KeyBar(count = destinations.size, selected = destinations.indexOf(current), onSelect = {
+            onSelect(destinations[it])
+        }) { i, selected ->
+            val destination = destinations[i]
+            Icon(painterResource(if (selected) destination.selectedIcon else destination.icon), contentDescription = null)
+            Spacer(Modifier.height(4.dp))
+            DestinationLabel(destination, selected)
+        }
+        return
+    }
     NavigationBar {
-        TopLevelDestination.entries.forEach { destination ->
+        destinations.forEach { destination ->
             val selected = destination == current
             NavigationBarItem(
                 selected = selected,
@@ -233,20 +251,23 @@ private fun Destinations(current: TopLevelDestination?, onSelect: (TopLevelDesti
                         contentDescription = null,
                     )
                 },
-                // Five tabs leave about 77 dp each on a phone; "Performance" would wrap, so a long label shrinks instead.
-                label = {
-                    Text(
-                        text = stringResource(destination.label),
-                        maxLines = 1,
-                        autoSize = TextAutoSize.StepBased(
-                            minFontSize = 8.sp,
-                            maxFontSize = MaterialTheme.typography.labelMedium.fontSize,
-                        ),
-                    )
-                },
+                label = { DestinationLabel(destination, selected = false) },
             )
         }
     }
+}
+
+/** Five tabs leave about 72 dp each on a phone; "Performance" would wrap, so a long label shrinks instead. */
+@Composable
+private fun DestinationLabel(destination: TopLevelDestination, selected: Boolean, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.labelMedium
+    Text(
+        text = stringResource(destination.label),
+        maxLines = 1,
+        style = if (selected) style.copy(fontWeight = FontWeight.SemiBold) else style,
+        modifier = modifier,
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+    )
 }
 
 /** Gives every screen the scopes its shared elements move in: the frame's and the one animating that screen. */

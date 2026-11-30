@@ -15,9 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -51,6 +48,7 @@ import app.pacinglab.core.analytics.recovery.RestednessStanding
 import app.pacinglab.core.analytics.recovery.SleepFactor
 import app.pacinglab.core.analytics.recovery.SleepFactors
 import app.pacinglab.core.analytics.recovery.SleepOutcome
+import app.pacinglab.core.designsystem.component.ChoiceRow
 import app.pacinglab.core.designsystem.component.StatusPill
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.StatusColors
@@ -89,16 +87,12 @@ internal fun SleepFactorsCard(
         advanced = stringResource(R.string.factors_advanced),
         modifier = modifier,
     ) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            SleepOutcome.entries.forEachIndexed { i, entry ->
-                SegmentedButton(
-                    selected = outcome == entry,
-                    onClick = { outcome = entry },
-                    shape = SegmentedButtonDefaults.itemShape(i, SleepOutcome.entries.size),
-                    icon = {},
-                ) { Text(stringResource(entry.label()), maxLines = 1) }
-            }
-        }
+        ChoiceRow(
+            count = SleepOutcome.entries.size,
+            selected = outcome.ordinal,
+            onSelect = { outcome = SleepOutcome.entries[it] },
+            checkMark = false,
+        ) { Text(stringResource(SleepOutcome.entries[it].label()), maxLines = 1) }
         if (factors == null) {
             Text(
                 text = stringResource(R.string.factors_computing),

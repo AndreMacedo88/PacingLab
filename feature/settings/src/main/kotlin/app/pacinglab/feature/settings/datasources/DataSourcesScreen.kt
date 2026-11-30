@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -54,6 +52,8 @@ import app.pacinglab.core.data.home.HomeAssistantProblem
 import app.pacinglab.core.data.home.HomeAssistantStatus
 import app.pacinglab.core.data.repository.GoogleHealthProblem
 import app.pacinglab.core.data.sync.SyncStatus
+import app.pacinglab.core.designsystem.component.KeyButton
+import app.pacinglab.core.designsystem.component.OutlinedKeyButton
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.core.healthconnect.HealthConnectAvailability
@@ -228,14 +228,14 @@ private fun HealthConnectCard(state: DataSourcesUiState, onGrantAccess: () -> Un
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when {
                         state.allGranted ->
-                            OutlinedButton(onClick = onOpenHealthConnect) { Text(stringResource(R.string.open_health_connect)) }
+                            OutlinedKeyButton(onClick = onOpenHealthConnect) { Text(stringResource(R.string.open_health_connect)) }
 
                         state.onlyRoutesMissing ->
-                            Button(onClick = onOpenHealthConnect) { Text(stringResource(R.string.open_health_connect)) }
+                            KeyButton(onClick = onOpenHealthConnect) { Text(stringResource(R.string.open_health_connect)) }
 
                         else -> {
-                            Button(onClick = onGrantAccess) { Text(stringResource(R.string.grant_access)) }
-                            OutlinedButton(onClick = onOpenHealthConnect) { Text(stringResource(R.string.open_health_connect)) }
+                            KeyButton(onClick = onGrantAccess) { Text(stringResource(R.string.grant_access)) }
+                            OutlinedKeyButton(onClick = onOpenHealthConnect) { Text(stringResource(R.string.open_health_connect)) }
                         }
                     }
                 }
@@ -291,7 +291,7 @@ private fun SyncCard(sync: SyncCardState, onSyncNow: () -> Unit, zoneId: ZoneId)
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedButton(onClick = onSyncNow, enabled = sync.status == SyncStatus.Idle) { Text(stringResource(R.string.sync_now)) }
+        OutlinedKeyButton(onClick = onSyncNow, enabled = sync.status == SyncStatus.Idle) { Text(stringResource(R.string.sync_now)) }
     }
 }
 
@@ -348,12 +348,12 @@ private fun GoogleHealthCard(card: GoogleHealthCardState, onConnect: () -> Unit,
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!status.connected || status.problem == GoogleHealthProblem.SIGN_IN_NEEDED) {
-                Button(onClick = onConnect, enabled = !card.connecting) {
+                KeyButton(onClick = onConnect, enabled = !card.connecting) {
                     Text(stringResource(if (status.connected) R.string.google_health_sign_in else R.string.google_health_connect))
                 }
             }
             if (status.connected) {
-                OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.google_health_disconnect)) }
+                OutlinedKeyButton(onClick = onDisconnect) { Text(stringResource(R.string.google_health_disconnect)) }
             }
         }
     }
@@ -389,7 +389,7 @@ private fun HomeAssistantCard(status: HomeAssistantStatus, onOpen: () -> Unit) {
                 )
             }
         }
-        Button(onClick = onOpen) {
+        KeyButton(onClick = onOpen) {
             Text(stringResource(if (status.connected) R.string.home_assistant_open else R.string.home_assistant_set_up))
         }
     }
@@ -405,7 +405,7 @@ private fun ProbeCard(probe: ProbeState, onRunProbe: () -> Unit, onShareFile: (F
         )
         when (probe) {
             ProbeState.Idle -> {
-                Button(onClick = onRunProbe) { Text(stringResource(R.string.probe_run)) }
+                KeyButton(onClick = onRunProbe) { Text(stringResource(R.string.probe_run)) }
             }
 
             is ProbeState.Running -> {
@@ -422,14 +422,14 @@ private fun ProbeCard(probe: ProbeState, onRunProbe: () -> Unit, onShareFile: (F
                     )
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { onShareFile(probe.file) }) { Text(stringResource(R.string.probe_share)) }
-                    OutlinedButton(onClick = onRunProbe) { Text(stringResource(R.string.probe_run_again)) }
+                    KeyButton(onClick = { onShareFile(probe.file) }) { Text(stringResource(R.string.probe_share)) }
+                    OutlinedKeyButton(onClick = onRunProbe) { Text(stringResource(R.string.probe_run_again)) }
                 }
             }
 
             is ProbeState.Failed -> {
                 StatusLine(PacingLabIcons.Error, MaterialTheme.colorScheme.error, stringResource(R.string.probe_failed, probe.message))
-                OutlinedButton(onClick = onRunProbe) { Text(stringResource(R.string.probe_run_again)) }
+                OutlinedKeyButton(onClick = onRunProbe) { Text(stringResource(R.string.probe_run_again)) }
             }
         }
     }
@@ -512,7 +512,7 @@ private fun ExportCard(export: ExportState, sessionCount: Int, onExport: () -> U
         )
         when (export) {
             ExportState.Idle -> {
-                OutlinedButton(onClick = onExport) { Text(stringResource(R.string.export_run)) }
+                OutlinedKeyButton(onClick = onExport) { Text(stringResource(R.string.export_run)) }
             }
 
             ExportState.Running -> {
@@ -526,12 +526,12 @@ private fun ExportCard(export: ExportState, sessionCount: Int, onExport: () -> U
                     MaterialTheme.colorScheme.primary,
                     pluralStringResource(R.plurals.export_done, export.sessionCount, export.sessionCount),
                 )
-                OutlinedButton(onClick = { onShareFile(export.file) }) { Text(stringResource(R.string.export_share)) }
+                OutlinedKeyButton(onClick = { onShareFile(export.file) }) { Text(stringResource(R.string.export_share)) }
             }
 
             is ExportState.Failed -> {
                 StatusLine(PacingLabIcons.Error, MaterialTheme.colorScheme.error, stringResource(R.string.export_failed, export.message))
-                OutlinedButton(onClick = onExport) { Text(stringResource(R.string.export_run)) }
+                OutlinedKeyButton(onClick = onExport) { Text(stringResource(R.string.export_run)) }
             }
         }
     }
