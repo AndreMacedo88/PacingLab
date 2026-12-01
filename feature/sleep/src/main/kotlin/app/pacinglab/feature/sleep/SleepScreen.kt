@@ -53,10 +53,12 @@ import app.pacinglab.core.designsystem.component.DashboardEditAction
 import app.pacinglab.core.designsystem.component.DashboardEditor
 import app.pacinglab.core.designsystem.component.DashboardEntry
 import app.pacinglab.core.designsystem.component.DashboardScaffold
+import app.pacinglab.core.designsystem.component.IconKey
 import app.pacinglab.core.designsystem.component.JumpChips
 import app.pacinglab.core.designsystem.component.SettingsAction
 import app.pacinglab.core.designsystem.component.SubTabs
 import app.pacinglab.core.designsystem.component.dashboardCardColors
+import app.pacinglab.core.designsystem.component.physicalControls
 import app.pacinglab.core.designsystem.component.rememberFocusedCard
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import kotlinx.coroutines.launch
@@ -304,8 +306,10 @@ private fun SleepUiState.Loaded.shownCards(view: SleepView, night: Night): List<
 @Composable
 private fun NightSelector(night: Night, locale: Locale, onPrevious: (() -> Unit)?, onNext: (() -> Unit)?, modifier: Modifier = Modifier) {
     val date = remember(locale) { DateTimeFormatter.ofPattern("EEEE d MMMM", locale) }
-    Row(modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { onPrevious?.invoke() }, enabled = onPrevious != null) {
+    // The arrow keys' faces line up with the cards' edges; Material's icons sit closer to the screen's edge.
+    val margin = if (physicalControls()) 12.dp else 4.dp
+    Row(modifier = modifier.fillMaxWidth().padding(horizontal = margin), verticalAlignment = Alignment.CenterVertically) {
+        IconKey(onClick = { onPrevious?.invoke() }, enabled = onPrevious != null) {
             Icon(painterResource(PacingLabIcons.ChevronLeft), stringResource(R.string.sleep_previous))
         }
         Text(
@@ -314,7 +318,7 @@ private fun NightSelector(night: Night, locale: Locale, onPrevious: (() -> Unit)
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = { onNext?.invoke() }, enabled = onNext != null) {
+        IconKey(onClick = { onNext?.invoke() }, enabled = onNext != null) {
             Icon(painterResource(PacingLabIcons.ChevronRight), stringResource(R.string.sleep_next))
         }
     }

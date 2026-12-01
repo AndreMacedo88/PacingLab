@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.designsystem.component.ChoiceRow
 import app.pacinglab.core.designsystem.component.SliderGroove
 import app.pacinglab.core.designsystem.component.SliderKnob
 import app.pacinglab.core.designsystem.component.ToggleSwitch
@@ -92,9 +93,19 @@ internal fun <T> ChoiceItem(
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
         Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((label, value) in options) {
-                FilterChip(selected = value == selected, onClick = { onSelect(value) }, label = { Text(label) })
+        if (physicalControls()) {
+            // A setting's value, as Light or dark is chosen: a thumb in a groove.
+            ChoiceRow(
+                count = options.size,
+                selected = options.indexOfFirst { it.second == selected },
+                onSelect = { onSelect(options[it].second) },
+                modifier = Modifier.padding(top = 4.dp),
+            ) { Text(options[it].first, maxLines = 1) }
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((label, value) in options) {
+                    FilterChip(selected = value == selected, onClick = { onSelect(value) }, label = { Text(label) })
+                }
             }
         }
     }

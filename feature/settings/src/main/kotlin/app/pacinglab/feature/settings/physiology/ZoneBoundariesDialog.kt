@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.component.DialogButton
 import app.pacinglab.core.designsystem.component.SlabDialog
+import app.pacinglab.core.designsystem.component.WellTextField
 import app.pacinglab.core.designsystem.component.zoneName
 import app.pacinglab.core.model.ZoneBoundaries
 import app.pacinglab.core.model.ZoneSet
@@ -47,7 +48,7 @@ internal fun ZoneBoundariesDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.zones_edit_hint), style = MaterialTheme.typography.bodyMedium)
                 texts.forEachIndexed { i, text ->
-                    OutlinedTextField(
+                    WellTextField(
                         value = text,
                         onValueChange = { changed ->
                             texts = texts.toMutableList().apply { set(i, changed.filter(Char::isDigit).take(3)) }

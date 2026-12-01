@@ -400,7 +400,7 @@ internal fun KeyTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Uni
  * lamp behind it. In the dark theme the shade is what tells it from the keys standing up, which catch the light.
  */
 @Composable
-private fun latched(face: Color): Color = LocalDepth.current.let { depth ->
+internal fun latched(face: Color): Color = LocalDepth.current.let { depth ->
     lerp(lerp(face, depth.groove, SHADE), MaterialTheme.colorScheme.primary, depth.lit)
 }
 
@@ -409,7 +409,7 @@ private fun latched(face: Color): Color = LocalDepth.current.let { depth ->
  * is centred on its face.
  */
 @Composable
-private fun Key(
+internal fun Key(
     down: Boolean,
     face: Color,
     shape: Shape,
@@ -653,15 +653,15 @@ internal fun FoldKey(
 @Composable
 fun physicalControls(): Boolean = LocalDepth.current.controls
 
-private val TOUCH_HEIGHT = 48.dp
+internal val TOUCH_HEIGHT = 48.dp
 private val GROOVE_INSET = 4.dp
 private val GROOVE_DEPTH = 3.dp
 private val THUMB_HEIGHT = 2.5.dp
 private val KEY_TRAVEL = 3.dp
-private val KEY_SHAPE = RoundedCornerShape(12.dp)
+internal val KEY_SHAPE = RoundedCornerShape(12.dp)
 private val BAR_KEY_SHAPE = RoundedCornerShape(16.dp)
-private val CHIP_SHAPE = RoundedCornerShape(8.dp)
-private val CHIP_HEIGHT = 32.dp
+internal val CHIP_SHAPE = RoundedCornerShape(8.dp)
+internal val CHIP_HEIGHT = 32.dp
 private val BAR_HEIGHT = 80.dp
 private val BAR_KEY_HEIGHT = 62.dp
 private val SWITCH_WIDTH = 52.dp
@@ -674,4 +674,4 @@ private const val KEY_MILLIS = 90
 private val THUMB_SPRING = spring<Float>(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)
 private val KNOB_SPRING = spring<Float>(dampingRatio = 0.75f, stiffness = Spring.StiffnessMedium)
 private const val SHADE = 0.55f
-private const val CONVEX = 0.14f
+internal const val CONVEX = 0.14f

@@ -3,15 +3,23 @@ package app.pacinglab.core.designsystem.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.PacingLabTheme
 import app.pacinglab.core.designsystem.theme.Physicality
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -28,7 +36,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w384dp-h1100dp-xxhdpi")
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w384dp-h1640dp-xxhdpi")
 class PhysicalScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
@@ -62,12 +70,48 @@ class PhysicalScreenshotTest {
                                 ToggleSwitch(checked = false)
                                 KeyButton(onClick = {}, enabled = false) { Text("Disabled") }
                             }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                LatchChip(selected = true, onClick = {}, label = "Intervals", checkMark = true)
+                                LatchChip(selected = false, onClick = {}, label = "Walks")
+                                LatchChip(selected = false, onClick = {}, label = "Speed", enabled = false)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("22–28 Oct", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                                IconKey(onClick = {}) { Icon(painterResource(PacingLabIcons.ChevronLeft), contentDescription = null) }
+                                IconKey(onClick = {
+                                }, enabled = false) { Icon(painterResource(PacingLabIcons.ChevronRight), contentDescription = null) }
+                            }
+                            ProgressGroove(Modifier.fillMaxWidth(), progress = { 0.4f })
+                            WellTextField(value = "186", onValueChange = {
+                            }, label = { Text("Max HR") }, suffix = { Text("bpm") }, singleLine = true)
+                            WellTextField(value = "", onValueChange = {}, label = { Text("Resting HR") }, singleLine = true)
+                            FloatingKeyButton(
+                                onClick = {},
+                                icon = { Icon(painterResource(PacingLabIcons.Add), contentDescription = null) },
+                                text = { Text("New values") },
+                            )
+                            SlabSnackbar(Pinned)
                         }
+                        ScrollableTabs(count = 3, selected = 1, onSelect = {
+                        }) { Text(listOf("Whole session", "Run", "Interval workout")[it]) }
                     }
                 }
             }
         }
         compose.onRoot().captureRoboImage()
+    }
+
+    private object Pinned : SnackbarData {
+        override val visuals = object : SnackbarVisuals {
+            override val message = "Pinned to Today"
+            override val actionLabel = "Undo"
+            override val withDismissAction = false
+            override val duration = SnackbarDuration.Short
+        }
+
+        override fun performAction() = Unit
+
+        override fun dismiss() = Unit
     }
 
     @Test

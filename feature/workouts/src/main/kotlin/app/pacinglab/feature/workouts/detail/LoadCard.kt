@@ -17,6 +17,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.load.LoadScores
 import app.pacinglab.core.designsystem.component.CardHeader
+import app.pacinglab.core.designsystem.component.PageCard
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.feature.workouts.R
 import kotlin.math.roundToInt
@@ -24,10 +25,7 @@ import kotlin.math.roundToInt
 /** The session's training load by the three models, the stress score first. */
 @Composable
 internal fun LoadCard(load: LoadScores, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    PageCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

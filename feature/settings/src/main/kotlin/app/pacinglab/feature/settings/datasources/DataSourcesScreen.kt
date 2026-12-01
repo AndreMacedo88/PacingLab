@@ -54,6 +54,8 @@ import app.pacinglab.core.data.repository.GoogleHealthProblem
 import app.pacinglab.core.data.sync.SyncStatus
 import app.pacinglab.core.designsystem.component.KeyButton
 import app.pacinglab.core.designsystem.component.OutlinedKeyButton
+import app.pacinglab.core.designsystem.component.PageCard
+import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.core.healthconnect.HealthConnectAvailability
@@ -252,7 +254,7 @@ private fun SyncCard(sync: SyncCardState, onSyncNow: () -> Unit, zoneId: ZoneId)
     SectionCard(title = stringResource(R.string.sync_title)) {
         when (val status = sync.status) {
             is SyncStatus.Importing -> {
-                LinearProgressIndicator(progress = { status.fraction }, modifier = Modifier.fillMaxWidth())
+                ProgressGroove(progress = { status.fraction }, modifier = Modifier.fillMaxWidth(), stopMark = true)
                 Text(
                     text = stringResource(R.string.sync_importing, (status.fraction * 100).roundToInt()),
                     style = MaterialTheme.typography.bodySmall,
@@ -260,7 +262,7 @@ private fun SyncCard(sync: SyncCardState, onSyncNow: () -> Unit, zoneId: ZoneId)
             }
 
             SyncStatus.Updating -> {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                ProgressGroove(modifier = Modifier.fillMaxWidth())
                 Text(stringResource(R.string.sync_updating), style = MaterialTheme.typography.bodySmall)
             }
 
@@ -309,7 +311,7 @@ private fun GoogleHealthCard(card: GoogleHealthCardState, onConnect: () -> Unit,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         when {
-            card.connecting -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            card.connecting -> ProgressGroove(modifier = Modifier.fillMaxWidth())
 
             !status.connected -> card.failure?.let {
                 StatusLine(PacingLabIcons.Warning, MaterialTheme.colorScheme.tertiary, stringResource(R.string.google_health_failed, it))
@@ -409,7 +411,7 @@ private fun ProbeCard(probe: ProbeState, onRunProbe: () -> Unit, onShareFile: (F
             }
 
             is ProbeState.Running -> {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                ProgressGroove(modifier = Modifier.fillMaxWidth())
                 Text(progressLabel(probe.progress), style = MaterialTheme.typography.bodySmall)
             }
 
@@ -516,7 +518,7 @@ private fun ExportCard(export: ExportState, sessionCount: Int, onExport: () -> U
             }
 
             ExportState.Running -> {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                ProgressGroove(modifier = Modifier.fillMaxWidth())
                 Text(stringResource(R.string.export_running), style = MaterialTheme.typography.bodySmall)
             }
 
@@ -539,10 +541,7 @@ private fun ExportCard(export: ExportState, sessionCount: Int, onExport: () -> U
 
 @Composable
 internal fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    PageCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             content()

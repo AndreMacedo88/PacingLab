@@ -30,6 +30,7 @@ import app.pacinglab.core.analytics.zones.ThresholdEstimates
 import app.pacinglab.core.designsystem.component.DialogButton
 import app.pacinglab.core.designsystem.component.SlabDatePickerDialog
 import app.pacinglab.core.designsystem.component.SlabDialog
+import app.pacinglab.core.designsystem.component.WellTextField
 import app.pacinglab.core.model.HeartRateAnchors
 import app.pacinglab.core.model.PhysiologyEntry
 import app.pacinglab.feature.settings.R
@@ -188,7 +189,7 @@ private fun NumberField(
     isError: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedTextField(
+    WellTextField(
         value = value,
         onValueChange = { text -> onValueChange(text.filter(Char::isDigit).take(3)) },
         label = { Text(label) },

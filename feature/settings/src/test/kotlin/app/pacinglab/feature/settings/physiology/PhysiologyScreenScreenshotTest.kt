@@ -89,9 +89,14 @@ class PhysiologyScreenScreenshotTest {
     }
 
     @Test
-    fun editorForNewValues() {
+    fun editorForNewValues() = captureEditor(darkTheme = false)
+
+    @Test
+    fun editorForNewValuesDark() = captureEditor(darkTheme = true)
+
+    private fun captureEditor(darkTheme: Boolean) {
         compose.setContent {
-            PacingLabTheme {
+            PacingLabTheme(darkTheme = darkTheme) {
                 PhysiologyEditor(
                     editing = null,
                     template = first,

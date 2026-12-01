@@ -56,6 +56,7 @@ import app.pacinglab.core.designsystem.component.SlabDatePickerDialog
 import app.pacinglab.core.designsystem.component.SlabDialog
 import app.pacinglab.core.designsystem.component.Span
 import app.pacinglab.core.designsystem.component.SpanButtons
+import app.pacinglab.core.designsystem.component.WellTextField
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
@@ -342,7 +343,7 @@ private fun TestDialog(today: LocalDate, onDismiss: () -> Unit, onSave: (LocalDa
                     Text(date.toString(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     TextButton(onClick = { picking = true }) { Text(stringResource(R.string.vo2_change_date)) }
                 }
-                OutlinedTextField(
+                WellTextField(
                     value = text,
                     onValueChange = { text = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(5) },
                     label = { Text(stringResource(R.string.vo2_title)) },

@@ -33,6 +33,7 @@ import app.pacinglab.core.analytics.alertness.AlertnessDay
 import app.pacinglab.core.analytics.alertness.AlertnessHistory
 import app.pacinglab.core.analytics.alertness.AlertnessLevel
 import app.pacinglab.core.analytics.alertness.ScoredTest
+import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.component.StatusPill
 import app.pacinglab.core.designsystem.component.TonalKeyButton
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
@@ -147,10 +148,9 @@ private fun TestRow(history: AlertnessHistory, onTest: () -> Unit, button: Boole
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            LinearProgressIndicator(
+            ProgressGroove(
                 progress = { calibration.tests.toFloat() / AlertnessCalibration.MIN_TESTS },
                 modifier = Modifier.fillMaxWidth(),
-                drawStopIndicator = {},
             )
         } else {
             Muted(pluralStringResource(R.plurals.alertness_tuned, calibration.tests, calibration.tests))

@@ -6,8 +6,10 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -76,6 +78,21 @@ data class CardActions(
 )
 
 /**
+ * A card on a page that is not a dashboard, such as a session or a settings page: the dashboards' card colour, and
+ * standing up as their cards do when cards are physical. With [onClick] the whole card opens something.
+ */
+@Composable
+fun PageCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    DashboardCard(modifier) {
+        if (onClick != null) {
+            Card(onClick = onClick, colors = dashboardCardColors(), content = content)
+        } else {
+            Card(colors = dashboardCardColors(), content = content)
+        }
+    }
+}
+
+/**
  * A card on a dashboard. Long-pressing it opens a small menu of [actions] at the finger; [highlighted] flashes
  * its outline once, when a link from another screen or the search brought the athlete to it.
  */
@@ -135,7 +152,7 @@ fun DashboardCard(
         if (actions != null) {
             val density = LocalDensity.current
             val at = menuAt ?: Offset.Zero
-            DropdownMenu(
+            SlabMenu(
                 expanded = menuAt != null,
                 onDismissRequest = { menuAt = null },
                 offset = with(density) { DpOffset(at.x.toDp(), (at.y - height).toDp()) },

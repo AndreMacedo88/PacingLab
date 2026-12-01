@@ -62,8 +62,10 @@ import app.pacinglab.core.data.home.HomeAssistantStatus
 import app.pacinglab.core.designsystem.component.DialogButton
 import app.pacinglab.core.designsystem.component.KeyButton
 import app.pacinglab.core.designsystem.component.OutlinedKeyButton
+import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.component.SlabDialog
 import app.pacinglab.core.designsystem.component.ToggleSwitch
+import app.pacinglab.core.designsystem.component.WellTextField
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.model.home.HomeSensor
 import app.pacinglab.feature.settings.R
@@ -172,7 +174,7 @@ private fun ConnectionCard(state: HomeAssistantUiState, zoneId: ZoneId, onConnec
         )
         var url by rememberSaveable { mutableStateOf("") }
         var token by rememberSaveable { mutableStateOf("") }
-        OutlinedTextField(
+        WellTextField(
             value = url,
             onValueChange = { url = it },
             label = { Text(stringResource(R.string.home_assistant_url)) },
@@ -181,7 +183,7 @@ private fun ConnectionCard(state: HomeAssistantUiState, zoneId: ZoneId, onConnec
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+        WellTextField(
             value = token,
             onValueChange = { token = it },
             label = { Text(stringResource(R.string.home_assistant_token)) },
@@ -202,7 +204,7 @@ private fun ConnectionCard(state: HomeAssistantUiState, zoneId: ZoneId, onConnec
 
             else -> Unit
         }
-        if (state.connecting) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (state.connecting) ProgressGroove(Modifier.fillMaxWidth())
         KeyButton(onClick = { onConnect(url, token) }, enabled = !state.connecting && url.isNotBlank() && token.isNotBlank()) {
             Text(stringResource(R.string.home_assistant_connect))
         }
@@ -296,7 +298,7 @@ private fun SensorDialog(role: ClimateRole, sensors: SensorList, current: String
                 when (sensors) {
                     SensorList.Idle, SensorList.Loading -> {
                         Text(stringResource(R.string.home_assistant_loading), style = MaterialTheme.typography.bodyMedium)
-                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
+                        ProgressGroove(Modifier.fillMaxWidth().padding(top = 12.dp))
                     }
 
                     SensorList.Failed -> Text(

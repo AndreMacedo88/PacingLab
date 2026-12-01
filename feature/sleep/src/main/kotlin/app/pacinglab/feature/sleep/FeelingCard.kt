@@ -26,6 +26,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.recovery.FeelingAgreement
+import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.component.RestedPicker
 import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
@@ -79,10 +80,9 @@ internal fun FeelingCard(agreement: FeelingAgreement, morning: LocalDate, modifi
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                LinearProgressIndicator(
+                ProgressGroove(
                     progress = { count.toFloat() / FeelingAgreement.MIN_MORNINGS },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    drawStopIndicator = {},
                 )
             }
         }

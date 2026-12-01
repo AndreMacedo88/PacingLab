@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -49,6 +50,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pacinglab.core.analytics.intervals.PhaseKind
 import app.pacinglab.core.analytics.load.EffortLoad
 import app.pacinglab.core.data.weather.SessionWeatherState
+import app.pacinglab.core.designsystem.component.LatchChip
+import app.pacinglab.core.designsystem.component.PageCard
+import app.pacinglab.core.designsystem.component.ScrollableTabs
 import app.pacinglab.core.designsystem.component.SectionHeading
 import app.pacinglab.core.designsystem.component.label
 import app.pacinglab.core.designsystem.format.Formats
@@ -174,26 +178,19 @@ fun SessionScreen(
 @Composable
 private fun ScopeTabs(scopes: List<DetailScope>, selected: Int, onSelect: (Int) -> Unit, locale: Locale, zoneId: ZoneId) {
     val time = remember(locale) { DateTimeFormatter.ofPattern("HH:mm", locale) }
-    SecondaryScrollableTabRow(selectedTabIndex = selected, edgePadding = 8.dp) {
-        scopes.forEachIndexed { index, scope ->
-            val zone = scope.zoneOffset ?: zoneId
-            Tab(
-                selected = index == selected,
-                onClick = { onSelect(index) },
-                text = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(scope.name(), maxLines = 1)
-                        Text(
-                            text = stringResource(
-                                R.string.part_time_range,
-                                time.format(scope.start.atZone(zone)),
-                                time.format(scope.end.atZone(zone)),
-                            ),
-                            style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
+    ScrollableTabs(count = scopes.size, selected = selected, onSelect = onSelect) { index ->
+        val scope = scopes[index]
+        val zone = scope.zoneOffset ?: zoneId
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(scope.name(), maxLines = 1)
+            Text(
+                text = stringResource(
+                    R.string.part_time_range,
+                    time.format(scope.start.atZone(zone)),
+                    time.format(scope.end.atZone(zone)),
+                ),
+                style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -403,11 +400,12 @@ private fun RouteMapDialog(routes: List<Route>, shades: RouteShades, coloring: R
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     RouteColoring.entries.forEach { option ->
-                        FilterChip(
+                        LatchChip(
                             selected = option == chosen,
                             onClick = { chosen = option },
-                            label = { Text(stringResource(option.label(speed = ride))) },
+                            label = stringResource(option.label(speed = ride)),
                             enabled = option in shades.available,
+                            role = Role.RadioButton,
                         )
                     }
                 }
@@ -429,11 +427,7 @@ private fun PartRow(part: DetailScope, onClick: () -> Unit, locale: Locale, zone
         }?.let { stringResource(R.string.unit_km, Formats.kilometres(it, locale)) },
         Formats.duration(part.movingMillis),
     )
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    PageCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(part.name(), style = MaterialTheme.typography.titleMedium)

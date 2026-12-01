@@ -58,6 +58,7 @@ import app.pacinglab.core.designsystem.component.KeyBar
 import app.pacinglab.core.designsystem.component.LocalDashboardHost
 import app.pacinglab.core.designsystem.component.LocalSharedScreens
 import app.pacinglab.core.designsystem.component.SharedScreens
+import app.pacinglab.core.designsystem.component.SlabSnackbarHost
 import app.pacinglab.core.designsystem.component.physicalControls
 import app.pacinglab.feature.metrics.navigation.AlertnessKey
 import app.pacinglab.feature.metrics.navigation.BodyKey
@@ -133,7 +134,7 @@ fun PacingLabApp(modifier: Modifier = Modifier, syncProblems: Flow<SyncProblem> 
     CompositionLocalProvider(LocalDashboardHost provides host) {
         Scaffold(
             modifier = modifier,
-            snackbarHost = { SnackbarHost(snackbars) },
+            snackbarHost = { SlabSnackbarHost(snackbars) },
             // Each screen draws its own top app bar and handles the status bar inset itself; the frame
             // only reserves space for the navigation bar.
             contentWindowInsets = WindowInsets(0, 0, 0, 0),

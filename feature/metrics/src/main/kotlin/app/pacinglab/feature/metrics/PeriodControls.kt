@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.designsystem.component.IconKey
 import app.pacinglab.core.designsystem.component.SpanButtons
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import java.time.LocalDate
@@ -37,10 +38,10 @@ internal fun PeriodControls(period: Period, today: LocalDate, onPeriod: (Period)
 internal fun PeriodStepper(label: String, onPrevious: () -> Unit, onNext: (() -> Unit)?, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        IconButton(onClick = onPrevious) {
+        IconKey(onClick = onPrevious) {
             Icon(painterResource(PacingLabIcons.ChevronLeft), contentDescription = stringResource(R.string.period_previous))
         }
-        IconButton(onClick = { onNext?.invoke() }, enabled = onNext != null) {
+        IconKey(onClick = { onNext?.invoke() }, enabled = onNext != null) {
             Icon(painterResource(PacingLabIcons.ChevronRight), contentDescription = stringResource(R.string.period_next))
         }
     }

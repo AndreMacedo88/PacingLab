@@ -48,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -75,12 +76,19 @@ import app.pacinglab.core.designsystem.component.DashboardCard
 import app.pacinglab.core.designsystem.component.DashboardEditor
 import app.pacinglab.core.designsystem.component.DashboardEntry
 import app.pacinglab.core.designsystem.component.DialogButton
+import app.pacinglab.core.designsystem.component.LatchChip
 import app.pacinglab.core.designsystem.component.SlabDatePickerDialog
+import app.pacinglab.core.designsystem.component.SlabSnackbarHost
 import app.pacinglab.core.designsystem.component.label
+import app.pacinglab.core.designsystem.component.physicalControls
 import app.pacinglab.core.designsystem.component.rememberFocusedCard
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.LocalDepth
 import app.pacinglab.core.designsystem.theme.ThemePalette
+import app.pacinglab.core.designsystem.theme.raised
+import app.pacinglab.core.designsystem.theme.rim
+import app.pacinglab.core.designsystem.theme.sunken
 import app.pacinglab.core.designsystem.theme.swatch
 import app.pacinglab.core.model.RouteColoring
 import app.pacinglab.core.ui.WidgetMeasure
@@ -218,7 +226,7 @@ fun SettingsSectionScreen(
     }
     Scaffold(
         modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SlabSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(section.title)) },
@@ -441,7 +449,12 @@ private fun WidgetChartChoice(chart: WidgetChart, onSelect: (WidgetChart) -> Uni
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (option in WidgetChart.entries) {
-                FilterChip(selected = option == chart, onClick = { onSelect(option) }, label = { Text(stringResource(option.label())) })
+                LatchChip(
+                    selected = option == chart,
+                    onClick = { onSelect(option) },
+                    label = stringResource(option.label()),
+                    role = Role.RadioButton,
+                )
             }
         }
     }
@@ -529,10 +542,10 @@ private fun FreeDaysItem(days: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Uni
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (day in DayOfWeek.entries) {
-                FilterChip(
+                LatchChip(
                     selected = day in days,
                     onClick = { onChange(if (day in days) days - day else days + day) },
-                    label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
+                    label = day.getDisplayName(TextStyle.SHORT, locale),
                 )
             }
         }
@@ -551,17 +564,8 @@ private fun ThemeRow(selected: ThemeChoice, onSelect: (ThemeChoice) -> Unit, mod
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(choice) }),
                 ) {
-                    Box(
-                        Modifier
-                            .size(48.dp)
-                            .border(
-                                if (chosen) 3.dp else 1.dp,
-                                if (chosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
-                                CircleShape,
-                            )
-                            .padding(5.dp)
-                            .background(ThemePalette.valueOf(choice.name).swatch(), CircleShape),
-                    )
+                    val swatch = ThemePalette.valueOf(choice.name).swatch()
+                    if (physicalControls()) SwatchKey(swatch, chosen) else Swatch(swatch, chosen)
                     Text(
                         text = stringResource(choice.label()),
                         style = MaterialTheme.typography.labelMedium,
@@ -572,6 +576,46 @@ private fun ThemeRow(selected: ThemeChoice, onSelect: (ThemeChoice) -> Unit, mod
         }
     }
 }
+
+/** A palette's swatch: a disc in its colour, ringed when chosen. */
+@Composable
+private fun Swatch(color: Color, chosen: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(48.dp)
+            .border(
+                if (chosen) 3.dp else 1.dp,
+                if (chosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
+                CircleShape,
+            )
+            .padding(5.dp)
+            .background(color, CircleShape),
+    )
+}
+
+/** A palette's swatch as a round key in its colour: standing up, or pressed in and ringed when chosen. */
+@Composable
+private fun SwatchKey(color: Color, chosen: Boolean, modifier: Modifier = Modifier) {
+    val depth = LocalDepth.current
+    Box(
+        modifier
+            .size(48.dp)
+            .then(if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+            .padding(5.dp),
+    ) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .raised(CircleShape, depth, if (chosen) 0.dp else SWATCH_HEIGHT)
+                .clip(CircleShape)
+                .background(color)
+                .sunken(CircleShape, depth, if (chosen) SWATCH_HEIGHT else 0.dp, coloured = true)
+                .then(if (chosen) Modifier else Modifier.rim(CircleShape, depth)),
+        )
+    }
+}
+
+private val SWATCH_HEIGHT = 3.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

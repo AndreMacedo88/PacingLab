@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.strain.StrainLevel
 import app.pacinglab.core.data.strain.StrainHistory
 import app.pacinglab.core.designsystem.chart.LevelSparkline
+import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.core.ui.ExperimentalPill
 import app.pacinglab.core.ui.StrainPill
@@ -109,10 +110,9 @@ private fun Learning(days: Int, due: Boolean, modifier: Modifier = Modifier) {
             )
             ExperimentalPill()
         }
-        LinearProgressIndicator(
+        ProgressGroove(
             progress = { shown.toFloat() / StrainHistory.NEEDED_DAYS },
             modifier = Modifier.fillMaxWidth(),
-            drawStopIndicator = {},
         )
         Text(
             text = stringResource(if (due) R.string.strain_due_detail else R.string.strain_learning_detail),

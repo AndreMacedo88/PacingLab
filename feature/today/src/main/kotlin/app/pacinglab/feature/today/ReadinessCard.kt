@@ -31,6 +31,7 @@ import app.pacinglab.core.analytics.recovery.Standing
 import app.pacinglab.core.designsystem.chart.ChartLevel
 import app.pacinglab.core.designsystem.chart.LevelSparkline
 import app.pacinglab.core.designsystem.component.CardHeader
+import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.component.dashboardCardColors
 import app.pacinglab.core.designsystem.component.heroBorder
 import app.pacinglab.core.designsystem.format.Formats
@@ -164,10 +165,9 @@ private fun levelIcon(level: ReadinessLevel): Int = when (level) {
 private fun Calibrating(nights: Int, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.readiness_calibrating), style = MaterialTheme.typography.titleMedium)
-        LinearProgressIndicator(
+        ProgressGroove(
             progress = { (nights.toFloat() / Readiness.FIRST_SCORE_NIGHTS).coerceAtMost(1f) },
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            drawStopIndicator = {},
             modifier = Modifier.fillMaxWidth(),
         )
         Text(

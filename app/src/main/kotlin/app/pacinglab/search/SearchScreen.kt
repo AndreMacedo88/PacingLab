@@ -1,11 +1,14 @@
 package app.pacinglab.search
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,10 +22,12 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -31,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import app.pacinglab.R
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.LocalDepth
+import app.pacinglab.core.designsystem.theme.well
 import kotlinx.serialization.Serializable
 import java.text.Normalizer
 import java.util.Locale
@@ -76,6 +83,9 @@ fun SearchScreen(
             .map { it.second }
     }
     val open: (Shown) -> Unit = { onOpen(it.entry.target) }
+    val depth = LocalDepth.current
+    val typing = remember { MutableInteractionSource() }
+    val focused by typing.collectIsFocusedAsState()
     SearchBar(
         inputField = {
             SearchBarDefaults.InputField(
@@ -83,7 +93,22 @@ fun SearchScreen(
                 onSearch = { results.firstOrNull()?.let(open) },
                 expanded = true,
                 onExpandedChange = { if (!it) onBack() },
-                modifier = Modifier.focusRequester(focus),
+                // With physical controls the field is a well in the search bar, outlined while typing.
+                modifier = Modifier
+                    .focusRequester(focus)
+                    .then(if (depth.controls) Modifier.padding(horizontal = 8.dp, vertical = 4.dp) else Modifier)
+                    .well(CircleShape, depth, MaterialTheme.colorScheme.primary.takeIf { focused }),
+                interactionSource = typing,
+                // Material paints the field's own container over what lies under it; the well is the container here.
+                colors = if (depth.controls) {
+                    SearchBarDefaults.inputFieldColors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        disabledContainerColor = Color.Transparent,
+                    )
+                } else {
+                    SearchBarDefaults.inputFieldColors()
+                },
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 leadingIcon = {
                     IconButton(onClick = onBack) {

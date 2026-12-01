@@ -1,11 +1,25 @@
 package app.pacinglab.core.designsystem.component
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.theme.PacingLabTheme
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -16,7 +30,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The app's dialogs in the default look: a question with two answers, three actions that must wrap, and a date. */
+/**
+ * The app's dialogs and other surfaces over the page in the default look: a question with two answers, three actions
+ * that must wrap, a date, a menu and a bottom sheet.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w384dp-h832dp-xxhdpi")
@@ -73,6 +90,61 @@ class DialogsScreenshotTest {
                 )
             }
         }
+        captureScreenRoboImage()
+    }
+
+    @Test
+    fun menu() = menuSlab(dark = false)
+
+    @Test
+    fun menuDark() = menuSlab(dark = true)
+
+    @Test
+    fun sheet() = sheetSlab(dark = false)
+
+    @Test
+    fun sheetDark() = sheetSlab(dark = true)
+
+    private fun menuSlab(dark: Boolean) {
+        compose.setContent {
+            PacingLabTheme(darkTheme = dark) {
+                Surface(Modifier.fillMaxSize()) {
+                    // A small anchor near the top, as a card's long press gives one.
+                    Box(Modifier.wrapContentSize(Alignment.TopStart).padding(start = 160.dp, top = 120.dp).size(48.dp)) {
+                        SlabMenu(expanded = true, onDismissRequest = {}) {
+                            DropdownMenuItem(text = { Text("Pin to Today") }, onClick = {})
+                            DropdownMenuItem(text = { Text("Hide from Body") }, onClick = {})
+                            DropdownMenuItem(text = { Text("Arrange") }, onClick = {})
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        captureScreenRoboImage()
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    private fun sheetSlab(dark: Boolean) {
+        compose.setContent {
+            PacingLabTheme(darkTheme = dark) {
+                Surface(Modifier.fillMaxSize()) {
+                    SlabBottomSheet(onDismissRequest = {}, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                        Column(
+                            Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text("Filter sessions", style = MaterialTheme.typography.headlineSmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                LatchChip(selected = true, onClick = {}, label = "Intervals", checkMark = true)
+                                LatchChip(selected = false, onClick = {}, label = "Walks")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
         captureScreenRoboImage()
     }
 

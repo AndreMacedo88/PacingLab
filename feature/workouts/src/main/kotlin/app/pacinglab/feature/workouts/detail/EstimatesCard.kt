@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.component.CardHeader
+import app.pacinglab.core.designsystem.component.PageCard
 import app.pacinglab.core.designsystem.component.ToggleSwitch
 import app.pacinglab.feature.workouts.R
 
@@ -27,10 +28,7 @@ import app.pacinglab.feature.workouts.R
  */
 @Composable
 internal fun EstimatesCard(used: Boolean, onUsedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    PageCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) {
             CardHeader(
                 title = stringResource(R.string.session_estimates_title),

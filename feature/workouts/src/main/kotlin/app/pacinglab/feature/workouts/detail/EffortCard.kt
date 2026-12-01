@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.load.EffortLoad
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.EffortPicker
+import app.pacinglab.core.designsystem.component.PageCard
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.feature.workouts.R
 import kotlin.math.roundToInt
@@ -28,10 +29,7 @@ import kotlin.math.roundToInt
  */
 @Composable
 internal fun EffortCard(rating: Int?, durationMillis: Long, onRate: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    PageCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

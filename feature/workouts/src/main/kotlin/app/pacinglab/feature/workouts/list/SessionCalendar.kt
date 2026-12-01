@@ -45,11 +45,14 @@ import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.load.CalendarDay
 import app.pacinglab.core.designsystem.chart.weekdayInitials
 import app.pacinglab.core.designsystem.component.CardHeader
+import app.pacinglab.core.designsystem.component.IconKey
 import app.pacinglab.core.designsystem.component.dashboardCardColors
 import app.pacinglab.core.designsystem.component.zoneName
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.LocalDepth
 import app.pacinglab.core.designsystem.theme.tabularNumbers
+import app.pacinglab.core.designsystem.theme.well
 import app.pacinglab.core.designsystem.theme.zoneColors
 import app.pacinglab.core.model.ZoneModel
 import app.pacinglab.feature.workouts.R
@@ -93,7 +96,7 @@ internal fun SessionCalendar(
         ) {
             CardHeader(title = stringResource(R.string.calendar_title), info = stringResource(R.string.calendar_info))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { shown++ }, enabled = days.keys.any { YearMonth.from(it) < month }) {
+                IconKey(onClick = { shown++ }, enabled = days.keys.any { YearMonth.from(it) < month }) {
                     Icon(painterResource(PacingLabIcons.ChevronLeft), stringResource(R.string.calendar_previous))
                 }
                 Text(
@@ -102,7 +105,7 @@ internal fun SessionCalendar(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = { shown-- }, enabled = shown > 0) {
+                IconKey(onClick = { shown-- }, enabled = shown > 0) {
                     Icon(painterResource(PacingLabIcons.ChevronRight), stringResource(R.string.calendar_next))
                 }
             }
@@ -191,8 +194,10 @@ private fun DayCell(
                 contentDescription = description
                 selected = isSelected
             }
-            .then(if (isSelected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)) else Modifier)
-            .then(if (onClick != null) Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick) else Modifier),
+            // The chosen day is pressed in as well as outlined, when controls are physical.
+            .then(if (isSelected) Modifier.well(DAY_SHAPE, LocalDepth.current) else Modifier)
+            .then(if (isSelected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, DAY_SHAPE) else Modifier)
+            .then(if (onClick != null) Modifier.clip(DAY_SHAPE).clickable(onClick = onClick) else Modifier),
     ) {
         if (load != null && share != null) {
             Canvas(Modifier.fillMaxSize()) {
@@ -222,3 +227,5 @@ private fun LegendDot(color: Color, label: String) {
 
 /** A day with any training shows at least this large a dot. */
 private val MIN_RADIUS = 4.dp
+
+private val DAY_SHAPE = RoundedCornerShape(8.dp)

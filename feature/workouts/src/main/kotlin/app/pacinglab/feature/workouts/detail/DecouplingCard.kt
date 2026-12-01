@@ -23,6 +23,7 @@ import app.pacinglab.core.analytics.performance.Decoupling
 import app.pacinglab.core.analytics.performance.RunHalf
 import app.pacinglab.core.analytics.weather.HeatStressLevel
 import app.pacinglab.core.designsystem.component.CardHeader
+import app.pacinglab.core.designsystem.component.PageCard
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
@@ -41,10 +42,7 @@ internal fun DecouplingCard(
     heat: HeatStressLevel? = null,
 ) {
     val good = decoupling.percent < AerobicDecoupling.WELL_COUPLED
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    PageCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

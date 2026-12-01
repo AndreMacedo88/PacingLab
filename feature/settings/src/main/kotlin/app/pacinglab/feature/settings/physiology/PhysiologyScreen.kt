@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,7 +47,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pacinglab.core.analytics.zones.ThresholdHeartRateEstimate
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.ChoiceRow
+import app.pacinglab.core.designsystem.component.FloatingKeyButton
 import app.pacinglab.core.designsystem.component.KeyButton
+import app.pacinglab.core.designsystem.component.PageCard
 import app.pacinglab.core.designsystem.component.ZoneSwatch
 import app.pacinglab.core.designsystem.component.zoneName
 import app.pacinglab.core.designsystem.component.zoneNumber
@@ -107,7 +110,7 @@ fun PhysiologyScreen(
         },
         floatingActionButton = {
             if (loaded?.current != null) {
-                ExtendedFloatingActionButton(
+                FloatingKeyButton(
                     onClick = { editor = EDITOR_NEW },
                     icon = { Icon(painterResource(PacingLabIcons.Add), contentDescription = null) },
                     text = { Text(stringResource(R.string.physiology_add)) },
@@ -188,10 +191,7 @@ private fun PhysiologyContent(
 
 @Composable
 private fun EmptyCard(onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    PageCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.physiology_empty), style = MaterialTheme.typography.bodyMedium)
             KeyButton(onClick = onAdd) { Text(stringResource(R.string.physiology_set_values)) }
@@ -203,10 +203,7 @@ private fun EmptyCard(onAdd: () -> Unit, modifier: Modifier = Modifier) {
 private fun CurrentCard(current: CurrentPhysiology, estimatedThreshold: ThresholdHeartRateEstimate?, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val dateFormat = remember(locale) { DateTimeFormatter.ofPattern("d MMM yyyy", locale) }
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    PageCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -285,10 +282,7 @@ private fun ZonesCard(
             onDismiss = { editing = false },
         )
     }
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    PageCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionHeading(stringResource(R.string.physiology_zones))
             val models = listOf(R.string.physiology_zones_five, R.string.physiology_zones_three)
@@ -345,13 +339,14 @@ private fun HistoryItem(entry: PhysiologyEntry, locale: Locale, onClick: () -> U
         entry.thresholdHr?.let { stringResource(R.string.physiology_entry_threshold, it) },
         entry.restingHr?.let { stringResource(R.string.physiology_entry_resting, it) },
     ).ifEmpty { listOf(stringResource(R.string.physiology_entry_automatic)) }
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.physiology_from, format.format(entry.effectiveFrom))) },
-        supportingContent = { Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium.tabularNumbers()) },
-        trailingContent = { Icon(painterResource(PacingLabIcons.Edit), contentDescription = stringResource(R.string.physiology_edit)) },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = modifier.clip(MaterialTheme.shapes.medium).clickable(onClick = onClick),
-    )
+    PageCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.physiology_from, format.format(entry.effectiveFrom))) },
+            supportingContent = { Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium.tabularNumbers()) },
+            trailingContent = { Icon(painterResource(PacingLabIcons.Edit), contentDescription = stringResource(R.string.physiology_edit)) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
 }
 
 private const val DASH = "–"

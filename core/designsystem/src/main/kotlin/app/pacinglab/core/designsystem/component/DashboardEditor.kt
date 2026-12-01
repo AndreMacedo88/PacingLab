@@ -1,5 +1,6 @@
 package app.pacinglab.core.designsystem.component
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,6 +34,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.R
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.LocalDepth
+import app.pacinglab.core.designsystem.theme.raised
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -89,6 +92,9 @@ fun DashboardEditor(
         items(items, key = { it.id }) { entry ->
             ReorderableItem(reorderState, key = entry.id) { dragging ->
                 val index = items.indexOf(entry)
+                // With physical controls the card being moved is lifted off the list and set down again.
+                val depth = LocalDepth.current
+                val lift by animateDpAsState(if (dragging) DRAG_LIFT else 0.dp, label = "lift")
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = if (dragging) {
@@ -97,7 +103,7 @@ fun DashboardEditor(
                             MaterialTheme.colorScheme.surfaceContainerLow
                         },
                     ),
-                    modifier = Modifier.fillMaxWidth().semantics {
+                    modifier = Modifier.fillMaxWidth().raised(CardDefaults.shape, depth, lift).semantics {
                         customActions = listOf(
                             CustomAccessibilityAction(moveUp) { move(index, index - 1).let { true } },
                             CustomAccessibilityAction(moveDown) { move(index, index + 1).let { true } },
@@ -146,3 +152,5 @@ fun DashboardEditor(
 }
 
 private const val HIDDEN_ALPHA = 0.45f
+
+private val DRAG_LIFT = 8.dp

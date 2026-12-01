@@ -49,6 +49,8 @@ import app.pacinglab.core.analytics.recovery.SleepFactor
 import app.pacinglab.core.analytics.recovery.SleepFactors
 import app.pacinglab.core.analytics.recovery.SleepOutcome
 import app.pacinglab.core.designsystem.component.ChoiceRow
+import app.pacinglab.core.designsystem.component.ProgressGroove
+import app.pacinglab.core.designsystem.component.SlabBottomSheet
 import app.pacinglab.core.designsystem.component.StatusPill
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.StatusColors
@@ -108,7 +110,7 @@ internal fun SleepFactorsCard(
     val effect = opened?.let { factor -> factors?.of(outcome)?.effects?.firstOrNull { it.factor == factor } }
     if (effect != null) {
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { opened = null }, sheetState = sheet) {
+        SlabBottomSheet(onDismissRequest = { opened = null }, sheetState = sheet) {
             FactorDetail(
                 effect,
                 outcome,
@@ -168,10 +170,9 @@ private fun LearningContent(result: OutcomeFactors) {
             text = pluralStringResource(learning, result.nights, result.nights, SleepFactors.MIN_NIGHTS),
             style = MaterialTheme.typography.titleSmall,
         )
-        LinearProgressIndicator(
+        ProgressGroove(
             progress = { result.nights.toFloat() / SleepFactors.MIN_NIGHTS },
             modifier = Modifier.fillMaxWidth(),
-            drawStopIndicator = {},
         )
         Text(
             text = stringResource(R.string.factors_learning_detail),

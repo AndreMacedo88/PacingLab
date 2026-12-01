@@ -63,7 +63,12 @@ import app.pacinglab.core.data.sync.SyncStatus
 import app.pacinglab.core.designsystem.component.ChoiceRow
 import app.pacinglab.core.designsystem.component.DashboardScaffold
 import app.pacinglab.core.designsystem.component.KeyButton
+import app.pacinglab.core.designsystem.component.LatchChip
 import app.pacinglab.core.designsystem.component.OutlinedKeyButton
+import app.pacinglab.core.designsystem.component.PageCard
+import app.pacinglab.core.designsystem.component.ProgressGroove
+import app.pacinglab.core.designsystem.component.SlabBottomSheet
+import app.pacinglab.core.designsystem.component.SlabMenu
 import app.pacinglab.core.designsystem.component.icon
 import app.pacinglab.core.designsystem.component.label
 import app.pacinglab.core.designsystem.format.Formats
@@ -156,7 +161,7 @@ fun SessionsScreen(
     }
     if (filtering) {
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { filtering = false }, sheetState = sheet) {
+        SlabBottomSheet(onDismissRequest = { filtering = false }, sheetState = sheet) {
             FilterSheetContent(state.sessions, state.filter, onFilter, onDone = { filtering = false })
         }
     }
@@ -386,7 +391,7 @@ private fun SortAction(sort: WorkoutSort, onSort: (WorkoutSort) -> Unit) {
         IconButton(onClick = { open = true }) {
             Icon(painterResource(PacingLabIcons.Sort), contentDescription = stringResource(R.string.workouts_sort))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        SlabMenu(expanded = open, onDismissRequest = { open = false }) {
             WorkoutSort.entries.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(stringResource(option.label())) },
@@ -496,21 +501,11 @@ private fun <T> FilterGroup(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { option ->
                 val selected = option in chosen
-                FilterChip(
+                LatchChip(
                     selected = selected,
                     onClick = { onChange(if (selected) chosen - option else chosen + option) },
-                    label = { Text(label(option)) },
-                    leadingIcon = if (selected) {
-                        {
-                            Icon(
-                                painterResource(PacingLabIcons.Check),
-                                contentDescription = null,
-                                modifier = Modifier.size(FilterChipDefaults.IconSize),
-                            )
-                        }
-                    } else {
-                        null
-                    },
+                    label = label(option),
+                    checkMark = true,
                 )
             }
         }
@@ -550,13 +545,10 @@ private fun ImportingCard(status: SyncStatus.Importing, locale: Locale, zoneId: 
     val reached = remember(status.reached, locale) {
         status.reached?.let { DateTimeFormatter.ofPattern("d MMM yyyy", locale).withZone(zoneId).format(it) }
     }
-    Card(
-        modifier = modifier.fillMaxWidth().padding(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    PageCard(modifier = modifier.fillMaxWidth().padding(16.dp)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.workouts_importing), style = MaterialTheme.typography.titleSmall)
-            LinearProgressIndicator(progress = { status.fraction }, modifier = Modifier.fillMaxWidth())
+            ProgressGroove(progress = { status.fraction }, modifier = Modifier.fillMaxWidth(), stopMark = true)
             if (reached != null) {
                 Text(
                     text = stringResource(R.string.workouts_importing_reached, reached),

@@ -13,17 +13,34 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -31,11 +48,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import app.pacinglab.core.designsystem.R
+import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.LocalDepth
 import app.pacinglab.core.designsystem.theme.bevel
+import app.pacinglab.core.designsystem.theme.bevelOver
+import app.pacinglab.core.designsystem.theme.raised
 import app.pacinglab.core.designsystem.theme.rim
+import app.pacinglab.core.designsystem.theme.sunken
 
 /**
  * A dialog with the slots of Material's AlertDialog, and its size. With physical controls it is a slab: its edge lit
@@ -197,7 +224,141 @@ internal fun DialogSlab(shape: Shape, color: Color, modifier: Modifier = Modifie
     }
 }
 
+/**
+ * A menu, such as a card's long-press actions: with physical controls a small slab lit along its edge like a dialog,
+ * Material's menu otherwise.
+ */
+@Composable
+fun SlabMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    offset: DpOffset = DpOffset(0.dp, 0.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val depth = LocalDepth.current
+    // Material paints the menu's background inside the modifier it is given, so the light goes over its content.
+    val edge = if (depth.controls) Modifier.bevelOver(MenuDefaults.shape, depth, MENU_HEIGHT).rim(MenuDefaults.shape, depth) else Modifier
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier.then(edge),
+        offset = offset,
+        content = content,
+    )
+}
+
+/**
+ * A sheet from the bottom of the screen: with physical controls its top edge catches the light like a dialog's and its
+ * handle is a groove; Material's sheet otherwise.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SlabBottomSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = rememberModalBottomSheetState(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (LocalDepth.current.controls) {
+        PhysicalSheet(onDismissRequest, sheetState, modifier, content)
+    } else {
+        ModalBottomSheet(onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState, content = content)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PhysicalSheet(
+    onDismissRequest: () -> Unit,
+    sheetState: SheetState,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val depth = LocalDepth.current
+    val shape = BottomSheetDefaults.ExpandedShape
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        // The sheet's bottom edge is the screen's, so its shade shows only along the right.
+        modifier = modifier.bevelOver(shape, depth, DIALOG_HEIGHT).rim(shape, depth),
+        sheetState = sheetState,
+        dragHandle = { SheetGroove() },
+        content = content,
+    )
+}
+
+/** The handle of a physical sheet: a short groove to take hold of, as tall as Material's handle with its margins. */
+@Composable
+private fun SheetGroove(modifier: Modifier = Modifier) {
+    val depth = LocalDepth.current
+    val description = stringResource(R.string.sheet_handle)
+    Box(
+        modifier
+            .padding(vertical = 21.dp)
+            .semantics { contentDescription = description }
+            .size(width = 36.dp, height = 6.dp)
+            .clip(CircleShape)
+            .background(depth.trough)
+            .sunken(CircleShape, depth, 1.5.dp),
+    )
+}
+
+/** The app's snackbars: with physical controls each is a slab standing up from the screen, lit along its edge. */
+@Composable
+fun SlabSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
+    SnackbarHost(hostState, modifier) { data -> SlabSnackbar(data) }
+}
+
+/** A snackbar: Material's, standing up as a slab when controls are physical. */
+@Composable
+fun SlabSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
+    if (LocalDepth.current.controls) {
+        SnackbarSlab(data, modifier)
+    } else {
+        Snackbar(snackbarData = data, modifier = modifier)
+    }
+}
+
+/** Material's snackbar for [data], laid out as Material lays it out, its slab lit along the edge and standing up. */
+@Composable
+private fun SnackbarSlab(data: SnackbarData, modifier: Modifier = Modifier) {
+    val depth = LocalDepth.current
+    val shape = SnackbarDefaults.shape
+    val action = data.visuals.actionLabel
+    Snackbar(
+        // Material keeps 12 dp around a snackbar; the light belongs on the slab inside them.
+        modifier = modifier
+            .padding(12.dp)
+            .raised(shape, depth, SNACKBAR_HEIGHT)
+            // Its colours are the inverse of the page's, so its edge takes a light and a shade of its own.
+            .bevelOver(shape, SNACKBAR_LIGHT, SNACKBAR_SHADE, SNACKBAR_BEVEL),
+        action = action?.let {
+            {
+                TextButton(
+                    onClick = { data.performAction() },
+                    colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionColor),
+                ) { Text(it) }
+            }
+        },
+        dismissAction = if (data.visuals.withDismissAction) {
+            {
+                IconButton(onClick = { data.dismiss() }) {
+                    Icon(painterResource(PacingLabIcons.Close), contentDescription = stringResource(R.string.snackbar_dismiss))
+                }
+            }
+        } else {
+            null
+        },
+        shape = shape,
+    ) { Text(data.visuals.message) }
+}
+
 /** How high a dialog stands from the page, in the light along its edge. */
 private val DIALOG_HEIGHT = 6.dp
+private val MENU_HEIGHT = 4.dp
+private val SNACKBAR_HEIGHT = 6.dp
+private val SNACKBAR_BEVEL = 3.dp
+private val SNACKBAR_LIGHT = Color.White.copy(alpha = 0.28f)
+private val SNACKBAR_SHADE = Color.Black.copy(alpha = 0.35f)
 private val DATE_PICKER_WIDTH = 360.dp
 private val DATE_PICKER_HEIGHT = 568.dp

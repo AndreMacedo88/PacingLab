@@ -24,6 +24,7 @@ import app.pacinglab.core.analytics.session.PhaseSummary
 import app.pacinglab.core.analytics.session.PhaseTotals
 import app.pacinglab.core.analytics.session.SessionAnalysis
 import app.pacinglab.core.designsystem.component.CardHeader
+import app.pacinglab.core.designsystem.component.PageCard
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.feature.workouts.R
@@ -40,10 +41,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun IntervalsCard(analysis: SessionAnalysis, toggle: SpeedToggle, locale: Locale, modifier: Modifier = Modifier) {
     val work = analysis.totals(PhaseKind.WORK) ?: return
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    PageCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
