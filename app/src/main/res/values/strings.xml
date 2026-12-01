@@ -2,7 +2,7 @@
 <resources>
     <string name="destination_today">Today</string>
     <string name="destination_training">Training</string>
-    <string name="destination_performance">Performance</string>
+    <string name="destination_performance">Capacity</string>
     <string name="destination_body">Body</string>
     <string name="destination_sleep">Sleep</string>
     <string name="training_sessions">Sessions</string>

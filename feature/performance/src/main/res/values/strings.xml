@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="performance_title">Performance</string>
+    <string name="performance_title">Capacity</string>
     <string name="vo2_title">VO2max</string>
     <string name="vo2_unit">ml/kg/min</string>
     <string name="vo2_uncertainty">± %1$s</string>
@@ -80,7 +80,7 @@
         <item quantity="other">Decoupling of %1$d steady long runs against the 5 percent line</item>
     </plurals>
     <string name="decoupling_info" formatted="false">On a long steady run, heart rate drifts up at an unchanged pace once aerobic endurance runs short. Decoupling compares speed per heartbeat in the second half of the run with the first (Friel). Under 5 % counts as good aerobic endurance for that duration.\n\n# Which runs count\nSteady runs of at least 40 minutes: the first 10 minutes are left out as warm-up, and the rest needs few stops and an even pace. Interval sessions never count.\n\n# Limits\nHills, heat and dehydration also raise heart rate.\n\n# Heat\nHeat makes heart rate drift more, so a warm run (WBGT 18 °C or more) decouples more without any loss of endurance. Its dot is hollow; compare it with other warm runs rather than with cool ones.</string>
-    <string name="performance_edit_title">Arrange Performance</string>
+    <string name="performance_edit_title">Arrange Capacity</string>
     <string name="card_vo2max">Trend from tests, Fitbit and your runs</string>
     <string name="card_races">5 km to marathon</string>
     <string name="card_paces">Daniels\' training paces from VO2max</string>
@@ -135,7 +135,7 @@
     <string name="decoupling_advanced" formatted="false" tools:ignore="Typos,TypographyDashes,TypographyFractions">After the first 10 minutes, the run is split into two halves of equal time. Over the moving seconds of each half (at least 1.5 m/s), the speed each heartbeat buys:\n\n$$E_h = \\frac{\\bar{v}_h}{\\overline{\\mathrm{HR}}_h}$$\n\n$$\\mathrm{Pa:HR} = 100\\, \\frac{E_1 - E_2}{E_1}$$\n\nA run qualifies with at least 30 minutes after the warm-up, stopped no more than 10 % of the time, and its minute speeds varying by no more than 15 % (coefficient of variation). Under 5 % counts as well coupled.</string>
     <string name="paces_advanced" formatted="false" tools:ignore="Typos,TypographyDashes,TypographyFractions">Each intensity is a share $p$ of VO2max $V$, turned into a speed by solving the Daniels-Gilbert cost of running $c(v) = p V$ for $v$ in metres a minute:\n\n$$v = \\frac{-b + \\sqrt{b^2 - 4a\\,(c_0 - pV)}}{2a}$$\n\nwith $a = 0.000104$, $b = 0.182258$ and $c_0 = -4.60$. Easy runs span $p$ = 0.59 to 0.74, threshold 0.88, interval 0.975 and repetition 1.05. Marathon pace is $42195 / t_M$, from the predicted marathon time $t_M$.</string>
     <string name="hrr_advanced" formatted="false" tools:ignore="Typos,TypographyDashes,TypographyFractions">For a rep ending at $e$ followed by a recovery of at least a minute:\n\n$$\\Delta = \\max_{[e - 10,\\; e + 10]} \\mathrm{HR} \\;-\\; \\overline{\\mathrm{HR}}_{[e + 55,\\; e + 60]}$$\n\nin seconds, the peak allowing for the wrist sensor\'s lag and the later value the mean of the 5 seconds up to a minute after the rep. Only reps whose peak reached $0.85\\, \\mathrm{HR}_{\\max}$ count; a session needs at least 2, and its value is their median. The line is the median of the last five sessions.</string>
-    <string name="performance_section_capacity">Capacity</string>
+    <string name="performance_section_physiology">Physiology</string>
     <string name="performance_section_racing">Racing</string>
     <string name="performance_section_records">Records</string>
     <string name="performance_section_economy">Economy</string>

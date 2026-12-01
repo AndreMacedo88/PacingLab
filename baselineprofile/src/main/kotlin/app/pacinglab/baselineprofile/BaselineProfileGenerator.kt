@@ -23,7 +23,7 @@ class BaselineProfileGenerator {
         startActivityAndWait()
         // Sub-tabs right after their tab. The labels sit on text nodes, not on the clickable tab around them, so
         // match the text alone; no other text on those screens reads exactly "Load" or "Patterns".
-        for (tab in listOf("Training", "Load", "Performance", "Body", "Sleep", "Patterns", "Today")) {
+        for (tab in listOf("Training", "Load", "Capacity", "Body", "Sleep", "Patterns", "Today")) {
             device.wait(Until.findObject(By.text(tab)), TIMEOUT_MILLIS)?.click()
             device.waitForIdle()
         }

@@ -38,9 +38,9 @@ class SearchTest {
     @Test
     fun `case, accents and punctuation do not matter`() {
         assertNotNull(rank("HRV", "Heart rate variability", listOf("hrv", "rmssd"), "Body"))
-        assertEquals(1, rank("vo2 max", "VO2max", emptyList(), "Performance"))
-        assertNotNull(rank("pa:hr", "Aerobic decoupling", listOf("pa:hr"), "Performance"))
-        assertEquals(1, rank("éfficiency", "Aerobic efficiency", emptyList(), "Performance"))
+        assertEquals(1, rank("vo2 max", "VO2max", emptyList(), "Capacity"))
+        assertNotNull(rank("pa:hr", "Aerobic decoupling", listOf("pa:hr"), "Capacity"))
+        assertEquals(1, rank("éfficiency", "Aerobic efficiency", emptyList(), "Capacity"))
     }
 
     @Test

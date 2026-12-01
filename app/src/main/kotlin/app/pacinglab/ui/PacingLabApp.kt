@@ -257,7 +257,7 @@ internal fun Destinations(current: TopLevelDestination?, onSelect: (TopLevelDest
     }
 }
 
-/** Five tabs leave about 72 dp each on a phone; "Performance" would wrap, so a long label shrinks instead. */
+/** Five tabs leave about 70 dp each on a phone: a label too long for its key at a large font size shrinks instead of wrapping. */
 @Composable
 private fun DestinationLabel(destination: TopLevelDestination, selected: Boolean, modifier: Modifier = Modifier) {
     val style = MaterialTheme.typography.labelMedium

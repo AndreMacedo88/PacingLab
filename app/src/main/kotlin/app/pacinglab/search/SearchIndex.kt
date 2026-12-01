@@ -261,8 +261,14 @@ object SearchIndex {
         listOf(R.string.training_load),
     )
 
-    private fun performance(card: PerformanceCardKind, vararg keywords: String) =
-        SearchEntry(card.title, SearchGroup.PERFORMANCE, PerformanceKey(card.id), keywords.toList(), listOf(card.section.title))
+    // The tab was called Performance until 2026-12: the old word still finds its cards.
+    private fun performance(card: PerformanceCardKind, vararg keywords: String) = SearchEntry(
+        card.title,
+        SearchGroup.PERFORMANCE,
+        PerformanceKey(card.id),
+        keywords.toList() + "performance",
+        listOf(card.section.title),
+    )
 
     private fun body(card: BodyCardKind, vararg keywords: String) =
         SearchEntry(card.title, SearchGroup.BODY, BodyKey(card.id), keywords.toList())

@@ -39,7 +39,7 @@ class PhysicalScreenshotTest {
                 Surface(color = MaterialTheme.colorScheme.surface) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SubTabs(listOf("Sessions", "Load"), selected = 0, onSelect = {})
-                        JumpChips(listOf("Capacity", "Racing", "Records"), onJump = {})
+                        JumpChips(listOf("Physiology", "Racing", "Records"), onJump = {})
                         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             ChoiceRow(count = 2, selected = 0, onSelect = {}) { Text(listOf("List", "Calendar")[it]) }
                             DashboardCard {

@@ -3,9 +3,9 @@ package app.pacinglab.feature.performance
 import androidx.annotation.StringRes
 import app.pacinglab.core.data.repository.CardSpec
 
-/** The groups of Performance, each under its heading and reached by its chip. */
+/** The groups of Capacity, each under its heading and reached by its chip. */
 enum class PerformanceSection(@param:StringRes val title: Int) {
-    CAPACITY(R.string.performance_section_capacity),
+    PHYSIOLOGY(R.string.performance_section_physiology),
     RACING(R.string.performance_section_racing),
     RECORDS(R.string.performance_section_records),
     ECONOMY(R.string.performance_section_economy),
@@ -24,9 +24,9 @@ enum class PerformanceCardKind(
     val todayId: String? = null,
     val hero: Boolean = false,
 ) {
-    VO2MAX("vo2max", R.string.vo2_title, R.string.card_vo2max, PerformanceSection.CAPACITY, todayId = "vo2max", hero = true),
-    CRITICAL_SPEED("critical-speed", R.string.cs_title, R.string.card_critical_speed, PerformanceSection.CAPACITY),
-    ZONES("zones", R.string.performance_zones_title, R.string.card_performance_zones, PerformanceSection.CAPACITY),
+    VO2MAX("vo2max", R.string.vo2_title, R.string.card_vo2max, PerformanceSection.PHYSIOLOGY, todayId = "vo2max", hero = true),
+    CRITICAL_SPEED("critical-speed", R.string.cs_title, R.string.card_critical_speed, PerformanceSection.PHYSIOLOGY),
+    ZONES("zones", R.string.performance_zones_title, R.string.card_performance_zones, PerformanceSection.PHYSIOLOGY),
     RACES("races", R.string.race_title, R.string.card_races, PerformanceSection.RACING, todayId = "race_5k"),
     PACES("paces", R.string.paces_title, R.string.card_paces, PerformanceSection.RACING),
     EFFORTS("efforts", R.string.efforts_title, R.string.card_efforts, PerformanceSection.RECORDS),
