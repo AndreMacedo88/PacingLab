@@ -47,6 +47,7 @@ enum class Physicality {
  * @property card the face of a dashboard card when cards are physical.
  * @property lit how much of the palette's colour lights a key held down: less in the dark theme, where a light
  *   accent would make the key brighter than the keys standing up, and so read as raised.
+ * @property dialogKey the face of a key on a dialog, which is lighter than a card: one step lighter again.
  */
 @Immutable
 class Depth internal constructor(
@@ -61,12 +62,16 @@ class Depth internal constructor(
     val bar: Color,
     val card: Color,
     val lit: Float,
+    val dialogKey: Color,
 ) {
     /** Whether controls are physical. */
     val controls: Boolean get() = physicality != Physicality.FLAT
 
     /** Whether dashboard cards stand up. */
     val cards: Boolean get() = physicality == Physicality.CARDS
+
+    /** The same light for what sits on a dialog: its keys take [dialogKey]. */
+    fun onDialog(): Depth = Depth(physicality, shadowDark, shadowLight, rim, groove, trough, dialogKey, knobOff, bar, card, lit, dialogKey)
 
     internal companion object {
         val Flat = Depth(
@@ -81,6 +86,7 @@ class Depth internal constructor(
             Color.Unspecified,
             Color.Unspecified,
             0f,
+            Color.Unspecified,
         )
 
         fun of(scheme: ColorScheme, dark: Boolean, physicality: Physicality): Depth = when {
@@ -98,6 +104,7 @@ class Depth internal constructor(
                 bar = scheme.surfaceContainer,
                 card = scheme.surfaceContainerLow,
                 lit = 0.06f,
+                dialogKey = scheme.surfaceContainerHighest,
             )
 
             else -> Depth(
@@ -112,6 +119,7 @@ class Depth internal constructor(
                 bar = scheme.surfaceContainer,
                 card = scheme.surfaceBright,
                 lit = 0.10f,
+                dialogKey = scheme.surfaceContainerLowest,
             )
         }
     }
@@ -148,6 +156,19 @@ fun Modifier.sunken(shape: Shape, depth: Depth, height: Dp, coloured: Boolean = 
             Shadow(radius = height * 1.5f, color = depth.shadowLight, offset = DpOffset(-height * 0.5f, -height * 0.5f)),
         )
     }
+}
+
+/**
+ * Standing [height] up, drawn inside its own edge: light along the top left, shade along the bottom right, as on the
+ * bevelled edge of a raised slab. For a surface whose shadow would have nowhere to fall, such as a dialog, whose
+ * window ends at its edge. Goes after the background.
+ */
+fun Modifier.bevel(shape: Shape, depth: Depth, height: Dp): Modifier = if (height < 0.5.dp || !depth.controls) {
+    this
+} else {
+    this
+        .innerShadow(shape, Shadow(radius = height * 1.5f, color = depth.shadowLight, offset = DpOffset(height * 0.5f, height * 0.5f)))
+        .innerShadow(shape, Shadow(radius = height * 1.5f, color = depth.shadowDark, offset = DpOffset(-height * 0.5f, -height * 0.6f)))
 }
 
 /**

@@ -616,6 +616,39 @@ internal fun KeyChip(label: String, onClick: () -> Unit, modifier: Modifier = Mo
     }
 }
 
+/**
+ * A key that opens a section under it and closes it again, such as "Advanced info": it stands up while the section is
+ * closed and stays pressed in while it is open, like a latching switch. As tall as the row it replaces.
+ */
+@Composable
+internal fun FoldKey(
+    open: Boolean,
+    onToggle: () -> Unit,
+    clickLabel: String,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val depth = LocalDepth.current
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Key(
+        down = open || pressed,
+        face = if (open) latched(depth.key) else depth.key,
+        shape = KEY_SHAPE,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(TOUCH_HEIGHT)
+            .clickable(interaction, indication = null, role = Role.Button, onClickLabel = clickLabel) {
+                haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                onToggle()
+            }
+            .padding(vertical = 4.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+    }
+}
+
 /** Whether controls are physical here: for screens that place a physical control differently from a flat one. */
 @Composable
 fun physicalControls(): Boolean = LocalDepth.current.controls

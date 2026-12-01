@@ -2,6 +2,10 @@ package app.pacinglab.notification
 
 import android.app.PendingIntent
 import android.content.Context
+import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -12,6 +16,11 @@ import app.pacinglab.R
  * the scale from 1 up, in a connected row like the pickers in the app. The compact form, for the collapsed
  * notification, keeps the title and the buttons. Once [chosen] is set the answer shows as saved and the buttons
  * no longer send anything.
+ *
+ * With [physical] the answers are keys like the app's ratings (core/designsystem's KeyRow): separate keys that
+ * stand up from the notification, lit from the top left, and the answer given held down in the primary colour,
+ * its number in bold. A physical key takes the same room as a flat button; its face sits inside it, leaving room
+ * for the shadow.
  */
 internal object QuestionViews {
     fun build(
@@ -22,6 +31,7 @@ internal object QuestionViews {
         compact: Boolean,
         chosen: Int? = null,
         answer: ((Int) -> PendingIntent)? = null,
+        physical: Boolean = false,
     ): RemoteViews {
         require(words.size in 2..BUTTONS.size) { "A question has 2 to ${BUTTONS.size} answers" }
         val views =
@@ -43,19 +53,29 @@ internal object QuestionViews {
                 views.setViewVisibility(id, View.GONE)
                 return@forEachIndexed
             }
-            val shape = when (value) {
-                1 -> if (dense) R.drawable.question_button_start_dense else R.drawable.question_button_start
-                words.size -> if (dense) R.drawable.question_button_end_dense else R.drawable.question_button_end
+            val shape = when {
+                physical && chosen == value -> if (dense) R.drawable.question_key_chosen_dense else R.drawable.question_key_chosen
+                physical -> if (dense) R.drawable.question_key_dense else R.drawable.question_key
+                value == 1 -> if (dense) R.drawable.question_button_start_dense else R.drawable.question_button_start
+                value == words.size -> if (dense) R.drawable.question_button_end_dense else R.drawable.question_button_end
                 else -> R.drawable.question_button_middle
             }
             views.setInt(id, "setBackgroundResource", shape)
+            if (physical && value > 1) {
+                views.setViewLayoutMarginDimen(
+                    id,
+                    RemoteViews.MARGIN_START,
+                    if (dense) R.dimen.question_key_margin_dense else R.dimen.question_key_margin,
+                )
+            }
             textSize?.let { views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, it) }
             views.setContentDescription(id, context.getString(R.string.notification_answer, value, words[index]))
             when {
                 chosen == value -> {
                     // Colour resources, not values, so that the shade resolves them in its own light or dark theme.
-                    views.setColorStateList(id, "setBackgroundTintList", R.color.question_chosen)
+                    if (!physical) views.setColorStateList(id, "setBackgroundTintList", R.color.question_chosen)
                     views.setColor(id, "setTextColor", R.color.question_on_chosen)
+                    if (physical) views.setTextViewText(id, bold(value.toString()))
                 }
 
                 chosen != null -> views.setFloat(id, "setAlpha", OTHERS_ALPHA)
@@ -78,6 +98,10 @@ internal object QuestionViews {
             )
         }
         return views
+    }
+
+    private fun bold(text: String) = SpannableString(text).apply {
+        setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
     private val BUTTONS = listOf(

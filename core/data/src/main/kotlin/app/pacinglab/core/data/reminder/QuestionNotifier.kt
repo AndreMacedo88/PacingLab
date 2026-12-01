@@ -10,13 +10,13 @@ import java.time.ZoneOffset
  */
 interface QuestionNotifier {
     /** Asks how rested the athlete feels on the morning of [morning]. */
-    fun askRested(morning: LocalDate)
+    suspend fun askRested(morning: LocalDate)
 
     /** Takes the morning question of [morning] away, once it was answered elsewhere. */
     fun closeRested(morning: LocalDate)
 
     /** Asks how hard a gym session felt. */
-    fun askEffort(question: EffortQuestion)
+    suspend fun askEffort(question: EffortQuestion)
 
     /** Takes the effort question away once a workout of its session was rated elsewhere. */
     fun closeEffort(workoutId: String)
@@ -24,11 +24,11 @@ interface QuestionNotifier {
     companion object {
         /** Asks nothing; for tests and callers that have no notifications. */
         val NONE: QuestionNotifier = object : QuestionNotifier {
-            override fun askRested(morning: LocalDate) = Unit
+            override suspend fun askRested(morning: LocalDate) = Unit
 
             override fun closeRested(morning: LocalDate) = Unit
 
-            override fun askEffort(question: EffortQuestion) = Unit
+            override suspend fun askEffort(question: EffortQuestion) = Unit
 
             override fun closeEffort(workoutId: String) = Unit
         }

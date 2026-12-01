@@ -55,6 +55,44 @@ class QuestionNotificationScreenshotTest {
     @Config(qualifiers = "w360dp-h800dp-night-xxhdpi")
     fun effortCollapsed() = capture { QuestionViews.build(it, EFFORT_TITLE, EFFORT_WHEN, efforts, compact = true) }
 
+    @Test
+    fun keysRestedLight() = capture { QuestionViews.build(it, TITLE, null, rested, compact = false, physical = true) }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-night-xxhdpi")
+    fun keysRestedDark() = capture { QuestionViews.build(it, TITLE, null, rested, compact = false, physical = true) }
+
+    @Test
+    fun keysRestedSavedLight() = capture { QuestionViews.build(it, TITLE, null, rested, compact = false, chosen = 4, physical = true) }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-night-xxhdpi")
+    fun keysRestedSaved() = capture { QuestionViews.build(it, TITLE, null, rested, compact = false, chosen = 4, physical = true) }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-night-xxhdpi")
+    fun keysRestedCollapsed() = capture { QuestionViews.build(it, TITLE, null, rested, compact = true, physical = true) }
+
+    @Test
+    fun keysEffortLight() = capture { QuestionViews.build(it, EFFORT_TITLE, EFFORT_WHEN, efforts, compact = false, physical = true) }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-night-xxhdpi")
+    fun keysEffortDark() = capture { QuestionViews.build(it, EFFORT_TITLE, EFFORT_WHEN, efforts, compact = false, physical = true) }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-night-xxhdpi")
+    fun keysEffortSaved() =
+        capture { QuestionViews.build(it, EFFORT_TITLE, EFFORT_WHEN, efforts, compact = false, chosen = 7, physical = true) }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-night-xxhdpi")
+    fun keysEffortCollapsed() = capture { QuestionViews.build(it, EFFORT_TITLE, EFFORT_WHEN, efforts, compact = true, physical = true) }
+
+    @Test
+    fun keysEffortCollapsedLight() =
+        capture { QuestionViews.build(it, EFFORT_TITLE, EFFORT_WHEN, efforts, compact = true, physical = true) }
+
     private fun capture(views: (Context) -> RemoteViews) {
         RuntimeEnvironment.setFontScale(FONT_SCALE)
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()

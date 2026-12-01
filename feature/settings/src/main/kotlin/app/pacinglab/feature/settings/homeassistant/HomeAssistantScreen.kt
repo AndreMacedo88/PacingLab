@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -60,8 +59,10 @@ import app.pacinglab.core.data.home.ClimateRole
 import app.pacinglab.core.data.home.ConnectResult
 import app.pacinglab.core.data.home.HomeAssistantProblem
 import app.pacinglab.core.data.home.HomeAssistantStatus
+import app.pacinglab.core.designsystem.component.DialogButton
 import app.pacinglab.core.designsystem.component.KeyButton
 import app.pacinglab.core.designsystem.component.OutlinedKeyButton
+import app.pacinglab.core.designsystem.component.SlabDialog
 import app.pacinglab.core.designsystem.component.ToggleSwitch
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.model.home.HomeSensor
@@ -286,9 +287,9 @@ private fun SendCard(status: HomeAssistantStatus, onSending: (Boolean) -> Unit, 
 @Composable
 private fun SensorDialog(role: ClimateRole, sensors: SensorList, current: String?, onChoose: (HomeSensor?) -> Unit, onDismiss: () -> Unit) {
     val kind = stringResource(role.label()).lowercase(LocalConfiguration.current.locales[0])
-    AlertDialog(
+    SlabDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.home_assistant_cancel)) } },
+        confirmButton = { DialogButton(onClick = onDismiss) { Text(stringResource(R.string.home_assistant_cancel)) } },
         title = { Text(stringResource(R.string.home_assistant_choose, if (role == ClimateRole.CO2) "CO2" else kind)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -348,25 +349,25 @@ private fun YamlDialog(yaml: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val shareTitle = stringResource(R.string.home_assistant_yaml_title)
-    AlertDialog(
+    SlabDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Sharing sends it to the laptop, where Home Assistant's file editor is easier to use.
-                TextButton(
+                DialogButton(
                     onClick = {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, yaml)
                         context.startActivity(Intent.createChooser(send, shareTitle))
                     },
                 ) { Text(stringResource(R.string.home_assistant_share)) }
-                TextButton(onClick = {
+                DialogButton(onClick = {
                     scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("pacinglab.yaml", yaml))) }
-                }) {
+                }, main = true) {
                     Text(stringResource(R.string.home_assistant_copy))
                 }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.home_assistant_close)) } },
+        dismissButton = { DialogButton(onClick = onDismiss) { Text(stringResource(R.string.home_assistant_close)) } },
         title = { Text(stringResource(R.string.home_assistant_yaml_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

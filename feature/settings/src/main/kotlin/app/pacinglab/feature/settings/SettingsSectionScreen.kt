@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -75,6 +74,8 @@ import app.pacinglab.core.designsystem.component.ChoiceRow
 import app.pacinglab.core.designsystem.component.DashboardCard
 import app.pacinglab.core.designsystem.component.DashboardEditor
 import app.pacinglab.core.designsystem.component.DashboardEntry
+import app.pacinglab.core.designsystem.component.DialogButton
+import app.pacinglab.core.designsystem.component.SlabDatePickerDialog
 import app.pacinglab.core.designsystem.component.label
 import app.pacinglab.core.designsystem.component.rememberFocusedCard
 import app.pacinglab.core.designsystem.format.Formats
@@ -637,10 +638,11 @@ private fun BirthDateItem(date: LocalDate?, onChange: (LocalDate?) -> Unit, modi
             initialSelectedDateMillis = date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
             initialDisplayMode = DisplayMode.Input,
         )
-        DatePickerDialog(
+        SlabDatePickerDialog(
             onDismissRequest = { picking = false },
             confirmButton = {
-                TextButton(
+                DialogButton(
+                    main = true,
                     onClick = {
                         state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
                         picking = false
@@ -649,7 +651,7 @@ private fun BirthDateItem(date: LocalDate?, onChange: (LocalDate?) -> Unit, modi
             },
             dismissButton = {
                 if (date != null) {
-                    TextButton(
+                    DialogButton(
                         onClick = {
                             onChange(null)
                             picking = false

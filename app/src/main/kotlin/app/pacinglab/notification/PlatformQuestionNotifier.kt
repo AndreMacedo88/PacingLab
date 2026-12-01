@@ -10,8 +10,11 @@ import android.os.Bundle
 import app.pacinglab.R
 import app.pacinglab.core.data.reminder.EffortQuestion
 import app.pacinglab.core.data.reminder.QuestionNotifier
+import app.pacinglab.core.data.repository.DepthChoice
+import app.pacinglab.core.data.repository.UserPreferencesRepository
 import app.pacinglab.core.designsystem.format.Formats
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -25,26 +28,29 @@ import app.pacinglab.core.designsystem.R as DesignR
  * Posts the questions as notifications that are answered on the notification itself: a tap on an answer saves
  * it ([QuestionAnswerReceiver]), shows it as saved for a moment and then lets the notification go. A tap
  * elsewhere opens the app on Today, which asks the same. The channels are silent; Android's notification
- * settings can give them a sound.
+ * settings can give them a sound. The answers are keys like the app's unless Settings > Depth is flat.
  */
 @Singleton
-class PlatformQuestionNotifier @Inject constructor(@param:ApplicationContext private val context: Context, private val clock: Clock) :
-    QuestionNotifier {
+class PlatformQuestionNotifier @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val clock: Clock,
+    private val preferences: UserPreferencesRepository,
+) : QuestionNotifier {
     private val manager: NotificationManager? get() = context.getSystemService(NotificationManager::class.java)
 
-    override fun askRested(morning: LocalDate) = postRested(morning, chosen = null)
+    override suspend fun askRested(morning: LocalDate) = postRested(morning, chosen = null, physical())
 
     /** Shows [rating] as the saved answer for a moment. */
-    fun confirmRested(morning: LocalDate, rating: Int) = postRested(morning, chosen = rating)
+    suspend fun confirmRested(morning: LocalDate, rating: Int) = postRested(morning, chosen = rating, physical())
 
     override fun closeRested(morning: LocalDate) {
         manager?.cancel(morning.toString(), RESTED_ID)
     }
 
-    override fun askEffort(question: EffortQuestion) = postEffort(question, chosen = null)
+    override suspend fun askEffort(question: EffortQuestion) = postEffort(question, chosen = null, physical())
 
     /** Shows [effort] as the saved rating for a moment. */
-    fun confirmEffort(question: EffortQuestion, effort: Int) = postEffort(question, chosen = effort)
+    suspend fun confirmEffort(question: EffortQuestion, effort: Int) = postEffort(question, chosen = effort, physical())
 
     override fun closeEffort(workoutId: String) {
         val manager = manager ?: return
@@ -53,20 +59,23 @@ class PlatformQuestionNotifier @Inject constructor(@param:ApplicationContext pri
             .forEach { manager.cancel(it.tag, it.id) }
     }
 
-    private fun postRested(morning: LocalDate, chosen: Int?) {
+    /** Whether the answers are keys: as the app's controls, physical unless Settings > Depth is flat. */
+    private suspend fun physical() = preferences.preferences.first().depth != DepthChoice.FLAT
+
+    private fun postRested(morning: LocalDate, chosen: Int?, physical: Boolean) {
         val manager = ready() ?: return
         val title = context.getString(R.string.notification_rested_title)
         val words = RESTED_WORDS.map(context::getString)
         val answer = { rating: Int -> QuestionAnswerReceiver.restedIntent(context, morning, rating) }
         val notification = builder(RESTED_CHANNEL, title, chosen)
-            .setCustomContentView(QuestionViews.build(context, title, null, words, compact = true, chosen, answer))
-            .setCustomBigContentView(QuestionViews.build(context, title, null, words, compact = false, chosen, answer))
+            .setCustomContentView(QuestionViews.build(context, title, null, words, compact = true, chosen, answer, physical))
+            .setCustomBigContentView(QuestionViews.build(context, title, null, words, compact = false, chosen, answer, physical))
             .apply { if (chosen == null) setTimeoutAfter(millisUntilMidnightAfter(morning)) }
             .build()
         manager.notify(morning.toString(), RESTED_ID, notification)
     }
 
-    private fun postEffort(question: EffortQuestion, chosen: Int?) {
+    private fun postEffort(question: EffortQuestion, chosen: Int?, physical: Boolean) {
         val manager = ready() ?: return
         val title = context.getString(R.string.notification_effort_title)
         val start = question.start.atZone(question.zoneOffset ?: clock.zone)
@@ -80,8 +89,8 @@ class PlatformQuestionNotifier @Inject constructor(@param:ApplicationContext pri
         val words = EFFORT_WORDS.map(context::getString)
         val answer = { effort: Int -> QuestionAnswerReceiver.effortIntent(context, question, effort) }
         val notification = builder(EFFORT_CHANNEL, title, chosen)
-            .setCustomContentView(QuestionViews.build(context, title, detail, words, compact = true, chosen, answer))
-            .setCustomBigContentView(QuestionViews.build(context, title, detail, words, compact = false, chosen, answer))
+            .setCustomContentView(QuestionViews.build(context, title, detail, words, compact = true, chosen, answer, physical))
+            .setCustomBigContentView(QuestionViews.build(context, title, detail, words, compact = false, chosen, answer, physical))
             .addExtras(Bundle().apply { putStringArray(EXTRA_WORKOUTS, question.workoutIds.toTypedArray()) })
             // Today asks until the end of the day after the session; so does the notification.
             .apply { if (chosen == null) setTimeoutAfter(millisUntilMidnightAfter(start.toLocalDate().plusDays(1))) }

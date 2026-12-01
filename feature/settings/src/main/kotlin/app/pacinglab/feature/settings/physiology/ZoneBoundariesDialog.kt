@@ -3,7 +3,6 @@ package app.pacinglab.feature.settings.physiology
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -17,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.designsystem.component.DialogButton
+import app.pacinglab.core.designsystem.component.SlabDialog
 import app.pacinglab.core.designsystem.component.zoneName
 import app.pacinglab.core.model.ZoneBoundaries
 import app.pacinglab.core.model.ZoneSet
@@ -38,7 +39,7 @@ internal fun ZoneBoundariesDialog(
     var texts by rememberSaveable(zones.model) { mutableStateOf(starts.map { it.toString() }) }
     val values = texts.map { it.toIntOrNull() }
     val valid = values.all { it != null && it in ZoneBoundaries.BPM_RANGE } && values.filterNotNull().zipWithNext().all { (a, b) -> b > a }
-    AlertDialog(
+    SlabDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,
         title = { Text(stringResource(R.string.zones_edit_title)) },
@@ -70,13 +71,15 @@ internal fun ZoneBoundariesDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(values.filterNotNull()) }, enabled = valid) { Text(stringResource(R.string.zones_save)) }
+            DialogButton(onClick = {
+                onSave(values.filterNotNull())
+            }, enabled = valid, main = true) { Text(stringResource(R.string.zones_save)) }
         },
         dismissButton = {
             if (custom) {
-                TextButton(onClick = { onSave(null) }) { Text(stringResource(R.string.zones_automatic)) }
+                DialogButton(onClick = { onSave(null) }) { Text(stringResource(R.string.zones_automatic)) }
             } else {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.zones_cancel)) }
+                DialogButton(onClick = onDismiss) { Text(stringResource(R.string.zones_cancel)) }
             }
         },
     )

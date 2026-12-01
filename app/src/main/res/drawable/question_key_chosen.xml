@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    An answer in a row of five. The answer given, held down: flush with the notification, in the system's primary colour, with
+    the shadow falling inside it from the top left.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="@dimen/question_key_inset"
+        android:left="@dimen/question_key_inset"
+        android:right="@dimen/question_key_inset"
+        android:top="@dimen/question_key_inset">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/question_chosen" />
+            <corners android:radius="@dimen/question_key_radius" />
+        </shape>
+    </item>
+    <item>
+        <nine-patch
+            android:src="@drawable/question_key_inner"
+            android:tint="@color/question_key_inner" />
+    </item>
+</layer-list>

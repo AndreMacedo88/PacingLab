@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -45,8 +44,10 @@ import app.pacinglab.core.data.repository.AlertnessRepository
 import app.pacinglab.core.designsystem.chart.ChartLevel
 import app.pacinglab.core.designsystem.chart.HistoryChart
 import app.pacinglab.core.designsystem.component.AdvancedInfo
+import app.pacinglab.core.designsystem.component.DialogButton
 import app.pacinglab.core.designsystem.component.InfoText
 import app.pacinglab.core.designsystem.component.KeyButton
+import app.pacinglab.core.designsystem.component.SlabDialog
 import app.pacinglab.core.designsystem.component.Span
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.StatusColors
@@ -167,17 +168,17 @@ fun AlertnessScreen(
             }
         }
         deleting?.let { test ->
-            AlertDialog(
+            SlabDialog(
                 onDismissRequest = { deleting = null },
                 title = { Text(stringResource(R.string.alertness_page_delete_title)) },
                 text = { Text(stringResource(R.string.alertness_page_delete_text)) },
                 confirmButton = {
-                    TextButton(onClick = {
+                    DialogButton(onClick = {
                         onDelete(test.test.start)
                         deleting = null
-                    }) { Text(stringResource(R.string.alertness_page_delete_confirm)) }
+                    }, main = true) { Text(stringResource(R.string.alertness_page_delete_confirm)) }
                 },
-                dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.alertness_page_cancel)) } },
+                dismissButton = { DialogButton(onClick = { deleting = null }) { Text(stringResource(R.string.alertness_page_cancel)) } },
             )
         }
     }

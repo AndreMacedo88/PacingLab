@@ -4,7 +4,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -13,13 +16,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +46,7 @@ import app.pacinglab.core.designsystem.R
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.math.MathEquation
 import app.pacinglab.core.designsystem.math.inlineMath
+import app.pacinglab.core.designsystem.theme.LocalDepth
 
 /**
  * The title row of a card, with an info button at the end when [info] is given. The row is always
@@ -75,8 +85,21 @@ fun InfoButton(title: String, text: String, modifier: Modifier = Modifier, advan
     if (open) InfoDialog(title = title, text = text, advanced = advanced, onDismiss = { open = false })
 }
 
+/**
+ * The explanation of a card. With physical controls the dialog is a slab standing up from the page, its edge lit
+ * from the top left, closed with a key; flat, it is Material's dialog with a text button.
+ */
 @Composable
 fun InfoDialog(title: String, text: String, onDismiss: () -> Unit, modifier: Modifier = Modifier, advanced: String? = null) {
+    if (LocalDepth.current.controls) {
+        PhysicalInfoDialog(title = title, text = text, onDismiss = onDismiss, modifier = modifier, advanced = advanced)
+    } else {
+        FlatInfoDialog(title = title, text = text, onDismiss = onDismiss, modifier = modifier, advanced = advanced)
+    }
+}
+
+@Composable
+private fun FlatInfoDialog(title: String, text: String, onDismiss: () -> Unit, modifier: Modifier = Modifier, advanced: String? = null) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.info_close)) } },
@@ -91,37 +114,85 @@ fun InfoDialog(title: String, text: String, onDismiss: () -> Unit, modifier: Mod
     )
 }
 
-/** The mathematics of a card, closed until asked for, so that the plain explanation stays short. */
+/**
+ * Material's dialog drawn as a slab ([DialogSlab]): the same size, colours and type. Title and text scroll together
+ * under a key that floats at the bottom right to close it, so that the text runs on to the dialog's edge instead of
+ * stopping at a line above the button.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PhysicalInfoDialog(
+    title: String,
+    text: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    advanced: String? = null,
+) {
+    BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier) {
+        DialogSlab(AlertDialogDefaults.shape, AlertDialogDefaults.containerColor) {
+            Column(
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = CLOSE_ROOM),
+            ) {
+                ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
+                    Text(title, color = AlertDialogDefaults.titleContentColor)
+                }
+                Spacer(Modifier.height(16.dp))
+                CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.textContentColor) {
+                    ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+                        InfoText(text)
+                        if (advanced != null) AdvancedInfo(advanced)
+                    }
+                }
+            }
+            TonalKeyButton(onClick = onDismiss, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 16.dp)) {
+                Text(stringResource(R.string.info_close))
+            }
+        }
+    }
+}
+
+/**
+ * The mathematics of a card, closed until asked for, so that the plain explanation stays short. With physical
+ * controls the switch to open it is a key that stays pressed in while it is open.
+ */
 @Composable
 fun AdvancedInfo(text: String, modifier: Modifier = Modifier, initiallyOpen: Boolean = false) {
     var open by rememberSaveable { mutableStateOf(initiallyOpen) }
+    val clickLabel = stringResource(if (open) R.string.info_advanced_hide else R.string.info_advanced_show)
     Column(modifier.padding(top = 12.dp)) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel = stringResource(if (open) R.string.info_advanced_hide else R.string.info_advanced_show),
-                ) { open = !open },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.info_advanced),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                painter = painterResource(PacingLabIcons.ChevronRight),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp).rotate(if (open) -90f else 90f),
-            )
+        if (LocalDepth.current.controls) {
+            FoldKey(open = open, onToggle = { open = !open }, clickLabel = clickLabel) { AdvancedLabel(open) }
+            if (open) Spacer(Modifier.height(12.dp))
+        } else {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClickLabel = clickLabel) { open = !open },
+                verticalAlignment = Alignment.CenterVertically,
+            ) { AdvancedLabel(open) }
         }
         if (open) InfoText(text)
     }
+}
+
+@Composable
+private fun RowScope.AdvancedLabel(open: Boolean) {
+    Text(
+        text = stringResource(R.string.info_advanced),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.weight(1f),
+    )
+    Icon(
+        painter = painterResource(PacingLabIcons.ChevronRight),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(20.dp).rotate(if (open) -90f else 90f),
+    )
 }
 
 /**
@@ -215,3 +286,6 @@ sealed interface InfoBlock {
 }
 
 private val EQUATION_SIZE = 15.sp
+
+/** Room under the text for the floating close key: 16 dp under it, 48 dp for the key and 16 dp above it. */
+private val CLOSE_ROOM = 80.dp

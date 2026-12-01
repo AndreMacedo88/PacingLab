@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -29,6 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.zones.ThresholdEstimates
+import app.pacinglab.core.designsystem.component.DialogButton
+import app.pacinglab.core.designsystem.component.SlabDatePickerDialog
+import app.pacinglab.core.designsystem.component.SlabDialog
 import app.pacinglab.core.model.HeartRateAnchors
 import app.pacinglab.core.model.PhysiologyEntry
 import app.pacinglab.feature.settings.R
@@ -70,7 +71,7 @@ internal fun PhysiologyEditor(
     val input = EditorInput(maxText, thresholdText, restingText, estimatedMaxHr)
     val entry = input.toEntry(date)
 
-    AlertDialog(
+    SlabDialog(
         modifier = modifier,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (editing == null) R.string.physiology_editor_new else R.string.physiology_editor_edit)) },
@@ -140,14 +141,14 @@ internal fun PhysiologyEditor(
             }
         },
         confirmButton = {
-            TextButton(onClick = { entry?.let(onSave) }, enabled = entry != null) { Text(stringResource(R.string.save)) }
+            DialogButton(onClick = { entry?.let(onSave) }, enabled = entry != null, main = true) { Text(stringResource(R.string.save)) }
         },
         dismissButton = {
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 onDelete?.let { delete ->
-                    TextButton(onClick = delete) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+                    DialogButton(onClick = delete) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
                 }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                DialogButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
             }
         },
     )
@@ -160,10 +161,11 @@ internal fun PhysiologyEditor(
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis <= todayMillis
             },
         )
-        DatePickerDialog(
+        SlabDatePickerDialog(
             onDismissRequest = { pickingDate = false },
             confirmButton = {
-                TextButton(
+                DialogButton(
+                    main = true,
                     onClick = {
                         pickerState.selectedDateMillis?.let {
                             epochDay = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
@@ -172,7 +174,7 @@ internal fun PhysiologyEditor(
                     },
                 ) { Text(stringResource(R.string.ok)) }
             },
-            dismissButton = { TextButton(onClick = { pickingDate = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { DialogButton(onClick = { pickingDate = false }) { Text(stringResource(R.string.cancel)) } },
         ) { DatePicker(state = pickerState) }
     }
 }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    An answer in a row of five. A key standing up from the notification, lit from the top left like the app's keys:
+    its shadow and light side, the face in the system's colour, and a rim of light on its top and left edge.
+    The masks come from tools/notification_keys.py and leave question_key_inset around the face.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <nine-patch
+            android:src="@drawable/question_key_shadow_dark"
+            android:tint="@color/question_key_shade" />
+    </item>
+    <item>
+        <nine-patch
+            android:src="@drawable/question_key_shadow_light"
+            android:tint="@color/question_key_light" />
+    </item>
+    <item
+        android:bottom="@dimen/question_key_inset"
+        android:left="@dimen/question_key_inset"
+        android:right="@dimen/question_key_inset"
+        android:top="@dimen/question_key_inset">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/question_button" />
+            <corners android:radius="@dimen/question_key_radius" />
+        </shape>
+    </item>
+    <item>
+        <nine-patch
+            android:src="@drawable/question_key_rim"
+            android:tint="@color/question_key_rim" />
+    </item>
+</layer-list>

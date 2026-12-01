@@ -64,12 +64,29 @@ class CardHeaderTest {
         )
     }
 
-    @OptIn(ExperimentalRoborazziApi::class)
     @Test
-    fun dialog() {
+    fun dialog() = infoDialog(dark = false)
+
+    @Test
+    fun dialogDark() = infoDialog(dark = true)
+
+    @Test
+    fun dialogWithAdvanced() = infoDialog(dark = false, advanced = ADVANCED)
+
+    @Test
+    fun dialogWithAdvancedDark() = infoDialog(dark = true, advanced = ADVANCED)
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun infoDialog(dark: Boolean, advanced: String? = null) {
         compose.setContent {
-            PacingLabTheme { InfoDialog(title = "Fitness and form", text = explanation, onDismiss = {}) }
+            PacingLabTheme(darkTheme = dark) {
+                InfoDialog(title = "Fitness and form", text = explanation, onDismiss = {}, advanced = advanced)
+            }
         }
         captureScreenRoboImage()
+    }
+
+    private companion object {
+        const val ADVANCED = "Each day:\n\n\$\$F_t = F_{t-1} + (L_t - F_{t-1}) / 42\$\$"
     }
 }

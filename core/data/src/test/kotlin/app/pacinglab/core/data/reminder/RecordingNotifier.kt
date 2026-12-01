@@ -8,7 +8,7 @@ class RecordingNotifier : QuestionNotifier {
     val efforts = mutableListOf<EffortQuestion>()
     val closed = mutableListOf<String>()
 
-    override fun askRested(morning: LocalDate) {
+    override suspend fun askRested(morning: LocalDate) {
         rested += morning
     }
 
@@ -16,7 +16,7 @@ class RecordingNotifier : QuestionNotifier {
         closed += morning.toString()
     }
 
-    override fun askEffort(question: EffortQuestion) {
+    override suspend fun askEffort(question: EffortQuestion) {
         efforts += question
     }
 

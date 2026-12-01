@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +51,9 @@ import app.pacinglab.core.analytics.load.TrainingStatus
 import app.pacinglab.core.analytics.performance.FitnessAge
 import app.pacinglab.core.analytics.performance.Vo2MaxSource
 import app.pacinglab.core.data.repository.Vo2MaxHistory
+import app.pacinglab.core.designsystem.component.DialogButton
+import app.pacinglab.core.designsystem.component.SlabDatePickerDialog
+import app.pacinglab.core.designsystem.component.SlabDialog
 import app.pacinglab.core.designsystem.component.Span
 import app.pacinglab.core.designsystem.component.SpanButtons
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
@@ -331,7 +332,7 @@ private fun TestDialog(today: LocalDate, onDismiss: () -> Unit, onSave: (LocalDa
     val value = text.replace(',', '.').toDoubleOrNull()
     val valid = value != null && value in 20.0..95.0
     val date = LocalDate.ofEpochDay(epochDay)
-    AlertDialog(
+    SlabDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.vo2_add_test)) },
         text = {
@@ -355,9 +356,11 @@ private fun TestDialog(today: LocalDate, onDismiss: () -> Unit, onSave: (LocalDa
             }
         },
         confirmButton = {
-            TextButton(onClick = { value?.let { onSave(date, it) } }, enabled = valid) { Text(stringResource(R.string.vo2_save)) }
+            DialogButton(onClick = {
+                value?.let { onSave(date, it) }
+            }, enabled = valid, main = true) { Text(stringResource(R.string.vo2_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vo2_cancel)) } },
+        dismissButton = { DialogButton(onClick = onDismiss) { Text(stringResource(R.string.vo2_cancel)) } },
     )
     if (picking) {
         val todayMillis = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
@@ -367,15 +370,15 @@ private fun TestDialog(today: LocalDate, onDismiss: () -> Unit, onSave: (LocalDa
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis <= todayMillis
             },
         )
-        DatePickerDialog(
+        SlabDatePickerDialog(
             onDismissRequest = { picking = false },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton(onClick = {
                     state.selectedDateMillis?.let { epochDay = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay() }
                     picking = false
-                }) { Text(stringResource(R.string.vo2_ok)) }
+                }, main = true) { Text(stringResource(R.string.vo2_ok)) }
             },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.vo2_cancel)) } },
+            dismissButton = { DialogButton(onClick = { picking = false }) { Text(stringResource(R.string.vo2_cancel)) } },
         ) { DatePicker(state = state) }
     }
 }
