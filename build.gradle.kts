@@ -31,7 +31,10 @@ spotless {
     // LocalSharedScreens gives shared elements the frame's transition scopes.
     val composeStyle =
         ktlintStyle +
-            ("compose_allowed_composition_locals" to "LocalMapSnapshots,LocalDashboardHost,LocalCardPress,LocalSharedScreens,LocalDepth")
+            (
+                "compose_allowed_composition_locals" to
+                    "LocalMapSnapshots,LocalDashboardHost,LocalCardPress,LocalInStandingCard,LocalSharedScreens,LocalDepth"
+                )
     kotlin {
         target(sources("**/*.kt"))
         ktlint(ktlintVersion)

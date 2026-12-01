@@ -95,12 +95,16 @@ fun PageCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, conte
 /**
  * A card on a dashboard. Long-pressing it opens a small menu of [actions] at the finger; [highlighted] flashes
  * its outline once, when a link from another screen or the search brought the athlete to it.
+ *
+ * @param frame false for a card that only holds cards of its own side by side, such as two tiles without a title:
+ *   when cards are physical it then has no edge or shadow, and the cards in it stand up each on their own.
  */
 @Composable
 fun DashboardCard(
     modifier: Modifier = Modifier,
     actions: CardActions? = null,
     highlighted: Boolean = false,
+    frame: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val press = remember { CardPress() }
@@ -117,8 +121,9 @@ fun DashboardCard(
     val outline = MaterialTheme.colorScheme.primary
     val menu = actions != null && (actions.todayId != null || actions.onHide != null || actions.onArrange != null)
     val depth = LocalDepth.current
-    // Only the outer card stands up: a tile inside a card stays flat on it.
-    val standing = depth.cards && LocalCardPress.current == null
+    // Only the outer card stands up: a tile inside a card stays flat on it, unless that card is no more than a frame.
+    val inStanding = LocalInStandingCard.current
+    val standing = depth.cards && frame && !inStanding
     Box(
         modifier
             .then(if (standing) Modifier.raised(CARD_SHAPE, depth, CARD_HEIGHT) else Modifier)
@@ -148,7 +153,7 @@ fun DashboardCard(
             },
         propagateMinConstraints = true,
     ) {
-        CompositionLocalProvider(LocalCardPress provides press, content = content)
+        CompositionLocalProvider(LocalCardPress provides press, LocalInStandingCard provides (inStanding || standing), content = content)
         if (actions != null) {
             val density = LocalDensity.current
             val at = menuAt ?: Offset.Zero
@@ -236,6 +241,9 @@ internal class CardPress {
 }
 
 internal val LocalCardPress = staticCompositionLocalOf<CardPress?> { null }
+
+/** Whether a card around this one already stands up, so that this one stays flat on it. */
+internal val LocalInStandingCard = staticCompositionLocalOf { false }
 
 /**
  * Keeps a finger held on this element (a chart read by touch) for the element, so that holding it still reads

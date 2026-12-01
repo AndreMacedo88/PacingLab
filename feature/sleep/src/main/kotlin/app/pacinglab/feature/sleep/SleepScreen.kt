@@ -241,7 +241,9 @@ fun SleepScreen(
                         val tileActions: (
                             String?,
                         ) -> CardActions = { todayId -> CardActions(screen = screen, todayId = todayId, onArrange = arrange) }
-                        DashboardCard(Modifier.animateItem(), actions, highlighted = flashing == card.id) {
+                        // The hero tiles have no title or face of their own to hold them: each tile stands alone.
+                        val frame = card != SleepCardKind.TILES && card != SleepCardKind.HABITS
+                        DashboardCard(Modifier.animateItem(), actions, highlighted = flashing == card.id, frame = frame) {
                             when (card) {
                                 SleepCardKind.ALERTNESS -> AlertnessCard(
                                     alertness,
