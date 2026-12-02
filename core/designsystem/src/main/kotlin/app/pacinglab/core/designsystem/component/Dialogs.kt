@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
@@ -43,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +55,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -63,6 +68,7 @@ import app.pacinglab.core.designsystem.theme.bevelOver
 import app.pacinglab.core.designsystem.theme.raised
 import app.pacinglab.core.designsystem.theme.rim
 import app.pacinglab.core.designsystem.theme.sunken
+import kotlinx.coroutines.launch
 
 /**
  * A dialog with the slots of Material's AlertDialog, and its size. With physical controls it is a slab: its edge lit
@@ -277,25 +283,49 @@ private fun PhysicalSheet(
 ) {
     val depth = LocalDepth.current
     val shape = BottomSheetDefaults.ExpandedShape
+    val scope = rememberCoroutineScope()
+    val insets = BottomSheetDefaults.windowInsets
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        // The sheet's bottom edge is the screen's, so its shade shows only along the right.
-        modifier = modifier.bevelOver(shape, depth, DIALOG_HEIGHT).rim(shape, depth),
+        modifier = modifier,
         sheetState = sheetState,
-        dragHandle = { SheetGroove() },
-        content = content,
-    )
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0) },
+    ) {
+        // Material moves the sheet into place inside the modifier it is given, so light given there stays where the
+        // sheet lies before it moves, across the screen's top. It goes on a column that fills the sheet instead, with
+        // the window insets inside it.
+        Column(Modifier.fillMaxWidth().bevelOver(shape, depth, DIALOG_HEIGHT).rim(shape, depth).windowInsetsPadding(insets)) {
+            SheetGroove(
+                onDismiss = {
+                    scope.launch { sheetState.hide() }.invokeOnCompletion { if (!sheetState.isVisible) onDismissRequest() }
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+            content()
+        }
+    }
 }
 
-/** The handle of a physical sheet: a short groove to take hold of, as tall as Material's handle with its margins. */
+/**
+ * The handle of a physical sheet: a short groove to take hold of, as tall as Material's handle with its margins. Screen
+ * readers can close the sheet from it, as from Material's.
+ */
 @Composable
-private fun SheetGroove(modifier: Modifier = Modifier) {
+private fun SheetGroove(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val depth = LocalDepth.current
     val description = stringResource(R.string.sheet_handle)
+    val dismissLabel = stringResource(R.string.sheet_dismiss)
     Box(
         modifier
             .padding(vertical = 21.dp)
-            .semantics { contentDescription = description }
+            .semantics {
+                contentDescription = description
+                dismiss(dismissLabel) {
+                    onDismiss()
+                    true
+                }
+            }
             .size(width = 36.dp, height = 6.dp)
             .clip(CircleShape)
             .background(depth.trough)

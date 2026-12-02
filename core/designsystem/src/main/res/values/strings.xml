@@ -17,6 +17,7 @@
     <string name="info_about">About %1$s</string>
     <string name="info_close">Close</string>
     <string name="sheet_handle">Drag handle</string>
+    <string name="sheet_dismiss">Close the sheet</string>
     <string name="snackbar_dismiss">Dismiss</string>
     <string name="info_advanced">Advanced info</string>
     <string name="info_advanced_show">Show the mathematics</string>
