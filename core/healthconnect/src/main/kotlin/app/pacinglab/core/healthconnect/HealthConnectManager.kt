@@ -9,6 +9,7 @@ import androidx.health.connect.client.PermissionController
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import android.health.connect.HealthConnectManager as PlatformHealthConnect
 
 enum class HealthConnectAvailability {
     AVAILABLE,
@@ -32,6 +33,9 @@ class HealthConnectManager @Inject constructor(@param:ApplicationContext private
 
     /** Only call when [availability] is [HealthConnectAvailability.AVAILABLE]. */
     val client: HealthConnectClient by lazy { HealthConnectClient.getOrCreate(context) }
+
+    /** The platform service the client wraps, for reads the client cannot convert (see TolerantReads.kt). */
+    internal val platform: PlatformHealthConnect by lazy { context.getSystemService(PlatformHealthConnect::class.java) }
 
     suspend fun grantedPermissions(): Set<String> = client.permissionController.getGrantedPermissions()
 

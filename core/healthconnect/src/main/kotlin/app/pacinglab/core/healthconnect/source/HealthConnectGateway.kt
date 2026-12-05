@@ -1,8 +1,6 @@
 package app.pacinglab.core.healthconnect.source
 
 import android.health.connect.HealthConnectException
-import androidx.health.connect.client.changes.DeletionChange
-import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.ChangesTokenRequest
@@ -10,6 +8,8 @@ import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import app.pacinglab.core.healthconnect.HealthConnectManager
 import app.pacinglab.core.healthconnect.MAX_PAGE_SIZE
+import app.pacinglab.core.healthconnect.changesTolerantly
+import app.pacinglab.core.healthconnect.readRecordsTolerantly
 import app.pacinglab.core.model.source.RateLimitedException
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
@@ -52,7 +52,10 @@ interface HealthConnectGateway {
     suspend fun changes(token: String): ChangesPage
 }
 
-/** Calls the real Health Connect client and turns its rate-limit errors into [RateLimitedException]. */
+/**
+ * Calls the real Health Connect client, tolerating records it cannot convert (TolerantReads.kt), and turns its
+ * rate-limit errors into [RateLimitedException].
+ */
 class ClientHealthConnectGateway @Inject constructor(private val manager: HealthConnectManager) : HealthConnectGateway {
     override suspend fun grantedPermissions(): Set<String> = call { manager.grantedPermissions() }
 
@@ -65,7 +68,7 @@ class ClientHealthConnectGateway @Inject constructor(private val manager: Health
         pageSize: Int,
         pageToken: String?,
     ): RecordPage<T> = call {
-        val response = manager.client.readRecords(
+        manager.readRecordsTolerantly(
             ReadRecordsRequest(
                 recordType = type,
                 timeRangeFilter = TimeRangeFilter.between(from, to),
@@ -75,7 +78,6 @@ class ClientHealthConnectGateway @Inject constructor(private val manager: Health
                 pageToken = pageToken,
             ),
         )
-        RecordPage(response.records, response.pageToken)
     }
 
     override suspend fun <T : Record> readOne(type: KClass<T>, id: String): T = call { manager.client.readRecord(type, id).record }
@@ -83,16 +85,7 @@ class ClientHealthConnectGateway @Inject constructor(private val manager: Health
     override suspend fun changesToken(type: KClass<out Record>): String =
         call { manager.client.getChangesToken(ChangesTokenRequest(recordTypes = setOf(type))) }
 
-    override suspend fun changes(token: String): ChangesPage = call {
-        val response = manager.client.getChanges(token)
-        ChangesPage(
-            upserted = response.changes.filterIsInstance<UpsertionChange>().map { it.record },
-            deletedIds = response.changes.filterIsInstance<DeletionChange>().map { it.recordId },
-            nextToken = response.nextChangesToken,
-            hasMore = response.hasMore,
-            tokenExpired = response.changesTokenExpired,
-        )
-    }
+    override suspend fun changes(token: String): ChangesPage = call { manager.changesTolerantly(token) }
 
     private suspend inline fun <T> call(block: () -> T): T = try {
         block()

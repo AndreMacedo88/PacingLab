@@ -82,7 +82,7 @@ class HealthDataProbe @Inject constructor(
         if (HealthPermission.getReadPermission(ExerciseSessionRecord::class) in granted) {
             attempt(errors, "sessions") {
                 val recent = mutableListOf<ExerciseSessionRecord>()
-                client.readAll(ExerciseSessionRecord::class, TimeRangeFilter.before(now), ascending = false) { page ->
+                manager.readAll(ExerciseSessionRecord::class, TimeRangeFilter.before(now), ascending = false) { page ->
                     page.forEach { session ->
                         sessionTypeCounts.increment(exerciseTypeName(session.exerciseType))
                         if (recent.size < RECENT_SESSIONS) recent += session
@@ -140,15 +140,15 @@ class HealthDataProbe @Inject constructor(
         if (HealthPermission.getReadPermission(type) !in granted) return RecordTypeSummary(type = name, granted = false)
         return try {
             val everything = TimeRangeFilter.before(now)
-            val earliest = client.readEdge(type, everything, ascending = true)?.let { timingOf(it).start }
-            val latest = client.readEdge(type, everything, ascending = false)?.let { timingOf(it).start }
+            val earliest = manager.readEdge(type, everything, ascending = true)?.let { timingOf(it).start }
+            val latest = manager.readEdge(type, everything, ascending = false)?.let { timingOf(it).start }
             var records = 0
             var samples: Int? = null
             val spans = mutableListOf<Double>()
             val origins = mutableMapOf<String, Int>()
             val devices = mutableMapOf<String, Int>()
             val methods = mutableMapOf<String, Int>()
-            client.readAll(type, TimeRangeFilter.between(now.minus(TYPE_WINDOW), now)) { page ->
+            manager.readAll(type, TimeRangeFilter.between(now.minus(TYPE_WINDOW), now)) { page ->
                 for (record in page) {
                     records++
                     val timing = timingOf(record)
@@ -319,7 +319,7 @@ class HealthDataProbe @Inject constructor(
     ): SeriesSummary? {
         var records = 0
         val samples = mutableListOf<Pair<Instant, Double>>()
-        client.readAll(type, TimeRangeFilter.between(from, to)) { page ->
+        manager.readAll(type, TimeRangeFilter.between(from, to)) { page ->
             records += page.size
             page.forEach { record -> samplesOf(record).filterTo(samples) { (time, _) -> time in from..to } }
         }
@@ -349,7 +349,7 @@ class HealthDataProbe @Inject constructor(
     ): IntervalSummary? {
         var total = 0.0
         val spans = mutableListOf<Double>()
-        client.readAll(type, TimeRangeFilter.between(from, to)) { page ->
+        manager.readAll(type, TimeRangeFilter.between(from, to)) { page ->
             page.forEach {
                 val timing = timingOf(it)
                 total += valueOf(it)
@@ -368,7 +368,7 @@ class HealthDataProbe @Inject constructor(
             val name = type.simpleName.orEmpty().removeSuffix("Record")
             attempt(errors, name) {
                 val values = mutableListOf<TimedValue>()
-                client.readAll(type, window, ascending = false) { page ->
+                manager.readAll(type, window, ascending = false) { page ->
                     page.forEach { if (values.size < MAX_DAILY_VALUES) values += toValue(it) }
                 }
                 result[name] = values
@@ -397,7 +397,7 @@ class HealthDataProbe @Inject constructor(
 
     private suspend fun recentSleep(now: Instant, granted: Set<String>): List<SleepSummary> {
         val records = mutableListOf<SleepSessionRecord>()
-        client.readAll(SleepSessionRecord::class, TimeRangeFilter.between(now.minus(DAILY_WINDOW), now), ascending = false) {
+        manager.readAll(SleepSessionRecord::class, TimeRangeFilter.between(now.minus(DAILY_WINDOW), now), ascending = false) {
             it.forEach { sleep -> if (records.size < MAX_SLEEPS) records += sleep }
         }
         return records.map { sleep ->
@@ -431,7 +431,7 @@ class HealthDataProbe @Inject constructor(
         if (HealthPermission.getReadPermission(type) !in granted) return null
         val values = mutableListOf<Pair<Instant, Double>>()
         val origins = mutableMapOf<String, Int>()
-        client.readAll(type, TimeRangeFilter.between(from, to)) { page ->
+        manager.readAll(type, TimeRangeFilter.between(from, to)) { page ->
             page.forEach {
                 values += sample(it)
                 origins.increment(it.metadata.dataOrigin.packageName)

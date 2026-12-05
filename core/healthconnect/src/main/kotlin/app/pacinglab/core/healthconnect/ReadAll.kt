@@ -1,6 +1,5 @@
 package app.pacinglab.core.healthconnect
 
-import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -10,7 +9,7 @@ import kotlin.reflect.KClass
 internal const val MAX_PAGE_SIZE = 5_000
 
 /** Reads every record of [type] in [filter], page by page, handing each page to [onPage]. */
-internal suspend fun <T : Record> HealthConnectClient.readAll(
+internal suspend fun <T : Record> HealthConnectManager.readAll(
     type: KClass<T>,
     filter: TimeRangeFilter,
     ascending: Boolean = true,
@@ -18,7 +17,7 @@ internal suspend fun <T : Record> HealthConnectClient.readAll(
 ) {
     var pageToken: String? = null
     do {
-        val response = readRecords(
+        val page = readRecordsTolerantly(
             ReadRecordsRequest(
                 recordType = type,
                 timeRangeFilter = filter,
@@ -27,13 +26,13 @@ internal suspend fun <T : Record> HealthConnectClient.readAll(
                 pageToken = pageToken,
             ),
         )
-        onPage(response.records)
-        pageToken = response.pageToken
+        onPage(page.records)
+        pageToken = page.nextPageToken
     } while (pageToken != null)
 }
 
 /** Reads a single record at the start (ascending) or end (descending) of [filter]. */
-internal suspend fun <T : Record> HealthConnectClient.readEdge(type: KClass<T>, filter: TimeRangeFilter, ascending: Boolean): T? =
-    readRecords(
+internal suspend fun <T : Record> HealthConnectManager.readEdge(type: KClass<T>, filter: TimeRangeFilter, ascending: Boolean): T? =
+    readRecordsTolerantly(
         ReadRecordsRequest(recordType = type, timeRangeFilter = filter, ascendingOrder = ascending, pageSize = 1),
     ).records.firstOrNull()

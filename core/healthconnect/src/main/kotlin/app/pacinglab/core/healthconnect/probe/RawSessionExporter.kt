@@ -84,7 +84,7 @@ class RawSessionExporter @Inject constructor(private val manager: HealthConnectM
     suspend fun export(sessionCount: Int = DEFAULT_SESSIONS): RawSessionsExport = withContext(Dispatchers.Default) {
         val now = clock.instant()
         val listed = mutableListOf<ExerciseSessionRecord>()
-        client.readAll(ExerciseSessionRecord::class, TimeRangeFilter.before(now), ascending = false) { page ->
+        manager.readAll(ExerciseSessionRecord::class, TimeRangeFilter.before(now), ascending = false) { page ->
             page.forEach { if (listed.size < sessionCount) listed += it }
         }
         RawSessionsExport(generatedAt = now.toString(), sessions = listed.map { exportSession(it) })
@@ -166,7 +166,7 @@ class RawSessionExporter @Inject constructor(private val manager: HealthConnectM
         samplesOf: (T) -> List<Pair<Instant, Double>>,
     ): List<RawSample> {
         val result = mutableListOf<RawSample>()
-        client.readAll(type, TimeRangeFilter.between(from, to)) { page ->
+        manager.readAll(type, TimeRangeFilter.between(from, to)) { page ->
             page.forEach { record ->
                 samplesOf(record).forEach { (time, value) ->
                     if (time in from..to) result += RawSample(time.toEpochMilli(), value)
@@ -178,7 +178,7 @@ class RawSessionExporter @Inject constructor(private val manager: HealthConnectM
 
     private suspend fun <T : Record> intervals(type: KClass<T>, from: Instant, to: Instant, valueOf: (T) -> Double): List<RawInterval> {
         val result = mutableListOf<RawInterval>()
-        client.readAll(type, TimeRangeFilter.between(from, to)) { page ->
+        manager.readAll(type, TimeRangeFilter.between(from, to)) { page ->
             page.forEach {
                 val timing = timingOf(it)
                 result += RawInterval(timing.start.toEpochMilli(), (timing.end ?: timing.start).toEpochMilli(), valueOf(it))
