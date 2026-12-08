@@ -8,17 +8,21 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.performance.AerobicEfficiency
 import app.pacinglab.core.analytics.performance.BestPair
 import app.pacinglab.core.analytics.performance.CriticalSpeed
 import app.pacinglab.core.analytics.performance.CriticalSpeedGap
 import app.pacinglab.core.analytics.performance.CriticalSpeedResult
+import app.pacinglab.core.analytics.performance.DanielsGilbert
 import app.pacinglab.core.analytics.performance.DecouplingPoint
 import app.pacinglab.core.analytics.performance.EfficiencyPoint
 import app.pacinglab.core.analytics.performance.Effort
 import app.pacinglab.core.analytics.performance.EffortBests
 import app.pacinglab.core.analytics.performance.EffortSource
+import app.pacinglab.core.analytics.performance.FitbitDailyVo2Max
+import app.pacinglab.core.analytics.performance.FitbitVo2Max
 import app.pacinglab.core.analytics.performance.FitnessAge
 import app.pacinglab.core.analytics.performance.MarathonShapes
 import app.pacinglab.core.analytics.performance.RaceDistance
@@ -35,8 +39,11 @@ import app.pacinglab.core.data.repository.EfficiencyHistory
 import app.pacinglab.core.data.repository.RunningPerformance
 import app.pacinglab.core.data.repository.SessionRecoveryPoint
 import app.pacinglab.core.data.repository.Vo2MaxHistory
+import app.pacinglab.core.data.repository.Vo2MaxMethod
+import app.pacinglab.core.data.repository.Vo2MaxOverview
 import app.pacinglab.core.designsystem.theme.PacingLabTheme
 import app.pacinglab.core.model.HeartRateAnchors
+import app.pacinglab.core.model.RaceResult
 import app.pacinglab.core.model.ZoneModel
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -60,16 +67,46 @@ class PerformanceScreenScreenshotTest {
 
     private val today = LocalDate.of(2026, 10, 21)
 
-    /** Four months of PacingLab estimates around a slow rise from 54 to 57, a few Fitbit values and one test. */
-    private val vo2Points: List<Vo2MaxPoint> = buildList {
-        for (d in 0 until 120 step 3) {
-            add(Vo2MaxPoint(today.minusDays(120L - d), 54.0 + 3.0 * d / 120 + 2.5 * sin(d * 1.9), Vo2MaxSource.PACINGLAB))
-        }
-        listOf(100L to 52.4, 70L to 53.6, 45L to 55.1, 20L to 54.8, 6L to 55.9).forEach { (back, v) ->
-            add(Vo2MaxPoint(today.minusDays(back), v, Vo2MaxSource.FITBIT))
-        }
-        add(Vo2MaxPoint(today.minusDays(30), 56.5, Vo2MaxSource.TEST))
+    /** Four months of PacingLab estimates around a slow rise from 54 to 57, and one lab test. */
+    private val labTest = Vo2MaxPoint(today.minusDays(30), 56.5, Vo2MaxSource.TEST)
+    private val pacingLabPoints: List<Vo2MaxPoint> = (0 until 120 step 3).map { d ->
+        Vo2MaxPoint(today.minusDays(120L - d), 54.0 + 3.0 * d / 120 + 2.5 * sin(d * 1.9), Vo2MaxSource.PACINGLAB)
+    } + labTest
+
+    /** The same runs on Daniels' scale, several points lower, and a 5 km race. */
+    private val race = RaceResult(today.minusDays(12), 5_000.0, 19 * 60 + 40.0)
+    private val danielsPoints: List<Vo2MaxPoint> = pacingLabPoints.filter { it.source == Vo2MaxSource.PACINGLAB }
+        .map { Vo2MaxPoint(it.date, it.value - 6.5, Vo2MaxSource.DANIELS) } +
+        Vo2MaxPoint(race.date, DanielsGilbert.vdot(race.meters, race.seconds)!!, Vo2MaxSource.RACE)
+
+    /** Google's score after five GPS runs, and the runs' own values. */
+    private val googleRuns = listOf(100L to 55.4, 70L to 56.6, 45L to 58.1, 20L to 53.8, 6L to 57.9).map { (back, v) ->
+        Vo2MaxPoint(today.minusDays(back), v, Vo2MaxSource.FITBIT)
     }
+    private val googleDaily = listOf(
+        FitbitDailyVo2Max(today.minusDays(130), 52.2, 2.0),
+        FitbitDailyVo2Max(today.minusDays(99), 52.9, 1.1),
+        FitbitDailyVo2Max(today.minusDays(69), 53.6, 0.9),
+        FitbitDailyVo2Max(today.minusDays(44), 54.5, 0.8),
+        FitbitDailyVo2Max(today.minusDays(19), 54.4, 0.7),
+        FitbitDailyVo2Max(today.minusDays(5), 54.8, 0.6),
+    )
+
+    private fun overview(method: Vo2MaxMethod) = Vo2MaxOverview(
+        method = method,
+        histories = mapOf(
+            Vo2MaxMethod.PACINGLAB to Vo2MaxHistory(pacingLabPoints.sortedBy { it.date }, Vo2MaxTrend.of(pacingLabPoints, today)),
+            Vo2MaxMethod.DANIELS to
+                Vo2MaxHistory(danielsPoints.sortedBy { it.date }, Vo2MaxTrend.of(danielsPoints, today), Vo2MaxMethod.DANIELS),
+            Vo2MaxMethod.GOOGLE to Vo2MaxHistory(
+                (googleRuns + labTest).sortedBy { it.date },
+                FitbitVo2Max.trend(googleDaily, today),
+                Vo2MaxMethod.GOOGLE,
+            ),
+        ),
+        labTests = listOf(labTest),
+        races = listOf(race),
+    )
 
     /** Easy runs every few days over five months, getting a little faster. */
     private val efficiencyPoints = (150 downTo 0 step 4).map { back ->
@@ -135,16 +172,16 @@ class PerformanceScreenScreenshotTest {
 
     private fun loaded(criticalSpeed: CriticalSpeedResult) = PerformanceUiState.Loaded(
         today = today,
-        vo2max = Vo2MaxHistory(vo2Points.sortedBy { it.date }, Vo2MaxTrend.of(vo2Points, today)),
+        vo2max = overview(Vo2MaxMethod.PACINGLAB),
         efficiency = EfficiencyHistory(efficiencyPoints, AerobicEfficiency.trend(efficiencyPoints, today), referenceHr = 142),
         running = RunningPerformance(
             allTime = bests,
             recent = bests,
             criticalSpeed = criticalSpeed,
-            predictions = RacePredictions.of(55.6, criticalSpeed.fit, shape),
-            vo2max = 55.6,
+            predictions = RacePredictions.of(49.6, criticalSpeed.fit, shape),
+            vdot = 49.6,
             shape = shape,
-            paces = TrainingPaceCalculator.of(55.6),
+            paces = TrainingPaceCalculator.of(49.6),
             decoupling = listOf(
                 DecouplingPoint(today.minusDays(400), "d1", 0.7),
                 DecouplingPoint(today.minusDays(320), "d2", 6.1),
@@ -176,7 +213,7 @@ class PerformanceScreenScreenshotTest {
                 else -> null
             }
         },
-        55.6,
+        49.6,
         today,
     )
 
@@ -238,6 +275,71 @@ class PerformanceScreenScreenshotTest {
                         today,
                         Locale.UK,
                         Modifier.padding(16.dp),
+                    )
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+
+    /** The VO2max card on Google's score: the line holds between runs, the runs' own values as filled dots. */
+    @Test
+    @Config(qualifiers = "w384dp-h832dp-xxhdpi")
+    fun vo2maxByGoogle() = captureVo2Max(Vo2MaxMethod.GOOGLE)
+
+    /** The VO2max card on Daniels' scale, with a race; fitness age says it still comes from PacingLab. */
+    @Test
+    @Config(qualifiers = "w384dp-h832dp-xxhdpi")
+    fun vo2maxByDaniels() = captureVo2Max(Vo2MaxMethod.DANIELS)
+
+    @Test
+    fun theSwitchChoosesAMethodAndARaceIsEnteredAsItsVdot() {
+        var chosen: Vo2MaxMethod? = null
+        var saved: RaceResult? = null
+        compose.setContent {
+            PacingLabTheme {
+                Surface {
+                    Vo2MaxCard(
+                        overview(Vo2MaxMethod.PACINGLAB),
+                        today,
+                        Locale.UK,
+                        actions = Vo2MaxActions(onSelectMethod = { chosen = it }, onSaveRace = { saved = it }),
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithText("Daniels").performClick()
+        compose.onNodeWithText("Add a test or race").performClick()
+        compose.onNodeWithText("Race").performClick()
+        compose.onNodeWithText("Distance").performTextInput("5")
+        compose.onNodeWithText("Time").performTextInput("19:57")
+        compose.onNodeWithText("VDOT 50.0").assertExists()
+        compose.onNodeWithText("Save").performClick()
+
+        assertThat(chosen).isEqualTo(Vo2MaxMethod.DANIELS)
+        assertThat(saved).isEqualTo(RaceResult(today, 5_000.0, 19 * 60 + 57.0))
+    }
+
+    @Test
+    fun typedRacesAreRead() {
+        assertThat(raceOf(today, "21,1", "1:32:05")).isEqualTo(RaceResult(today, 21_100.0, 5_525.0))
+        assertThat(raceOf(today, "5", "19:57.5")).isEqualTo(RaceResult(today, 5_000.0, 1_197.5))
+        assertThat(raceOf(today, "5", "1975")).isEqualTo(null)
+        assertThat(raceOf(today, "5", "19:75")).isEqualTo(null)
+        assertThat(raceOf(today, "", "19:57")).isEqualTo(null)
+    }
+
+    private fun captureVo2Max(method: Vo2MaxMethod) {
+        compose.setContent {
+            PacingLabTheme {
+                Surface {
+                    Vo2MaxCard(
+                        overview(method),
+                        today,
+                        Locale.UK,
+                        Modifier.padding(16.dp),
+                        fitness = FitnessComparison(FitnessAge.of(55.6), age = 40, averageAtAge = FitnessAge.average(40.0)),
                     )
                 }
             }

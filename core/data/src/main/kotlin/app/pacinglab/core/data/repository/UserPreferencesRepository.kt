@@ -61,6 +61,22 @@ enum class WidgetChart {
 }
 
 /**
+ * Which VO2max every screen shows (the card, Today's tile, the widget, Home Assistant). Calculations keep their own:
+ * race predictions, training paces and the marathon shape use [DANIELS], fitness age and training status
+ * [PACINGLAB].
+ */
+enum class Vo2MaxMethod {
+    /** PacingLab's own estimate from runs: ACSM cost and heart rate reserve, on a lab VO2max's scale. */
+    PACINGLAB,
+
+    /** Google Health's cardio fitness score, as its app shows it. */
+    GOOGLE,
+
+    /** The same runs on Daniels' scale: VDOT, running economy included. */
+    DANIELS,
+}
+
+/**
  * App preferences that are not physiology (those have effective dates and live elsewhere).
  *
  * @property sessionMergeGap workouts closer together than this, with the same sport, form one training session.
@@ -81,6 +97,7 @@ enum class WidgetChart {
  * @property heatAdjustment per-run VO2max and aerobic efficiency are corrected for heat.
  * @property widgetChart what the home-screen widget charts over the last seven days.
  * @property routeColoring what routes on maps are coloured by, until changed on the full-screen map.
+ * @property vo2maxMethod which VO2max the screens show.
  */
 data class UserPreferences(
     val sessionMergeGap: Duration = TrainingSessions.DEFAULT_MAX_GAP,
@@ -103,6 +120,7 @@ data class UserPreferences(
     val heatAdjustment: Boolean = true,
     val widgetChart: WidgetChart = WidgetChart.READINESS,
     val routeColoring: RouteColoring = RouteColoring.ZONES_FIVE,
+    val vo2maxMethod: Vo2MaxMethod = Vo2MaxMethod.PACINGLAB,
 ) {
     /** Age in whole years on [date], or null without a birth date. */
     fun ageOn(date: LocalDate): Int? = birthDate?.let { Period.between(it, date).years }
@@ -142,6 +160,9 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
             routeColoring = values[ROUTE_COLORING]?.let { name ->
                 RouteColoring.entries.firstOrNull { it.name == name }
             } ?: RouteColoring.ZONES_FIVE,
+            vo2maxMethod = values[VO2MAX_METHOD]?.let { name ->
+                Vo2MaxMethod.entries.firstOrNull { it.name == name }
+            } ?: Vo2MaxMethod.PACINGLAB,
         )
     }
 
@@ -239,6 +260,10 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         dataStore.edit { it[ROUTE_COLORING] = coloring.name }
     }
 
+    suspend fun setVo2MaxMethod(method: Vo2MaxMethod) {
+        dataStore.edit { it[VO2MAX_METHOD] = method.name }
+    }
+
     companion object {
         val MAX_MERGE_GAP: Duration = Duration.ofMinutes(60)
 
@@ -271,5 +296,6 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         private val HEAT_ADJUSTMENT = booleanPreferencesKey("heat_adjustment")
         private val WIDGET_CHART = stringPreferencesKey("widget_chart")
         private val ROUTE_COLORING = stringPreferencesKey("route_coloring")
+        private val VO2MAX_METHOD = stringPreferencesKey("vo2max_method")
     }
 }

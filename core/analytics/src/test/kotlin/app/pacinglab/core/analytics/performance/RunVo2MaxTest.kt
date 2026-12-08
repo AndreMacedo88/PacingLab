@@ -32,6 +32,18 @@ class RunVo2MaxTest {
     }
 
     @Test
+    fun `the same stretches give VDOT on Daniels' scale`() {
+        // 160 bpm is 84.2 % of maximum, which Runalyze's regression puts at 78.9 % of VO2max: 240 m/min there
+        // stands for 304 m/min at VO2max, whose Daniels-Gilbert cost is 60.4.
+        val (hr, speed, end) = run(20 * 60, speed = { 4.0 }, bpm = { 160 })
+
+        val estimate = RunVo2Max.of(hr, speed, 0, end, anchors)!!
+
+        assertThat(estimate.vdot).isCloseTo(60.43, 0.01)
+        assertThat(estimate.vdot).isCloseTo(DanielsGilbert.cost(240 / DanielsGilbert.shareAtHeartRate(160.0 / 190)), 1e-9)
+    }
+
+    @Test
     fun `per-second speed noise averages out`() {
         val (hr, speed, end) = run(20 * 60, speed = { 4.0 * (1 + 0.08 * sin(it * 2.3)) }, bpm = { 160 })
 

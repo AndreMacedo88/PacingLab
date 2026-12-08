@@ -23,6 +23,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -51,7 +52,6 @@ import app.pacinglab.core.designsystem.component.heroBorder
 import app.pacinglab.core.designsystem.component.rememberFocusedCard
 import app.pacinglab.core.designsystem.format.Formats
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -71,8 +71,9 @@ fun PerformanceRoute(
         state = state,
         onOpenWorkout = onOpenWorkout,
         modifier = modifier,
-        onSaveTest = viewModel::saveTest,
-        onDeleteTest = viewModel::deleteTest,
+        vo2maxActions = remember(viewModel) {
+            Vo2MaxActions(viewModel::selectMethod, viewModel::saveTest, viewModel::deleteTest, viewModel::saveRace, viewModel::deleteRace)
+        },
         onOpenPhysiology = onOpenPhysiology,
         onOpenSettings = onOpenSettings,
         refreshing = refreshing,
@@ -106,8 +107,7 @@ fun PerformanceScreen(
     state: PerformanceUiState,
     onOpenWorkout: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onSaveTest: (LocalDate, Double) -> Unit = { _, _ -> },
-    onDeleteTest: (LocalDate) -> Unit = {},
+    vo2maxActions: Vo2MaxActions = Vo2MaxActions(),
     onOpenPhysiology: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     refreshing: Boolean = false,
@@ -193,16 +193,15 @@ fun PerformanceScreen(
                                     PerformanceCardKind.VO2MAX -> Vo2MaxCard(
                                         state.vo2max,
                                         state.today,
-                                        onSaveTest,
-                                        onDeleteTest,
                                         locale,
+                                        actions = vo2maxActions,
                                         fitness = state.fitness,
                                         hero = true,
                                     )
 
                                     PerformanceCardKind.RACES -> RaceCard(
                                         running.predictions,
-                                        running.vo2max,
+                                        running.vdot,
                                         locale,
                                         shape = running.shape,
                                     )

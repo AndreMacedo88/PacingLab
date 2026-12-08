@@ -10,6 +10,7 @@ import app.pacinglab.core.database.entity.ExcludedWorkoutEntity
 import app.pacinglab.core.database.entity.MeasurementEntity
 import app.pacinglab.core.database.entity.NightClimateEntity
 import app.pacinglab.core.database.entity.PhysiologyEntity
+import app.pacinglab.core.database.entity.RaceResultEntity
 import app.pacinglab.core.database.entity.ReactionTestEntity
 import app.pacinglab.core.database.entity.SessionWeatherEntity
 import app.pacinglab.core.database.entity.SleepSessionEntity
@@ -143,6 +144,18 @@ interface ExcludedWorkoutDao {
 }
 
 @Dao
+interface RaceResultDao {
+    @Query("SELECT * FROM race_results ORDER BY epoch_day")
+    fun observeAll(): Flow<List<RaceResultEntity>>
+
+    @Upsert
+    suspend fun upsert(entries: List<RaceResultEntity>)
+
+    @Query("DELETE FROM race_results WHERE epoch_day = :epochDay AND meters = :meters")
+    suspend fun delete(epochDay: Long, meters: Double)
+}
+
+@Dao
 interface SessionWeatherDao {
     @Query("SELECT * FROM session_weather WHERE workout_id = :workoutId")
     fun observe(workoutId: String): Flow<SessionWeatherEntity?>
@@ -207,6 +220,9 @@ abstract class DailyVitalsDao {
 
     @Query("SELECT MAX(epoch_day) FROM daily_vitals WHERE vo2max IS NOT NULL")
     abstract suspend fun latestVo2Max(): Long?
+
+    @Query("SELECT MAX(epoch_day) FROM daily_vitals WHERE run_vo2max IS NOT NULL")
+    abstract suspend fun latestRunVo2Max(): Long?
 
     @Query("SELECT MAX(epoch_day) FROM daily_vitals WHERE brief_awakenings IS NOT NULL")
     abstract suspend fun latestBriefAwakenings(): Long?

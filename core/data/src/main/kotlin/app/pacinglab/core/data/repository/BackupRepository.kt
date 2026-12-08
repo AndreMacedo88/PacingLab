@@ -18,11 +18,13 @@ import app.pacinglab.core.database.store.EffortStore
 import app.pacinglab.core.database.store.ExcludedWorkoutStore
 import app.pacinglab.core.database.store.MeasurementStore
 import app.pacinglab.core.database.store.PhysiologyStore
+import app.pacinglab.core.database.store.RaceResultStore
 import app.pacinglab.core.database.store.ReactionTestStore
 import app.pacinglab.core.database.store.WellnessStore
 import app.pacinglab.core.model.Measurement
 import app.pacinglab.core.model.MeasurementKind
 import app.pacinglab.core.model.PhysiologyEntry
+import app.pacinglab.core.model.RaceResult
 import app.pacinglab.core.model.ReactionTest
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
@@ -56,7 +58,7 @@ class BackupFormatException(val reason: Reason, cause: Throwable? = null) : Exce
 
 /**
  * Everything the athlete entered by hand, which Health Connect cannot give back: heart rate values with
- * their dates, VO2max tests, morning ratings, gym effort ratings, reaction tests, workouts left out of the estimates
+ * their dates, VO2max tests, races and time trials, morning ratings, gym effort ratings, reaction tests, workouts left out of the estimates
  * and every setting, dashboards and zone boundaries included. Workouts, nights and measurements are left out; a sync brings them back.
  *
  * The file is plain JSON, so it also moves data between the debug and release builds. Restoring
@@ -74,6 +76,7 @@ class BackupRepository @Inject constructor(
     private val efforts: EffortStore,
     private val reactions: ReactionTestStore,
     private val excluded: ExcludedWorkoutStore,
+    private val races: RaceResultStore,
     private val dataStore: DataStore<Preferences>,
     private val clock: Clock,
 ) {
@@ -86,6 +89,7 @@ class BackupRepository @Inject constructor(
         val rated = efforts.observe().first()
         val reactionTests = reactions.observe().first()
         val leftOut = excluded.observe().first().sorted()
+        val raced = races.observe().first()
         val settings = dataStore.data.first().asMap().filterKeys { it.name !in DEVICE_KEYS }
 
         val json = JSONObject()
@@ -94,13 +98,14 @@ class BackupRepository @Inject constructor(
             .put("created", clock.instant().toString())
             .put("physiology", JSONArray(entries.map { it.toJson() }))
             .put("vo2maxTests", JSONArray(tests.map { it.toJson() }))
+            .put("races", JSONArray(raced.map { it.toJson() }))
             .put("mornings", JSONArray(rested.map { (date, rating) -> JSONObject().put("date", date.toString()).put("rested", rating) }))
             .put("efforts", JSONArray(rated.map { (workout, effort) -> JSONObject().put("workout", workout).put("effort", effort) }))
             .put("reactionTests", JSONArray(reactionTests.map { it.toJson() }))
             .put("excludedWorkouts", JSONArray(leftOut))
             .put("settings", JSONArray(settings.map { (key, value) -> setting(key.name, value) }))
         return json.toString(2) to
-            BackupSummary(entries.size, tests.size, rested.size, rated.size, settings.size, reactionTests.size, leftOut.size)
+            BackupSummary(entries.size, tests.size + raced.size, rested.size, rated.size, settings.size, reactionTests.size, leftOut.size)
     }
 
     /** Restores the backup in [text]; nothing is changed when it cannot be read. */
@@ -114,6 +119,7 @@ class BackupRepository @Inject constructor(
         }
         backup.physiology.forEach { physiology.save(it) }
         measurements.saveMeasurements(backup.tests)
+        races.save(backup.races)
         backup.mornings.forEach { (date, rating) -> wellness.setRested(date, rating) }
         backup.efforts.forEach { (workout, effort) -> efforts.set(workout, effort) }
         reactions.save(backup.reactionTests)
@@ -126,7 +132,7 @@ class BackupRepository @Inject constructor(
         }
         return BackupSummary(
             backup.physiology.size,
-            backup.tests.size,
+            backup.tests.size + backup.races.size,
             backup.mornings.size,
             backup.efforts.size,
             backup.settings.size,
@@ -138,6 +144,7 @@ class BackupRepository @Inject constructor(
     private class Backup(
         val physiology: List<PhysiologyEntry>,
         val tests: List<Measurement>,
+        val races: List<RaceResult>,
         val mornings: Map<LocalDate, Int>,
         val efforts: Map<String, Int>,
         val reactionTests: List<ReactionTest>,
@@ -172,6 +179,9 @@ class BackupRepository @Inject constructor(
             },
             mornings = json.optJSONArray("mornings").objects().associate { LocalDate.parse(it.getString("date")) to it.getInt("rested") },
             efforts = json.optJSONArray("efforts").objects().associate { it.getString("workout") to it.getInt("effort") },
+            races = json.optJSONArray("races").objects().map {
+                RaceResult(LocalDate.parse(it.getString("date")), it.getDouble("meters"), it.getDouble("seconds"))
+            },
             reactionTests = json.optJSONArray("reactionTests").objects().map {
                 val answers = it.getJSONArray("reactions")
                 ReactionTest(
@@ -200,6 +210,8 @@ class BackupRepository @Inject constructor(
         .putOpt("maxHr", maxHr)
         .putOpt("thresholdHr", thresholdHr)
         .putOpt("restingHr", restingHr)
+
+    private fun RaceResult.toJson() = JSONObject().put("date", date.toString()).put("meters", meters).put("seconds", seconds)
 
     private fun ReactionTest.toJson() = JSONObject()
         .put("start", start.toString())

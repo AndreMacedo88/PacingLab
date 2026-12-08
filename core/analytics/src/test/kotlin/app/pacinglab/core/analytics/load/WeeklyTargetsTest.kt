@@ -1,5 +1,6 @@
 package app.pacinglab.core.analytics.load
 
+import app.pacinglab.core.analytics.performance.DanielsGilbert
 import app.pacinglab.core.analytics.weather.HeatAdjustment
 import app.pacinglab.core.analytics.zones.ZoneDistribution
 import app.pacinglab.core.analytics.zones.Zones
@@ -62,6 +63,10 @@ class WeeklyTargetsTest {
         assertThat(HeatAdjustment.speedFactor(25.0)).isCloseTo(1.035, 1e-9)
         // The cost above rest scales: 3.5 + 1.035 x (50 - 3.5).
         assertThat(HeatAdjustment.vo2max(50.0, 25.0)).isCloseTo(51.6275, 1e-9)
+        // VDOT: the speed it stands for scales, and the Daniels-Gilbert cost of that speed is the adjusted value.
+        val speed = DanielsGilbert.speedAt(45.0)
+        assertThat(HeatAdjustment.vdot(45.0, 25.0)).isCloseTo(DanielsGilbert.cost(1.035 * speed), 1e-9)
+        assertThat(HeatAdjustment.vdot(45.0, 12.0)).isCloseTo(45.0, 1e-9)
     }
 
     private val polarized = Zones.of(ZoneModel.POLARIZED_THREE, HeartRateAnchors(maxHr = 186, thresholdHr = 167, restingHr = 50))

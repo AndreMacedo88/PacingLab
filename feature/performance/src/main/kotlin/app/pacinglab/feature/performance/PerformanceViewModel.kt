@@ -17,8 +17,10 @@ import app.pacinglab.core.data.repository.SessionRecoveryPoint
 import app.pacinglab.core.data.repository.Sex
 import app.pacinglab.core.data.repository.TrainingLoadRepository
 import app.pacinglab.core.data.repository.UserPreferencesRepository
-import app.pacinglab.core.data.repository.Vo2MaxHistory
+import app.pacinglab.core.data.repository.Vo2MaxMethod
+import app.pacinglab.core.data.repository.Vo2MaxOverview
 import app.pacinglab.core.data.sync.SyncScheduler
+import app.pacinglab.core.model.RaceResult
 import app.pacinglab.core.model.ZoneModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,7 +37,7 @@ sealed interface PerformanceUiState {
 
     data class Loaded(
         val today: LocalDate,
-        val vo2max: Vo2MaxHistory,
+        val vo2max: Vo2MaxOverview,
         val efficiency: EfficiencyHistory,
         val running: RunningPerformance,
         val cards: List<PlacedCard> = DashboardLayout().arrange(PerformanceCardKind.catalog),
@@ -82,7 +84,7 @@ class PerformanceViewModel @Inject constructor(
     private val extras = combine(preferences.preferences, sessions.observeRecoveries(), values, ::Triple)
 
     val state: StateFlow<PerformanceUiState> = combine(
-        performance.observeVo2Max(),
+        performance.observeVo2MaxOverview(),
         performance.observeEfficiency(),
         performance.observeRunning(),
         dashboards.layout(Dashboard.PERFORMANCE),
@@ -97,7 +99,8 @@ class PerformanceViewModel @Inject constructor(
             efficiency = efficiency,
             running = running,
             cards = layout.arrange(PerformanceCardKind.catalog),
-            fitness = vo2max.trend?.current?.value?.let { value ->
+            // Fitness age compares with treadmill tests: PacingLab's value is on their scale, whatever the card shows.
+            fitness = vo2max.of(Vo2MaxMethod.PACINGLAB).trend?.current?.value?.let { value ->
                 FitnessComparison(FitnessAge.of(value, female), age, age?.let { FitnessAge.average(it.toDouble(), female) })
             },
             recoveries = recoveries,
@@ -124,6 +127,18 @@ class PerformanceViewModel @Inject constructor(
 
     fun deleteTest(date: LocalDate) {
         viewModelScope.launch { performance.deleteTest(date) }
+    }
+
+    fun saveRace(race: RaceResult) {
+        viewModelScope.launch { performance.saveRace(race) }
+    }
+
+    fun deleteRace(race: RaceResult) {
+        viewModelScope.launch { performance.deleteRace(race) }
+    }
+
+    fun selectMethod(method: Vo2MaxMethod) {
+        viewModelScope.launch { performance.setMethod(method) }
     }
 
     private companion object {

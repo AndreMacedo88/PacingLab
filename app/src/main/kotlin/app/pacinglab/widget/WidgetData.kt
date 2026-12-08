@@ -101,7 +101,7 @@ class WidgetData @Inject constructor(
             combine(
                 nights.observeSleep(),
                 trainingLoad.observeWorkoutLoads(),
-                if (WidgetMeasure.VO2MAX in measures) performance.observeVo2Max().map { it.trend?.current?.value } else flowOf(null),
+                if (WidgetMeasure.VO2MAX in measures) performance.observeShownVo2Max().map { it.trend?.current?.value } else flowOf(null),
                 if (WidgetMeasure.STATUS in measures) training.observeStatus().map { it?.kind } else flowOf(null),
             ) { sleep, loads, vo2max, status -> WidgetSnapshot(measures, values(measures.toSet(), chart, sleep, loads, vo2max, status)) }
         }

@@ -1,7 +1,5 @@
 package app.pacinglab.core.analytics.performance
 
-import kotlin.math.sqrt
-
 /**
  * Daniels' five training intensities as speeds in m/s, faster speeds being harder.
  *
@@ -49,11 +47,5 @@ object TrainingPaceCalculator {
     }
 
     /** The running speed in m/s whose oxygen cost is [vo2] ml/kg/min: the positive root of the cost equation. */
-    internal fun speedAt(vo2: Double): Double {
-        val a = 0.000104
-        val b = 0.182258
-        val c = -4.60 - vo2
-        val metersPerMinute = (-b + sqrt(b * b - 4 * a * c)) / (2 * a)
-        return metersPerMinute / 60
-    }
+    internal fun speedAt(vo2: Double): Double = DanielsGilbert.speedAt(vo2) / 60
 }

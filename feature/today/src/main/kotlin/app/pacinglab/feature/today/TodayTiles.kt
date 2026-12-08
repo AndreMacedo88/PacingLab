@@ -33,6 +33,7 @@ import app.pacinglab.core.analytics.recovery.SleepRating
 import app.pacinglab.core.analytics.recovery.SleepScore
 import app.pacinglab.core.analytics.recovery.Standing
 import app.pacinglab.core.analytics.strain.DaytimeStrain
+import app.pacinglab.core.data.repository.Vo2MaxMethod
 import app.pacinglab.core.data.strain.StrainHistory
 import app.pacinglab.core.designsystem.chart.MiniBars
 import app.pacinglab.core.designsystem.chart.SegmentBar
@@ -249,7 +250,14 @@ internal fun Vo2MaxTile(state: TodayUiState.Loaded, onClick: () -> Unit, modifie
     val trend = state.extras.vo2max?.trend
     val recent = trend?.days?.takeLast(VO2MAX_DAYS)
     Tile(
-        label = stringResource(R.string.tile_vo2max),
+        // The method chosen on the VO2max card; PacingLab's, the default, needs no name.
+        label = stringResource(
+            when (state.extras.vo2max?.method) {
+                Vo2MaxMethod.GOOGLE -> R.string.tile_vo2max_google
+                Vo2MaxMethod.DANIELS -> R.string.tile_vdot
+                else -> R.string.tile_vo2max
+            },
+        ),
         value = trend?.current?.value?.let { "%.1f".format(locale, it) } ?: DASH,
         detail = trend?.change(TrainingStatus.VO2MAX_DAYS)?.let { stringResource(R.string.tile_vo2max_change, signedOne(it, locale)) },
         modifier = modifier,

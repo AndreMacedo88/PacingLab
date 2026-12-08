@@ -1,7 +1,5 @@
 package app.pacinglab.core.analytics.performance
 
-import kotlin.math.exp
-
 /**
  * Predicted finishing times for one distance, seconds; null where a method has nothing to say.
  *
@@ -57,13 +55,9 @@ object RacePredictions {
     }
 
     /** Oxygen cost of running [meters] in [minutes] minus what can be sustained for that long. */
-    private fun shortfall(vo2max: Double, meters: Double, minutes: Double): Double {
-        val v = meters / minutes
-        val cost = -4.60 + 0.182258 * v + 0.000104 * v * v
-        val share = 0.8 + 0.1894393 * exp(-0.012778 * minutes) + 0.2989558 * exp(-0.1932605 * minutes)
-        return cost - vo2max * share
-    }
+    private fun shortfall(vo2max: Double, meters: Double, minutes: Double): Double =
+        DanielsGilbert.cost(meters / minutes) - vo2max * DanielsGilbert.shareHeld(minutes)
 
-    private val VO2MAX_RANGE = 20.0..90.0
+    private val VO2MAX_RANGE = DanielsGilbert.VALUE_RANGE
     private const val ITERATIONS = 60
 }

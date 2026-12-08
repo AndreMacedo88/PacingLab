@@ -30,6 +30,7 @@ import app.pacinglab.core.data.repository.SessionKindRepository
 import app.pacinglab.core.data.repository.TrainingLoadRepository
 import app.pacinglab.core.data.repository.TrainingStatusRepository
 import app.pacinglab.core.data.repository.UserPreferencesRepository
+import app.pacinglab.core.data.repository.Vo2MaxMethod
 import app.pacinglab.core.data.repository.WellnessRepository
 import app.pacinglab.core.data.repository.WorkoutRepository
 import app.pacinglab.core.database.store.StillHeartRateStore
@@ -65,7 +66,9 @@ data class LastSession(val title: String, val end: Instant, val load: Double?, v
 /**
  * Everything the webhook's values come from, gathered by [HomeAssistantPayload].
  *
- * @property shape the marathon shape at today's VO2max, which the app's race times take into account.
+ * @property vo2max today's VO2max by the method the screens show, with its change over four weeks ([vo2maxChange]).
+ * @property vdot today's VDOT, which the app's race times come from.
+ * @property shape the marathon shape at today's VDOT, which the app's race times take into account.
  * @property sleepNeedMillis the sleep need going into tonight.
  * @property runningTolerance the running increase the athlete allows, as a factor (1.3 for 30 %).
  * @property toDo what the To do card on Today waits for, in Home Assistant's words.
@@ -77,6 +80,8 @@ data class HomeAssistantInputs(
     val form: List<FormDay>,
     val strain: StrainDay? = null,
     val vo2max: Double? = null,
+    val vo2maxChange: Double? = null,
+    val vdot: Double? = null,
     val shape: MarathonShape? = null,
     val status: TrainingStatus? = null,
     val alertness: AlertnessHistory? = null,
@@ -143,7 +148,7 @@ object HomeAssistantReport {
             .put("week_running_km", if (inputs.loads.isEmpty()) null else tenths(running.km))
             .put("week_running_tolerance_km", running.toleranceKm?.let(::tenths))
             .put("vo2max", inputs.vo2max?.let(::tenths))
-            .put("vo2max_change", inputs.status?.vo2maxChange?.let(::tenths))
+            .put("vo2max_change", inputs.vo2maxChange?.let(::tenths))
             .put("race_5k", race5k(inputs)?.let(::clock))
             .put("training_status", inputs.status?.kind?.let(::word))
             .put("last_workout", last?.title)
@@ -157,9 +162,9 @@ object HomeAssistantReport {
             .toString()
     }
 
-    /** The 5 km time as the app shows it: from VO2max, allowing for the marathon shape. */
+    /** The 5 km time as the app shows it: from VDOT, allowing for the marathon shape. */
     private fun race5k(inputs: HomeAssistantInputs): Double? =
-        RacePredictions.of(inputs.vo2max, null, inputs.shape).firstOrNull { it.distance == RaceDistance.K5 }?.fromVo2Max
+        RacePredictions.of(inputs.vdot, null, inputs.shape).firstOrNull { it.distance == RaceDistance.K5 }?.fromVo2Max
 
     fun word(level: ReadinessLevel): String = when (level) {
         ReadinessLevel.READY -> "Ready to train"
@@ -298,13 +303,16 @@ class HomeAssistantPayload @Inject constructor(
                     .takeIf { it.isNotEmpty() && session.sport in DISTANCE_SPORTS }?.sum(),
             )
         }
+        val shown = performance.observeShownVo2Max().first().trend
         val inputs = HomeAssistantInputs(
             today = today,
             now = clock.instant(),
             sleep = sleep,
             form = loads.observeFitness().first(),
             strain = DaytimeStrain.days(still.observeAll().first()).lastOrNull { it.score != null },
-            vo2max = performance.observeVo2Max().first().trend?.current?.value,
+            vo2max = shown?.current?.value,
+            vo2maxChange = shown?.change(TrainingStatus.VO2MAX_DAYS),
+            vdot = performance.observeVo2Max(Vo2MaxMethod.DANIELS).first().trend?.current?.value,
             shape = performance.observeShape().first(),
             status = status.observeStatus().first(),
             alertness = alertnessHistory,

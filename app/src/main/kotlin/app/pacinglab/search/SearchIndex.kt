@@ -107,7 +107,20 @@ object SearchIndex {
     )
 
     private val performance = listOf(
-        performance(PerformanceCardKind.VO2MAX, "fitness age", "aerobic capacity", "vdot", "cardio fitness", "test"),
+        performance(
+            PerformanceCardKind.VO2MAX,
+            "fitness age",
+            "aerobic capacity",
+            "vdot",
+            "daniels",
+            "cardio fitness",
+            "google",
+            "fitbit",
+            "lab test",
+            "race result",
+            "time trial",
+            "cooper",
+        ),
         performance(PerformanceCardKind.CRITICAL_SPEED, "cs", "d prime", "threshold pace", "anaerobic"),
         performance(
             PerformanceCardKind.ZONES,

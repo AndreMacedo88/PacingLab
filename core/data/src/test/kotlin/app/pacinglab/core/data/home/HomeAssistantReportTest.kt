@@ -112,7 +112,7 @@ class HomeAssistantReportTest {
                 now,
                 SleepHistory.EMPTY,
                 form,
-                vo2max = 50.0,
+                vdot = 50.0,
                 lastSession = LastSession("Threshold intervals", end, load = 71.6, movingMillis = 52 * 60_000L, distanceMeters = 10_340.0),
                 toDo = listOf(HomeAssistantReport.TODO_MORNING, HomeAssistantReport.TODO_TEST),
             ),
@@ -130,7 +130,7 @@ class HomeAssistantReportTest {
 
     @Test
     fun `the 5 km time allows for the marathon shape as the app does`() {
-        fun race(shape: MarathonShape?) = report(HomeAssistantInputs(today, now, SleepHistory.EMPTY, form, vo2max = 50.0, shape = shape))
+        fun race(shape: MarathonShape?) = report(HomeAssistantInputs(today, now, SleepHistory.EMPTY, form, vdot = 50.0, shape = shape))
             .getString("race_5k")
         val short = MarathonShape(
             percent = 2.0,

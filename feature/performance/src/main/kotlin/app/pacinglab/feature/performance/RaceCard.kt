@@ -21,14 +21,14 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Predicted race times: one row per distance with the time from VO2max, tempered by the marathon shape
+ * Predicted race times: one row per distance with the time from VDOT, tempered by the marathon shape
  * where the training is short of what the distance asks for (with the untempered time beside it), and
  * the time from critical speed underneath where that model applies.
  */
 @Composable
 internal fun RaceCard(
     predictions: List<RacePrediction>,
-    vo2max: Double?,
+    vdot: Double?,
     locale: Locale,
     modifier: Modifier = Modifier,
     shape: MarathonShape? = null,
@@ -58,7 +58,7 @@ internal fun RaceCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        vo2max?.let {
+        vdot?.let {
             Text(
                 text = stringResource(R.string.race_from_vo2max, "%.1f".format(locale, it)),
                 style = MaterialTheme.typography.bodySmall,

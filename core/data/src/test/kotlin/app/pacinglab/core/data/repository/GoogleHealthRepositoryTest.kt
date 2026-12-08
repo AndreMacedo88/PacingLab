@@ -41,13 +41,20 @@ class GoogleHealthRepositoryTest {
         val asked = mutableListOf<LocalDate>()
         val askedVo2Max = mutableListOf<LocalDate>()
         val askedSleep = mutableListOf<LocalDate>()
+        val askedRuns = mutableListOf<LocalDate>()
         var failure: Exception? = null
         var days = listOf<DailyVitals>()
 
-        override suspend fun readDailyVitals(since: LocalDate, vo2maxSince: LocalDate, sleepSince: LocalDate): List<DailyVitals> {
+        override suspend fun readDailyVitals(
+            since: LocalDate,
+            vo2maxSince: LocalDate,
+            sleepSince: LocalDate,
+            runVo2maxSince: LocalDate,
+        ): List<DailyVitals> {
             asked += since
             askedVo2Max += vo2maxSince
             askedSleep += sleepSince
+            askedRuns += runVo2maxSince
             failure?.let { throw it }
             return days.filter { it.date >= minOf(since, sleepSince) }
         }
@@ -91,6 +98,18 @@ class GoogleHealthRepositoryTest {
 
         assertThat(source.askedVo2Max).containsExactly(today.minusDays(GoogleHealthRepository.VO2MAX_HISTORY_DAYS), today.minusDays(13))
         assertThat(repository.status.first().days).isEqualTo(1)
+    }
+
+    @Test
+    fun `single runs' VO2max is read years back while none is stored, then from its newest day`() = runTest {
+        store.merge(listOf(DailyVitals(today.minusDays(10), vo2max = 52.0, vo2maxVariance = 1.2)))
+        source.days = listOf(DailyVitals(today.minusDays(11), runVo2max = 54.8))
+
+        repository.connect()
+        repository.sync()
+
+        assertThat(source.askedRuns).containsExactly(today.minusDays(GoogleHealthRepository.VO2MAX_HISTORY_DAYS), today.minusDays(14))
+        assertThat(repository.status.first().days).isEqualTo(0)
     }
 
     @Test

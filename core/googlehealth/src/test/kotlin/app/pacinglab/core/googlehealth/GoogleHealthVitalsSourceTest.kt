@@ -111,6 +111,23 @@ class GoogleHealthVitalsSourceTest {
     }
 
     @Test
+    fun `single runs' VO2max is dated by the run and two runs on a day give their mean`() = runTest {
+        fun run(day: Int, hour: Int, value: Double) =
+            """{"runVo2Max":{"sampleTime":{"physicalTime":"2026-10-${day}T$hour:30:00Z","utcOffset":"3600s",""" +
+                """"civilTime":{${date(day)},"time":{"hours":${hour + 1},"minutes":30}}},"runVo2Max":$value}}"""
+        val runs = GoogleHealthVitalsSource(
+            GoogleHealthAuthorization(ApplicationProvider.getApplicationContext()),
+            FakeApi(mapOf("run-vo2-max" to listOf(run(27, 17, 55.0) + "," + run(27, 7, 53.0), run(20, 16, 58.5) + "," + run(3, 8, 50.1)))),
+            clock,
+        )
+
+        val days = runs.read("token", since = LocalDate.of(2026, 10, 28), runVo2maxSince = LocalDate.of(2026, 10, 10))
+
+        assertThat(days.mapNotNull { day -> day.runVo2max?.let { day.date to it } })
+            .containsExactly(LocalDate.of(2026, 10, 20) to 58.5, LocalDate.of(2026, 10, 27) to 54.0)
+    }
+
+    @Test
     fun `Google out of reach is told apart from a refusal`() {
         assertThat(GoogleHealthVitalsSource.tokenOf(GoogleHealthAccess.Granted("abc"))).isEqualTo("abc")
         assertFailure { GoogleHealthVitalsSource.tokenOf(GoogleHealthAccess.Failed("7: network", transient = true)) }
@@ -125,7 +142,7 @@ class GoogleHealthVitalsSourceTest {
     fun `without the activity scope the nightly values still come`() = runTest {
         val refusing = GoogleHealthVitalsSource(
             GoogleHealthAuthorization(ApplicationProvider.getApplicationContext()),
-            FakeApi(mapOf("daily-heart-rate-variability" to listOf(hrv(28, 52.1))), refused = setOf("daily-vo2-max")),
+            FakeApi(mapOf("daily-heart-rate-variability" to listOf(hrv(28, 52.1))), refused = setOf("daily-vo2-max", "run-vo2-max")),
             clock,
         )
 

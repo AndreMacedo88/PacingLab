@@ -6,14 +6,20 @@ import kotlin.math.sqrt
 
 /** Where a VO2max value comes from, most trusted first. */
 enum class Vo2MaxSource {
-    /** A lab or field test the athlete entered. */
+    /** A lab test the athlete entered: VO2max measured with gas analysis. */
     TEST,
 
-    /** Fitbit's estimate after a run, as written to Health Connect. */
+    /** A race or all-out time trial the athlete entered, as its VDOT ([DanielsGilbert.vdot]). */
+    RACE,
+
+    /** Fitbit's estimate from a run, through the Google Health API or Health Connect. */
     FITBIT,
 
     /** PacingLab's own estimate from a run ([RunVo2Max]). */
     PACINGLAB,
+
+    /** The same runs on Daniels' scale ([RunVo2MaxEstimate.vdot]). */
+    DANIELS,
 }
 
 /**
@@ -52,7 +58,13 @@ data class Vo2MaxTrend(val days: List<Vo2MaxDay>, val current: Vo2MaxDay, val so
         const val PROCESS_VARIANCE_PER_DAY = 0.04
 
         /** Starting assumptions for each source's scatter, before the data says otherwise. */
-        val PRIOR_SD = mapOf(Vo2MaxSource.TEST to 1.0, Vo2MaxSource.FITBIT to 2.5, Vo2MaxSource.PACINGLAB to 3.0)
+        val PRIOR_SD = mapOf(
+            Vo2MaxSource.TEST to 1.0,
+            Vo2MaxSource.RACE to 1.0,
+            Vo2MaxSource.FITBIT to 2.5,
+            Vo2MaxSource.PACINGLAB to 3.0,
+            Vo2MaxSource.DANIELS to 3.0,
+        )
 
         /** Variance before the first estimate: 10 ml/kg/min either way. */
         private const val INITIAL_VARIANCE = 100.0

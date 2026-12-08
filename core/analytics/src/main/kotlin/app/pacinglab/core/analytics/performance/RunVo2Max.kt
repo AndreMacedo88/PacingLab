@@ -9,9 +9,11 @@ import kotlin.math.abs
 /**
  * VO2max estimated from one run.
  *
+ * @property value PacingLab's estimate: ACSM cost and heart rate reserve, on the scale of a lab VO2max.
+ * @property vdot Daniels' scale from the same stretches: VDOT, running economy included.
  * @property windows steady stretches the estimate rests on; more means a steadier estimate.
  */
-data class RunVo2MaxEstimate(val value: Double, val windows: Int)
+data class RunVo2MaxEstimate(val value: Double, val windows: Int, val vdot: Double)
 
 /**
  * VO2max from submaximal running, the way watches estimate it, with every step visible:
@@ -28,6 +30,11 @@ data class RunVo2MaxEstimate(val value: Double, val windows: Int)
  *
  * The run's estimate is the median over its stretches. It depends on correct maximal and resting
  * heart rate and assumes average running economy and flat ground.
+ *
+ * The same stretches also give VDOT ([DanielsGilbert.vdotAtHeartRate]): the share of VO2max from heart rate as a
+ * share of maximum, by Runalyze's regression on Daniels' tables, and the Daniels-Gilbert cost of the speed that
+ * heart rate stands for at 100 %. It reads several points below the first on the same run, because Daniels' cost
+ * curve, drawn from racing runners, is lower.
  */
 object RunVo2Max {
     const val WINDOW_SECONDS = 240
@@ -56,20 +63,25 @@ object RunVo2Max {
         if (seconds < SKIP_SECONDS + WINDOW_SECONDS) return null
         val hr = secondGrid(heartRate.times, DoubleArray(heartRate.size) { heartRate.bpm[it].toDouble() }, startMillis, seconds)
         val v = secondGrid(speed.times, speed.values, startMillis, seconds)
-        val estimates = mutableListOf<Double>()
+        val estimates = mutableListOf<Window>()
         var i = SKIP_SECONDS
         while (i + WINDOW_SECONDS <= seconds) {
             window(hr, v, i, resting, anchors.maxHr)?.let(estimates::add)
             i += STEP_SECONDS
         }
         if (estimates.size < MIN_WINDOWS) return null
-        estimates.sort()
-        val middle = estimates.size / 2
-        val median = if (estimates.size % 2 == 1) estimates[middle] else (estimates[middle - 1] + estimates[middle]) / 2
-        return RunVo2MaxEstimate(median, estimates.size)
+        return RunVo2MaxEstimate(median(estimates.map { it.vo2max }), estimates.size, median(estimates.map { it.vdot }))
     }
 
-    private fun window(hr: DoubleArray, speed: DoubleArray, from: Int, resting: Int, max: Int): Double? {
+    private class Window(val vo2max: Double, val vdot: Double)
+
+    private fun median(values: List<Double>): Double {
+        val sorted = values.sorted()
+        val middle = sorted.size / 2
+        return if (sorted.size % 2 == 1) sorted[middle] else (sorted[middle - 1] + sorted[middle]) / 2
+    }
+
+    private fun window(hr: DoubleArray, speed: DoubleArray, from: Int, resting: Int, max: Int): Window? {
         val to = from + WINDOW_SECONDS
         val half = WINDOW_SECONDS / 2
         if ((from until to).any { speed[it].isNaN() } || (to - 60 until to).any { hr[it].isNaN() }) return null
@@ -78,10 +90,12 @@ object RunVo2Max {
         val pace = (first + second) / 2
         if (pace !in MIN_SPEED..MAX_SPEED || abs(first - second) / pace > PACE_DRIFT) return null
         if (abs(mean(hr, to - 30, to) - mean(hr, to - 60, to - 30)) > HR_DRIFT_BPM) return null
-        val reserve = (mean(hr, to - 60, to) - resting) / (max - resting)
+        val heartRate = mean(hr, to - 60, to)
+        val reserve = (heartRate - resting) / (max - resting)
         if (reserve !in MIN_RESERVE..MAX_RESERVE) return null
-        val vo2 = RESTING_VO2 + 0.2 * mean(speed, to - 60, to) * 60
-        return RESTING_VO2 + (vo2 - RESTING_VO2) / reserve
+        val metersPerMinute = mean(speed, to - 60, to) * 60
+        val vo2 = RESTING_VO2 + 0.2 * metersPerMinute
+        return Window(RESTING_VO2 + (vo2 - RESTING_VO2) / reserve, DanielsGilbert.vdotAtHeartRate(metersPerMinute, heartRate / max))
     }
 
     private fun mean(values: DoubleArray, from: Int, to: Int): Double {

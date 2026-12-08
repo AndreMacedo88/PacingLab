@@ -97,8 +97,10 @@ class GoogleHealthRepository @Inject constructor(
         // Brief awakenings came later than the other values: read their history once, then like the rest.
         val sleepSince = store.latestBriefAwakenings()?.minusDays(REREAD_DAYS)?.coerceAtLeast(today.minusDays(HISTORY_DAYS))
             ?: today.minusDays(HISTORY_DAYS)
+        // Single runs' VO2max came later too: their whole history once, then like the daily value.
+        val runVo2maxSince = store.latestRunVo2Max()?.minusDays(REREAD_DAYS) ?: today.minusDays(VO2MAX_HISTORY_DAYS)
         val problem = try {
-            store.merge(source.readDailyVitals(since, vo2maxSince, sleepSince))
+            store.merge(source.readDailyVitals(since, vo2maxSince, sleepSince, runVo2maxSince))
             null
         } catch (_: SourceAuthorizationException) {
             GoogleHealthProblem.SIGN_IN_NEEDED

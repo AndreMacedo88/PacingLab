@@ -28,7 +28,8 @@ class TrainingStatusRepository @Inject constructor(
     /** Today's training status; null with too little training or history. */
     fun observeStatus(): Flow<TrainingStatus?> = combine(
         trainingLoad.observeFitness(),
-        performance.observeVo2Max(),
+        // A calculation, not a display: always PacingLab's estimate, whatever the VO2max card shows.
+        performance.observeVo2Max(Vo2MaxMethod.PACINGLAB),
         nights.observeSleep(),
     ) { form, vo2max, sleep ->
         val today = LocalDate.now(clock)

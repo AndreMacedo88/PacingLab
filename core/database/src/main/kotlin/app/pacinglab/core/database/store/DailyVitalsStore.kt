@@ -24,6 +24,9 @@ class DailyVitalsStore @Inject constructor(database: PacingLabDatabase) {
     /** The newest date with a VO2max, or null when there is none. */
     suspend fun latestVo2Max(): LocalDate? = dao.latestVo2Max()?.let(LocalDate::ofEpochDay)
 
+    /** The newest date with a single run's VO2max, or null when there is none. */
+    suspend fun latestRunVo2Max(): LocalDate? = dao.latestRunVo2Max()?.let(LocalDate::ofEpochDay)
+
     /** The newest morning whose brief awakenings are known, or null when none is. */
     suspend fun latestBriefAwakenings(): LocalDate? = dao.latestBriefAwakenings()?.let(LocalDate::ofEpochDay)
 
@@ -49,6 +52,7 @@ private fun DailyVitalsEntity.toDomain() = DailyVitals(
     skinTemperatureBaseline = skinTemperatureBaseline,
     vo2max = vo2max,
     vo2maxVariance = vo2maxVariance,
+    runVo2max = runVo2max,
     briefAwakenings = briefAwakenings?.let(::decodeAwakenings),
 )
 
@@ -64,6 +68,7 @@ private fun DailyVitals.toEntity() = DailyVitalsEntity(
     skinTemperatureBaseline = skinTemperatureBaseline,
     vo2max = vo2max,
     vo2maxVariance = vo2maxVariance,
+    runVo2max = runVo2max,
     briefAwakenings = briefAwakenings?.joinToString(",") { "${it.start.epochSecond}-${it.end.epochSecond}" },
 )
 

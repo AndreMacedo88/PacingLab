@@ -95,6 +95,14 @@ class EffortEntity(@PrimaryKey @ColumnInfo(name = "workout_id") val workoutId: S
 @Entity(tableName = "excluded_workouts")
 class ExcludedWorkoutEntity(@PrimaryKey @ColumnInfo(name = "workout_id") val workoutId: String)
 
+/** A race or all-out time trial the athlete entered; one per distance and day. */
+@Entity(tableName = "race_results", primaryKeys = ["epoch_day", "meters"])
+class RaceResultEntity(
+    @ColumnInfo(name = "epoch_day") val epochDay: Long,
+    @ColumnInfo(name = "meters") val meters: Double,
+    @ColumnInfo(name = "seconds") val seconds: Double,
+)
+
 /** Heart rate values the athlete set, valid from a date (stored as epoch day) until the next entry. */
 @Entity(tableName = "physiology")
 class PhysiologyEntity(
@@ -118,6 +126,7 @@ class DailyVitalsEntity(
     @ColumnInfo(name = "skin_temperature_baseline") val skinTemperatureBaseline: Double?,
     @ColumnInfo(name = "vo2max") val vo2max: Double? = null,
     @ColumnInfo(name = "vo2max_variance") val vo2maxVariance: Double? = null,
+    @ColumnInfo(name = "run_vo2max") val runVo2max: Double? = null,
     /** Brief awakenings as "start-end" epoch seconds joined by commas; empty for none, null when unknown. */
     @ColumnInfo(name = "brief_awakenings") val briefAwakenings: String? = null,
 )

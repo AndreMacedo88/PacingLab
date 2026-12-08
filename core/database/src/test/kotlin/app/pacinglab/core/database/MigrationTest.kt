@@ -11,6 +11,7 @@ import app.pacinglab.core.database.store.ExcludedWorkoutStore
 import app.pacinglab.core.database.store.MeasurementStore
 import app.pacinglab.core.database.store.NightClimateStore
 import app.pacinglab.core.database.store.PhysiologyStore
+import app.pacinglab.core.database.store.RaceResultStore
 import app.pacinglab.core.database.store.ReactionTestStore
 import app.pacinglab.core.database.store.SessionWeatherStore
 import app.pacinglab.core.database.store.StillHeartRateStore
@@ -20,6 +21,7 @@ import app.pacinglab.core.database.store.WorkoutStore
 import app.pacinglab.core.model.BriefAwakening
 import app.pacinglab.core.model.DailyVitals
 import app.pacinglab.core.model.PhysiologyEntry
+import app.pacinglab.core.model.RaceResult
 import app.pacinglab.core.model.ReactionTest
 import app.pacinglab.core.model.RecordingMethod
 import app.pacinglab.core.model.SessionWeather
@@ -346,6 +348,34 @@ class MigrationTest {
 
         assertThat(left).isEqualTo(setOf("hc:1"))
         assertThat(tests.map { it.reactionMillis }).isEqualTo(listOf(listOf(281, 305)))
+    }
+
+    @Test
+    fun `version 15 nightly values survive the upgrade and gain run VO2max, and races can then be stored`() = runTest {
+        val file = databaseFile()
+        createFromSchema(file, version = 15)
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL("INSERT INTO daily_vitals (epoch_day, vo2max, vo2max_variance) VALUES (20750, 52.4, 1.3)")
+            db.execSQL("INSERT INTO excluded_workouts (workout_id) VALUES ('hc:1')")
+        }
+
+        val database = Room.databaseBuilder(context, PacingLabDatabase::class.java, file.path).setDriver(AndroidSQLiteDriver()).build()
+        val vitals = DailyVitalsStore(database)
+        val day = LocalDate.ofEpochDay(20750)
+        val before = vitals.latestRunVo2Max()
+        vitals.merge(listOf(DailyVitals(day, runVo2max = 54.8)))
+        val stored = vitals.observe().first()
+        val races = RaceResultStore(database)
+        races.save(listOf(RaceResult(day, 5_000.0, 1_250.0), RaceResult(day, 10_000.0, 2_640.0)))
+        races.delete(day, 10_000.0)
+        val raced = races.observe().first()
+        val left = ExcludedWorkoutStore(database).observe().first()
+        database.close()
+
+        assertThat(before).isNull()
+        assertThat(stored).isEqualTo(listOf(DailyVitals(day, vo2max = 52.4, vo2maxVariance = 1.3, runVo2max = 54.8)))
+        assertThat(raced).isEqualTo(listOf(RaceResult(day, 5_000.0, 1_250.0)))
+        assertThat(left).isEqualTo(setOf("hc:1"))
     }
 
     private fun databaseFile(): File = context.getDatabasePath("migration-test.db").apply {

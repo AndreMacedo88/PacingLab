@@ -2,73 +2,53 @@ package app.pacinglab.core.analytics.performance
 
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.math.sqrt
 
 /** Fitbit's cardio fitness value of one day with the variance it reports for it (Google Health API). */
 data class FitbitDailyVo2Max(val date: LocalDate, val value: Double, val variance: Double)
 
-/** A run measurement Fitbit folded into its daily value, recovered from the daily series. */
-data class FitbitVo2MaxUpdate(val date: LocalDate, val value: Double, val variance: Double)
-
 /**
- * Fitbit's daily VO2max is the state of its own Kalman filter: on days without a run the variance grows
- * by [PROCESS_VARIANCE_PER_DAY] (exactly, in the owner's 2025-2026 data), and the day after a run the
- * value moves and the variance drops. Inverting one update gives back the run's measurement z and its
- * noise R:
+ * Google Health's cardio fitness score, as its own app shows it, drawn as a [Vo2MaxTrend] so that it sits on the
+ * VO2max card like PacingLab's line.
  *
- *     P- = P(before) + 0.05 days,  K = 1 - P(after) / P-,  z = x(before) + (x(after) - x(before)) / K,
- *     R = P- P(after) / (P- - P(after)).
- *
- * The z found this way equals Fitbit's per-run value in Health Connect, so the daily series adds no new
- * runs where Health Connect has them, but it says how much Fitbit trusted each one, which runs it left
- * out, and it reaches back to runs from before Fitbit wrote to Health Connect.
+ * The daily value is the state of Fitbit's own Kalman filter: on days without a run the value holds and its
+ * variance grows by [PROCESS_VARIANCE_PER_DAY] (exactly, in the owner's 2025-2026 data); the day after a run the
+ * value moves and the variance drops. The API keeps only some of the days, so the days between are filled the same
+ * way.
  */
 object FitbitVo2Max {
     const val PROCESS_VARIANCE_PER_DAY = 0.05
 
-    /** A drop smaller than this is rounding, not an update. */
-    private const val MIN_DROP = 0.01
-
-    /** Relative weights are kept within these bounds, so one run never outweighs a dozen. */
-    private val WEIGHT_RANGE = 0.25..4.0
-
-    /** The measurements behind [days] (any order), each dated the day before the update showed. */
-    fun updates(days: List<FitbitDailyVo2Max>): List<FitbitVo2MaxUpdate> =
-        days.sortedBy { it.date }.zipWithNext().mapNotNull { (before, after) ->
-            val gap = ChronoUnit.DAYS.between(before.date, after.date)
-            if (gap < 1) return@mapNotNull null
-            val predicted = before.variance + PROCESS_VARIANCE_PER_DAY * gap
-            val drop = predicted - after.variance
-            if (drop < MIN_DROP || after.variance <= 0) return@mapNotNull null
-            val gain = drop / predicted
-            FitbitVo2MaxUpdate(
-                date = after.date.minusDays(1),
-                value = before.value + (after.value - before.value) / gain,
-                variance = predicted * after.variance / drop,
-            )
+    /** The score on every day from the first value to [until], with its uncertainty; null without values by then. */
+    fun trend(days: List<FitbitDailyVo2Max>, until: LocalDate): Vo2MaxTrend? {
+        val known = days.filter { !it.date.isAfter(until) && it.value.isFinite() && it.variance >= 0 }.sortedBy { it.date }
+        if (known.isEmpty()) return null
+        val byDate = known.associateBy { it.date }
+        var last = known.first()
+        return filled(known.first().date, until) { date ->
+            byDate[date]?.let { last = it }
+            Vo2MaxDay(date, last.value, sqrt(last.variance + PROCESS_VARIANCE_PER_DAY * ChronoUnit.DAYS.between(last.date, date)))
         }
+    }
 
     /**
-     * Fitbit's VO2max values for the trend: [recorded] (Fitbit's per-run values from Health Connect)
-     * combined with what [daily] reveals. A run measurement found in the daily series replaces the
-     * recorded value of its day and is weighted by how much Fitbit trusted it, relative to its typical
-     * run (the trend still learns Fitbit's overall scatter). A recorded value that Fitbit's own series
-     * passed over (the two days after it are known and show no update) is left out, as Fitbit left it
-     * out. Without [daily] the recorded values are returned unchanged.
+     * Without the daily series: Fitbit's value after each run ([points], as Health Connect has them; each is
+     * already the filter's estimate after that run), held until the next one. Health Connect carries no
+     * uncertainty, so the days have none.
      */
-    fun points(recorded: List<Vo2MaxPoint>, daily: List<FitbitDailyVo2Max>): List<Vo2MaxPoint> {
-        val updates = updates(daily)
-        if (updates.isEmpty()) return recorded
-        val typical = updates.map { it.variance }.sorted()[updates.size / 2]
-        val fromDaily = updates.map { update ->
-            Vo2MaxPoint(update.date, update.value, Vo2MaxSource.FITBIT, weight = (typical / update.variance).coerceIn(WEIGHT_RANGE))
+    fun held(points: List<Vo2MaxPoint>, until: LocalDate): Vo2MaxTrend? {
+        val known = points.filter { !it.date.isAfter(until) && it.value.isFinite() }.sortedBy { it.date }
+        if (known.isEmpty()) return null
+        val byDate = known.groupBy { it.date }.mapValues { (_, day) -> day.last().value }
+        var last = byDate.getValue(known.first().date)
+        return filled(known.first().date, until) { date ->
+            byDate[date]?.let { last = it }
+            Vo2MaxDay(date, last, 0.0)
         }
-        val updateDates = updates.map { it.date }.toSet()
-        val known = daily.map { it.date }.toSet()
-        val kept = recorded.filter { point ->
-            val nearUpdate = (-1L..1L).any { point.date.plusDays(it) in updateDates }
-            val passedOver = point.date.plusDays(1) in known && point.date.plusDays(2) in known
-            !nearUpdate && !passedOver
-        }
-        return (kept + fromDaily).sortedBy { it.date }
+    }
+
+    private fun filled(from: LocalDate, until: LocalDate, day: (LocalDate) -> Vo2MaxDay): Vo2MaxTrend {
+        val days = generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(until) }.map(day).toList()
+        return Vo2MaxTrend(days, days.last(), emptyMap())
     }
 }

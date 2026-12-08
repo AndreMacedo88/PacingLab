@@ -9,6 +9,7 @@ import app.pacinglab.core.database.dao.ExcludedWorkoutDao
 import app.pacinglab.core.database.dao.MeasurementDao
 import app.pacinglab.core.database.dao.NightClimateDao
 import app.pacinglab.core.database.dao.PhysiologyDao
+import app.pacinglab.core.database.dao.RaceResultDao
 import app.pacinglab.core.database.dao.ReactionTestDao
 import app.pacinglab.core.database.dao.SessionWeatherDao
 import app.pacinglab.core.database.dao.SleepDao
@@ -22,6 +23,7 @@ import app.pacinglab.core.database.entity.ExcludedWorkoutEntity
 import app.pacinglab.core.database.entity.MeasurementEntity
 import app.pacinglab.core.database.entity.NightClimateEntity
 import app.pacinglab.core.database.entity.PhysiologyEntity
+import app.pacinglab.core.database.entity.RaceResultEntity
 import app.pacinglab.core.database.entity.ReactionTestEntity
 import app.pacinglab.core.database.entity.SessionWeatherEntity
 import app.pacinglab.core.database.entity.SleepSessionEntity
@@ -47,8 +49,9 @@ import app.pacinglab.core.database.entity.WorkoutStreamEntity
         NightClimateEntity::class,
         ReactionTestEntity::class,
         ExcludedWorkoutEntity::class,
+        RaceResultEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = true,
     autoMigrations = [
         // 2: workouts.route_pending
@@ -79,6 +82,8 @@ import app.pacinglab.core.database.entity.WorkoutStreamEntity
         AutoMigration(from = 13, to = 14),
         // 15: excluded_workouts (left out of fitness estimates)
         AutoMigration(from = 14, to = 15),
+        // 16: daily_vitals.run_vo2max (Google Health), race_results (VDOT)
+        AutoMigration(from = 15, to = 16),
     ],
 )
 abstract class PacingLabDatabase : RoomDatabase() {
@@ -107,6 +112,8 @@ abstract class PacingLabDatabase : RoomDatabase() {
     abstract fun reactionTestDao(): ReactionTestDao
 
     abstract fun excludedWorkoutDao(): ExcludedWorkoutDao
+
+    abstract fun raceResultDao(): RaceResultDao
 
     companion object {
         const val FILE_NAME = "pacinglab.db"

@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -48,18 +50,27 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.load.TrainingStatus
+import app.pacinglab.core.analytics.performance.DanielsGilbert
 import app.pacinglab.core.analytics.performance.FitnessAge
 import app.pacinglab.core.analytics.performance.Vo2MaxSource
+import app.pacinglab.core.analytics.performance.Vo2MaxTrend
 import app.pacinglab.core.data.repository.Vo2MaxHistory
+import app.pacinglab.core.data.repository.Vo2MaxMethod
+import app.pacinglab.core.data.repository.Vo2MaxOverview
+import app.pacinglab.core.designsystem.component.ChoiceRow
 import app.pacinglab.core.designsystem.component.DialogButton
 import app.pacinglab.core.designsystem.component.SlabDatePickerDialog
 import app.pacinglab.core.designsystem.component.SlabDialog
 import app.pacinglab.core.designsystem.component.Span
 import app.pacinglab.core.designsystem.component.SpanButtons
 import app.pacinglab.core.designsystem.component.WellTextField
+import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
+import app.pacinglab.core.model.RaceResult
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -68,29 +79,40 @@ import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /** The spans the VO2max chart offers: its trend moves slowly, so the shortest is three months. */
 private val VO2MAX_SPANS = listOf(Span.THREE_MONTHS, Span.YEAR, Span.ALL)
 
+/** What the athlete can do on the VO2max card. */
+@Immutable
+class Vo2MaxActions(
+    val onSelectMethod: (Vo2MaxMethod) -> Unit = {},
+    val onSaveTest: (LocalDate, Double) -> Unit = { _, _ -> },
+    val onDeleteTest: (LocalDate) -> Unit = {},
+    val onSaveRace: (RaceResult) -> Unit = {},
+    val onDeleteRace: (RaceResult) -> Unit = {},
+)
+
 /**
- * VO2max: today's value from the trend with its uncertainty, and a chart of the trend with a band of
- * one standard deviation and every estimate marked by its source. Tests the athlete entered can be
- * added and removed here.
+ * VO2max by the method the athlete chose (PacingLab, Google or Daniels): today's value with its uncertainty, and a
+ * chart of the line with a band of one standard deviation and the values behind it. The choice also sets what Today,
+ * the widget and Home Assistant show. Lab tests and races can be added and removed here.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun Vo2MaxCard(
-    history: Vo2MaxHistory,
+    overview: Vo2MaxOverview,
     today: LocalDate,
-    onSaveTest: (LocalDate, Double) -> Unit,
-    onDeleteTest: (LocalDate) -> Unit,
     locale: Locale,
     modifier: Modifier = Modifier,
+    actions: Vo2MaxActions = Vo2MaxActions(),
     fitness: FitnessComparison? = null,
     hero: Boolean = false,
 ) {
     var range by rememberSaveable { mutableStateOf(Span.THREE_MONTHS) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    val method = overview.method
+    val history = overview.shown
     val trend = history.trend
     PerformanceCard(
         title = stringResource(R.string.vo2_title),
@@ -99,103 +121,169 @@ internal fun Vo2MaxCard(
         advanced = stringResource(R.string.vo2_advanced),
         hero = hero,
     ) {
+        ChoiceRow(
+            count = Vo2MaxMethod.entries.size,
+            selected = method.ordinal,
+            onSelect = { actions.onSelectMethod(Vo2MaxMethod.entries[it]) },
+        ) { Text(stringResource(Vo2MaxMethod.entries[it].label())) }
+        Text(
+            stringResource(method.note()),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         if (trend == null) {
-            Text(stringResource(R.string.vo2_empty), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(method.empty()), style = MaterialTheme.typography.bodyMedium)
         } else {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val size = if (hero) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displaySmall
-                Text("%.1f".format(locale, trend.current.value), style = size.tabularNumbers())
-                Column {
-                    Text(
-                        stringResource(R.string.vo2_unit),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = listOfNotNull(
-                            stringResource(R.string.vo2_uncertainty, "%.1f".format(locale, trend.current.sd)),
-                            trend.change(TrainingStatus.VO2MAX_DAYS)?.let {
-                                stringResource(R.string.vo2_change, signedOneDecimal(it, locale))
-                            },
-                        ).joinToString("  ·  "),
-                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            fitness?.let { FitnessAgeLine(it, locale) }
+            Headline(trend, hero, locale)
+        }
+        // Fitness age compares with treadmill tests, so it always takes PacingLab's value, on their scale.
+        fitness?.let {
+            val pacingLab = overview.of(Vo2MaxMethod.PACINGLAB).trend?.current?.value
+            FitnessAgeLine(it, locale, from = pacingLab?.takeIf { method != Vo2MaxMethod.PACINGLAB })
+        }
+        if (trend != null) {
             SpanButtons(VO2MAX_SPANS, range, onSelect = { range = it })
-            Legend(history.points.map { it.source }.toSet())
+            Legend(method, history.points.map { it.source }.toSet())
             Vo2MaxChart(
                 history,
                 today,
                 range,
                 locale,
-                stringResource(R.string.vo2_chart_description, "%.1f".format(locale, trend.current.value)),
+                stringResource(
+                    R.string.vo2_chart_description,
+                    stringResource(method.label()),
+                    "%.1f".format(locale, trend.current.value),
+                ),
             )
         }
-        val tests = history.points.filter { it.source == Vo2MaxSource.TEST }
-        if (tests.isNotEmpty()) {
-            val date = remember(locale) { DateTimeFormatter.ofPattern("d MMM yyyy", locale) }
-            Text(stringResource(R.string.vo2_tests), style = MaterialTheme.typography.labelLarge)
-            for (test in tests.sortedByDescending { it.date }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.vo2_test_row, date.format(test.date), "%.1f".format(locale, test.value)),
-                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = { onDeleteTest(test.date) }) {
-                        Icon(painterResource(PacingLabIcons.Delete), stringResource(R.string.vo2_delete_test))
-                    }
-                }
-            }
-        }
+        Entries(overview, locale, actions)
         TextButton(onClick = { adding = true }) { Text(stringResource(R.string.vo2_add_test)) }
     }
     if (adding) {
         TestDialog(
             today = today,
             onDismiss = { adding = false },
-            onSave = { date, value ->
-                onSaveTest(date, value)
+            onSaveTest = { date, value ->
+                actions.onSaveTest(date, value)
+                adding = false
+            },
+            onSaveRace = { race ->
+                actions.onSaveRace(race)
                 adding = false
             },
         )
     }
 }
 
+/** Today's value, its uncertainty and its change over four weeks. */
 @Composable
-private fun Legend(sources: Set<Vo2MaxSource>, modifier: Modifier = Modifier) {
+private fun Headline(trend: Vo2MaxTrend, hero: Boolean, locale: Locale, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val size = if (hero) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displaySmall
+        Text("%.1f".format(locale, trend.current.value), style = size.tabularNumbers())
+        Column {
+            Text(
+                stringResource(R.string.vo2_unit),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = listOfNotNull(
+                    // Health Connect's values carry no uncertainty.
+                    trend.current.sd.takeIf { it > 0 }?.let { stringResource(R.string.vo2_uncertainty, "%.1f".format(locale, it)) },
+                    trend.change(TrainingStatus.VO2MAX_DAYS)?.let { stringResource(R.string.vo2_change, signedOneDecimal(it, locale)) },
+                ).joinToString("  ·  "),
+                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private fun Vo2MaxMethod.label(): Int = when (this) {
+    Vo2MaxMethod.PACINGLAB -> R.string.vo2_method_pacinglab
+    Vo2MaxMethod.GOOGLE -> R.string.vo2_method_google
+    Vo2MaxMethod.DANIELS -> R.string.vo2_method_daniels
+}
+
+private fun Vo2MaxMethod.note(): Int = when (this) {
+    Vo2MaxMethod.PACINGLAB -> R.string.vo2_method_pacinglab_note
+    Vo2MaxMethod.GOOGLE -> R.string.vo2_method_google_note
+    Vo2MaxMethod.DANIELS -> R.string.vo2_method_daniels_note
+}
+
+private fun Vo2MaxMethod.empty(): Int = when (this) {
+    Vo2MaxMethod.PACINGLAB -> R.string.vo2_empty
+    Vo2MaxMethod.GOOGLE -> R.string.vo2_empty_google
+    Vo2MaxMethod.DANIELS -> R.string.vo2_empty_daniels
+}
+
+/** A lab test or race in the list, with what deleting it does. */
+private class EntryRow(val date: LocalDate, val text: String, val deleteLabel: String, val onDelete: () -> Unit)
+
+/** The lab tests and races entered, newest first, each with a delete button. */
+@Composable
+private fun Entries(overview: Vo2MaxOverview, locale: Locale, actions: Vo2MaxActions, modifier: Modifier = Modifier) {
+    if (overview.labTests.isEmpty() && overview.races.isEmpty()) return
+    val date = remember(locale) { DateTimeFormatter.ofPattern("d MMM yyyy", locale) }
+    val deleteTest = stringResource(R.string.vo2_delete_test)
+    val deleteRace = stringResource(R.string.vo2_delete_race)
+    val tests = overview.labTests.map { test ->
+        EntryRow(
+            test.date,
+            stringResource(R.string.vo2_test_row, date.format(test.date), "%.1f".format(locale, test.value)),
+            deleteTest,
+        ) { actions.onDeleteTest(test.date) }
+    }
+    val races = overview.races.map { race ->
+        EntryRow(
+            race.date,
+            stringResource(
+                R.string.vo2_race_row,
+                date.format(race.date),
+                kilometres(race.meters, locale),
+                Formats.duration((race.seconds * 1000).roundToLong()),
+                DanielsGilbert.vdot(race.meters, race.seconds)?.let { "%.1f".format(locale, it) } ?: "–",
+            ),
+            deleteRace,
+        ) { actions.onDeleteRace(race) }
+    }
+    Column(modifier) {
+        Text(stringResource(R.string.vo2_tests), style = MaterialTheme.typography.labelLarge)
+        for (row in (tests + races).sortedByDescending { it.date }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = row.text, style = MaterialTheme.typography.bodyMedium.tabularNumbers(), modifier = Modifier.weight(1f))
+                IconButton(onClick = row.onDelete) { Icon(painterResource(PacingLabIcons.Delete), row.deleteLabel) }
+            }
+        }
+    }
+}
+
+/** A distance in km as a runner writes it: 5, 21.1, 42.195. */
+private fun kilometres(meters: Double, locale: Locale): String =
+    DecimalFormat("0.###", DecimalFormatSymbols.getInstance(locale)).format(meters / 1000)
+
+@Composable
+private fun Legend(method: Vo2MaxMethod, sources: Set<Vo2MaxSource>, modifier: Modifier = Modifier) {
     val colors = chartColors()
     val ink = MaterialTheme.colorScheme.onSurface
     FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        LegendItem(stringResource(R.string.vo2_legend_trend)) {
-            drawLine(
-                colors.series[0],
-                Offset(0f, size.height / 2),
-                Offset(
-                    size.width,
-                    size.height / 2,
-                ),
-                3.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
+        LegendItem(stringResource(if (method == Vo2MaxMethod.GOOGLE) R.string.vo2_legend_score else R.string.vo2_legend_trend)) {
+            drawLine(colors.series[0], Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 3.dp.toPx(), cap = StrokeCap.Round)
         }
-        if (Vo2MaxSource.TEST in
-            sources
-        ) {
-            LegendItem(stringResource(R.string.vo2_legend_test)) { diamond(Offset(size.width / 2, size.height / 2), 5.dp.toPx(), ink) }
+        if (Vo2MaxSource.FITBIT in sources) {
+            LegendItem(stringResource(R.string.vo2_legend_run)) { drawCircle(colors.series[1], 4.dp.toPx()) }
         }
-        if (Vo2MaxSource.FITBIT in
-            sources
-        ) {
-            LegendItem(stringResource(R.string.vo2_legend_fitbit)) { drawCircle(colors.series[1], 4.dp.toPx()) }
-        }
-        if (Vo2MaxSource.PACINGLAB in sources) {
-            LegendItem(stringResource(R.string.vo2_legend_pacinglab)) {
+        if (Vo2MaxSource.PACINGLAB in sources || Vo2MaxSource.DANIELS in sources) {
+            LegendItem(stringResource(R.string.vo2_legend_run)) {
                 drawCircle(colors.series[2], 3.5.dp.toPx(), style = Stroke(1.5.dp.toPx()))
             }
+        }
+        if (Vo2MaxSource.TEST in sources) {
+            LegendItem(stringResource(R.string.vo2_legend_test)) { diamond(Offset(size.width / 2, size.height / 2), 5.dp.toPx(), ink) }
+        }
+        if (Vo2MaxSource.RACE in sources) {
+            LegendItem(stringResource(R.string.vo2_legend_race)) { diamond(Offset(size.width / 2, size.height / 2), 5.dp.toPx(), ink) }
         }
     }
 }
@@ -269,7 +357,7 @@ private fun Vo2MaxChart(
         for (point in points) {
             val center = Offset(x(point.date), y(point.value))
             when (point.source) {
-                Vo2MaxSource.PACINGLAB -> drawCircle(
+                Vo2MaxSource.PACINGLAB, Vo2MaxSource.DANIELS -> drawCircle(
                     colors.series[2].copy(alpha = POINT_ALPHA),
                     3.5.dp.toPx(),
                     center,
@@ -281,7 +369,7 @@ private fun Vo2MaxChart(
                     drawCircle(colors.series[1].copy(alpha = POINT_ALPHA), 4.dp.toPx(), center)
                 }
 
-                Vo2MaxSource.TEST -> Unit
+                Vo2MaxSource.TEST, Vo2MaxSource.RACE -> Unit
             }
         }
         val line = Path().apply {
@@ -289,7 +377,7 @@ private fun Vo2MaxChart(
             for (d in days.drop(1)) lineTo(x(d.date), y(d.value))
         }
         drawPath(line, colors.series[0], style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        for (point in points.filter { it.source == Vo2MaxSource.TEST }) {
+        for (point in points.filter { it.source == Vo2MaxSource.TEST || it.source == Vo2MaxSource.RACE }) {
             diamond(Offset(x(point.date), y(point.value)), 6.dp.toPx(), ink, ring)
         }
 
@@ -323,42 +411,113 @@ private fun DrawScope.diamond(center: Offset, radius: Float, color: Color, ring:
     drawPath(shape(radius), color)
 }
 
-/** Entering a lab or field test: the date it was done and the measured value. */
+/** What the add dialog records. */
+private enum class EntryKind { LAB, RACE }
+
+/**
+ * Entering a lab test (the measured value) or a race or all-out time trial (distance and time, shown as its VDOT as
+ * it is typed), with the date it was done.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TestDialog(today: LocalDate, onDismiss: () -> Unit, onSave: (LocalDate, Double) -> Unit) {
+private fun TestDialog(
+    today: LocalDate,
+    onDismiss: () -> Unit,
+    onSaveTest: (LocalDate, Double) -> Unit,
+    onSaveRace: (RaceResult) -> Unit,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    var kind by rememberSaveable { mutableStateOf(EntryKind.LAB) }
     var epochDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
     var text by rememberSaveable { mutableStateOf("") }
+    var distance by rememberSaveable { mutableStateOf("") }
+    var time by rememberSaveable { mutableStateOf("") }
     var picking by rememberSaveable { mutableStateOf(false) }
-    val value = text.replace(',', '.').toDoubleOrNull()
-    val valid = value != null && value in 20.0..95.0
     val date = LocalDate.ofEpochDay(epochDay)
+    val value = text.replace(',', '.').toDoubleOrNull()?.takeIf { it in 20.0..95.0 }
+    val race = raceOf(date, distance, time)
+    val vdot = race?.let { DanielsGilbert.vdot(it.meters, it.seconds) }
+    val valid = if (kind == EntryKind.LAB) value != null else vdot != null
     SlabDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.vo2_add_test)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.vo2_test_explained), style = MaterialTheme.typography.bodyMedium)
+                ChoiceRow(count = EntryKind.entries.size, selected = kind.ordinal, onSelect = { kind = EntryKind.entries[it] }) {
+                    Text(
+                        stringResource(
+                            if (EntryKind.entries[it] ==
+                                EntryKind.LAB
+                            ) {
+                                R.string.vo2_test_kind_lab
+                            } else {
+                                R.string.vo2_test_kind_race
+                            },
+                        ),
+                    )
+                }
+                Text(
+                    stringResource(if (kind == EntryKind.LAB) R.string.vo2_test_explained else R.string.vo2_race_explained),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(date.toString(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     TextButton(onClick = { picking = true }) { Text(stringResource(R.string.vo2_change_date)) }
                 }
-                WellTextField(
-                    value = text,
-                    onValueChange = { text = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(5) },
-                    label = { Text(stringResource(R.string.vo2_title)) },
-                    suffix = { Text(stringResource(R.string.vo2_unit)) },
-                    isError = text.isNotEmpty() && !valid,
-                    supportingText = if (text.isNotEmpty() && !valid) ({ Text(stringResource(R.string.vo2_test_invalid)) }) else null,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                if (kind == EntryKind.LAB) {
+                    WellTextField(
+                        value = text,
+                        onValueChange = { text = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(5) },
+                        label = { Text(stringResource(R.string.vo2_title)) },
+                        suffix = { Text(stringResource(R.string.vo2_unit)) },
+                        isError = text.isNotEmpty() && value == null,
+                        supportingText = if (text.isNotEmpty() &&
+                            value == null
+                        ) {
+                            ({ Text(stringResource(R.string.vo2_test_invalid)) })
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    val typed = distance.isNotEmpty() && time.isNotEmpty()
+                    WellTextField(
+                        value = distance,
+                        onValueChange = { distance = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(6) },
+                        label = { Text(stringResource(R.string.vo2_race_distance)) },
+                        suffix = { Text(stringResource(R.string.vo2_race_km)) },
+                        isError = typed && vdot == null,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    WellTextField(
+                        value = time,
+                        onValueChange = { time = it.filter { c -> c.isDigit() || c == ':' || c == '.' }.take(8) },
+                        label = { Text(stringResource(R.string.vo2_race_time)) },
+                        placeholder = { Text(stringResource(R.string.vo2_race_time_hint)) },
+                        isError = typed && vdot == null,
+                        supportingText = when {
+                            vdot != null -> ({ Text(stringResource(R.string.vo2_race_vdot, "%.1f".format(locale, vdot))) })
+                            typed -> ({ Text(stringResource(R.string.vo2_race_invalid)) })
+                            else -> null
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         },
         confirmButton = {
             DialogButton(onClick = {
-                value?.let { onSave(date, it) }
+                when (kind) {
+                    EntryKind.LAB -> value?.let { onSaveTest(date, it) }
+                    EntryKind.RACE -> race?.takeIf { vdot != null }?.let(onSaveRace)
+                }
             }, enabled = valid, main = true) { Text(stringResource(R.string.vo2_save)) }
         },
         dismissButton = { DialogButton(onClick = onDismiss) { Text(stringResource(R.string.vo2_cancel)) } },
@@ -384,6 +543,18 @@ private fun TestDialog(today: LocalDate, onDismiss: () -> Unit, onSave: (LocalDa
     }
 }
 
+/** A race from typed text: a distance in km and a time as h:mm:ss, mm:ss or m:ss; null when either cannot be read. */
+internal fun raceOf(date: LocalDate, kilometres: String, time: String): RaceResult? {
+    val meters = kilometres.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { it * 1000 } ?: return null
+    val parts = time.split(':')
+    if (parts.size !in 2..3) return null
+    val numbers = parts.dropLast(1).map { it.toIntOrNull()?.toDouble() ?: return null } + (parts.last().toDoubleOrNull() ?: return null)
+    // Minutes and seconds after the first part stay under 60.
+    if (numbers.drop(1).any { it >= 60 }) return null
+    val seconds = numbers.fold(0.0) { total, part -> total * 60 + part }
+    return RaceResult(date, meters, seconds).takeIf { seconds > 0 }
+}
+
 private fun signedOneDecimal(value: Double, locale: Locale): String {
     val text = "%.1f".format(locale, kotlin.math.abs(value))
     return when {
@@ -398,12 +569,13 @@ private const val POINT_ALPHA = 0.85f
 
 /**
  * Today's VO2max against healthy people of the same sex (HUNT3): the fitness age, and with a birth date
- * the athlete's age and the average at that age.
+ * the athlete's age and the average at that age. Always from PacingLab's estimate; [FitnessAgeLine] says so when the
+ * card shows another method.
  */
 data class FitnessComparison(val fitnessAge: Double, val age: Int?, val averageAtAge: Double?)
 
 @Composable
-private fun FitnessAgeLine(comparison: FitnessComparison, locale: Locale, modifier: Modifier = Modifier) {
+private fun FitnessAgeLine(comparison: FitnessComparison, locale: Locale, modifier: Modifier = Modifier, from: Double? = null) {
     val fitnessAge = comparison.fitnessAge.roundToInt()
     val atLimit = comparison.fitnessAge <= FitnessAge.RANGE.start
     Column(modifier) {
@@ -420,5 +592,12 @@ private fun FitnessAgeLine(comparison: FitnessComparison, locale: Locale, modifi
             style = MaterialTheme.typography.bodySmall.tabularNumbers(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        from?.let {
+            Text(
+                text = stringResource(R.string.vo2_fitness_age_from_pacinglab, "%.1f".format(locale, it)),
+                style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

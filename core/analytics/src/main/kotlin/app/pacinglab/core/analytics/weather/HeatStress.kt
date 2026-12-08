@@ -1,5 +1,6 @@
 package app.pacinglab.core.analytics.weather
 
+import app.pacinglab.core.analytics.performance.DanielsGilbert
 import kotlin.math.exp
 
 /** Heat stress bands of the American College of Sports Medicine for exercise (Roberts 2021). */
@@ -63,6 +64,9 @@ object HeatAdjustment {
      * (3.5 ml/kg/min) grows with speed, so that part is scaled by [speedFactor].
      */
     fun vo2max(estimate: Double, wbgt: Double): Double = REST + speedFactor(wbgt) * (estimate - REST)
+
+    /** A VDOT estimated from speed at heart rate, adjusted to cool conditions: the speed it stands for scaled by [speedFactor]. */
+    fun vdot(estimate: Double, wbgt: Double): Double = DanielsGilbert.cost(speedFactor(wbgt) * DanielsGilbert.speedAt(estimate))
 
     private const val REST = 3.5
 }

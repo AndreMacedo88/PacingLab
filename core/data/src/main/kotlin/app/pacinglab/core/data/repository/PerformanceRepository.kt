@@ -10,6 +10,7 @@ import app.pacinglab.core.analytics.performance.BestEfforts
 import app.pacinglab.core.analytics.performance.CriticalSpeed
 import app.pacinglab.core.analytics.performance.CriticalSpeedGap
 import app.pacinglab.core.analytics.performance.CriticalSpeedResult
+import app.pacinglab.core.analytics.performance.DanielsGilbert
 import app.pacinglab.core.analytics.performance.DecouplingPoint
 import app.pacinglab.core.analytics.performance.EfficiencyDay
 import app.pacinglab.core.analytics.performance.EfficiencyPoint
@@ -36,10 +37,12 @@ import app.pacinglab.core.analytics.workout.TrainingSessions
 import app.pacinglab.core.data.weather.SessionWeatherRepository
 import app.pacinglab.core.database.store.DailyVitalsStore
 import app.pacinglab.core.database.store.MeasurementStore
+import app.pacinglab.core.database.store.RaceResultStore
 import app.pacinglab.core.database.store.WorkoutStore
 import app.pacinglab.core.model.HeartRateAnchors
 import app.pacinglab.core.model.Measurement
 import app.pacinglab.core.model.MeasurementKind
+import app.pacinglab.core.model.RaceResult
 import app.pacinglab.core.model.Sport
 import app.pacinglab.core.model.Workout
 import kotlinx.coroutines.Dispatchers
@@ -59,14 +62,32 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Every VO2max value with its source, and the trend through them.
+ * VO2max as one method tells it: its values and the line through them.
  *
- * @property points oldest first; PacingLab's estimates are one per day, combined from that day's runs.
+ * @property points oldest first; the estimates from runs are one per day, combined from that day's runs.
+ * @property trend PacingLab's and Daniels' Kalman trend through [points], or Google Health's own score.
  */
-data class Vo2MaxHistory(val points: List<Vo2MaxPoint>, val trend: Vo2MaxTrend?) {
+data class Vo2MaxHistory(val points: List<Vo2MaxPoint>, val trend: Vo2MaxTrend?, val method: Vo2MaxMethod = Vo2MaxMethod.PACINGLAB) {
     companion object {
         val EMPTY = Vo2MaxHistory(emptyList(), null)
     }
+}
+
+/**
+ * VO2max by every method, the one the screens show, and what the athlete entered.
+ *
+ * @property labTests lab tests, oldest first; they join PacingLab's line and show on Google's chart.
+ * @property races races and time trials, oldest first; their VDOT joins Daniels' line.
+ */
+data class Vo2MaxOverview(
+    val method: Vo2MaxMethod,
+    val histories: Map<Vo2MaxMethod, Vo2MaxHistory>,
+    val labTests: List<Vo2MaxPoint> = emptyList(),
+    val races: List<RaceResult> = emptyList(),
+) {
+    val shown: Vo2MaxHistory get() = of(method)
+
+    fun of(method: Vo2MaxMethod): Vo2MaxHistory = histories[method] ?: Vo2MaxHistory(emptyList(), null, method)
 }
 
 /**
@@ -85,17 +106,18 @@ data class EfficiencyHistory(val points: List<EfficiencyPoint>, val trend: List<
  *
  * @property allTime best efforts over every run.
  * @property recent best efforts of the last [RECENT_EFFORT_DAYS] days, the three months the card names.
- * @property vo2max today's VO2max from the trend, which the predictions use.
+ * @property vdot today's VDOT from Daniels' trend, which the predictions and paces use: Daniels' equations were
+ *   drawn from racing runners, so they expect VDOT rather than a lab VO2max.
  * @property decoupling every steady long run's decoupling, oldest first.
- * @property shape the marathon shape that tempers the predictions of long races; null without VO2max.
- * @property paces Daniels' training paces from today's VO2max.
+ * @property shape the marathon shape that tempers the predictions of long races; null without VDOT.
+ * @property paces Daniels' training paces from today's VDOT.
  */
 data class RunningPerformance(
     val allTime: EffortBests,
     val recent: EffortBests,
     val criticalSpeed: CriticalSpeedResult,
     val predictions: List<RacePrediction>,
-    val vo2max: Double?,
+    val vdot: Double?,
     val decoupling: List<DecouplingPoint>,
     val shape: MarathonShape? = null,
     val paces: TrainingPaces? = null,
@@ -113,18 +135,20 @@ data class RunningPerformance(
 }
 
 /**
- * Performance measures: VO2max from tests, from Fitbit and from PacingLab's own run estimates; aerobic
- * efficiency; best efforts, critical speed, race predictions and aerobic decoupling.
+ * Performance measures: VO2max by three methods (PacingLab's own estimate with lab tests, Google Health's score, and
+ * Daniels' VDOT with races); aerobic efficiency; best efforts, critical speed, race predictions and aerobic
+ * decoupling.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
 class PerformanceRepository @Inject constructor(
     private val workouts: WorkoutStore,
     private val measurements: MeasurementStore,
+    private val races: RaceResultStore,
     trainingLoad: TrainingLoadRepository,
     dailyVitals: DailyVitalsStore,
     weather: SessionWeatherRepository,
-    preferences: UserPreferencesRepository,
+    private val preferences: UserPreferencesRepository,
     excluded: ExcludedWorkoutRepository,
     private val clock: Clock,
 ) {
@@ -149,79 +173,131 @@ class PerformanceRepository @Inject constructor(
     private val adjustingHeat: Flow<Map<String, Double>> =
         combine(heat, preferences.preferences.map { it.heatAdjustment }.distinctUntilChanged()) { wbgt, on -> if (on) wbgt else emptyMap() }
 
-    private class Cached(val value: Double?, val windows: Int)
+    private class Cached(val value: Double?, val windows: Int, val vdot: Double? = null)
 
     private data class Key(val workoutId: String, val lastModified: Instant, val anchors: HeartRateAnchors?)
 
     private val estimates = ConcurrentHashMap<Key, Cached>()
 
-    private val fitbitDaily: Flow<List<FitbitDailyVo2Max>> = dailyVitals.observe()
-        .map { days -> days.mapNotNull { day -> day.vo2max?.let { v -> day.vo2maxVariance?.let { FitbitDailyVo2Max(day.date, v, it) } } } }
-        .distinctUntilChanged()
+    /** Google Health's daily score and its single runs' values. */
+    private class GoogleDays(val daily: List<FitbitDailyVo2Max>, val runs: List<Vo2MaxPoint>)
 
-    private val history: Flow<Vo2MaxHistory> = combine(
-        runs,
-        trainingLoad.anchors,
+    private val google: Flow<GoogleDays> = dailyVitals.observe()
+        .map { days ->
+            GoogleDays(
+                daily = days.mapNotNull { day -> day.vo2max?.let { v -> day.vo2maxVariance?.let { FitbitDailyVo2Max(day.date, v, it) } } },
+                runs = days.mapNotNull { day -> day.runVo2max?.let { Vo2MaxPoint(day.date, it, Vo2MaxSource.FITBIT) } },
+            )
+        }
+
+    /** Every method's history and what the athlete entered, before the screens' choice. */
+    private class Vo2MaxMethods(
+        val histories: Map<Vo2MaxMethod, Vo2MaxHistory>,
+        val labTests: List<Vo2MaxPoint>,
+        val races: List<RaceResult>,
+    )
+
+    private val methods: Flow<Vo2MaxMethods> = combine(
+        combine(runs, trainingLoad.anchors, adjustingHeat, ::Triple),
         measurements.observeMeasurements(MeasurementKind.VO2_MAX, Instant.EPOCH, FAR_FUTURE),
-        fitbitDaily,
-        adjustingHeat,
-    ) { runs, timeline, recorded, daily, wbgt -> VoInputs(runs, timeline, recorded, daily, wbgt) }
-        .mapLatest { (runs, timeline, recorded, daily, wbgt) ->
-            val byDay = runs.kept.mapNotNull { workout ->
-                val date = TrainingLoads.dateOf(workout, clock.zone)
-                val anchors = timeline.at(date)
-                val key = Key(workout.id, workout.lastModified, anchors)
-                val cached = estimates[key] ?: run {
-                    val streams = workouts.cleanStreams(workout)
-                    // Runs before August 2026 came without a speed stream; their GPS track gives the same estimates.
-                    val speed = if (streams.speed.size > 0) streams.speed else streams.route.speeds()
-                    val estimate = anchors?.let {
-                        RunVo2Max.of(streams.heartRate, speed, workout.start.toEpochMilli(), workout.end.toEpochMilli(), it)
-                    }
-                    Cached(estimate?.value, estimate?.windows ?: 0).also { estimates[key] = it }
-                }
-                // Heat raises heart rate at a pace, so a warm run's estimate stands for a higher one in the cool.
-                cached.value?.let { value ->
-                    Triple(date, wbgt[workout.id]?.let { HeatAdjustment.vo2max(value, it) } ?: value, cached.windows)
-                }
-            }.groupBy { it.first }
-            val own = byDay.map { (date, day) ->
-                val windows = day.sumOf { it.third }
-                // Overlapping stretches of one day are not independent: a well-covered day counts as one estimate.
-                Vo2MaxPoint(
-                    date,
-                    day.sumOf { it.second * it.third } / windows,
-                    Vo2MaxSource.PACINGLAB,
-                    weight = minOf(
-                        1.0,
-                        windows / FULL_WEIGHT_WINDOWS,
-                    ),
-                )
-            }
-            val other = recorded.map { m ->
+        races.observe(),
+        google,
+    ) { (runs, timeline, wbgt), recorded, raced, google -> VoInputs(runs, timeline, wbgt, recorded, raced, google) }
+        .mapLatest { inputs ->
+            val today = LocalDate.now(clock)
+            val (pacingLab, daniels) = ownPoints(inputs.runs, inputs.timeline, inputs.wbgt)
+            val (labTests, fitbit) = inputs.recorded.map { m ->
                 Vo2MaxPoint(
                     date = m.time.atZone(m.zoneOffset ?: clock.zone).toLocalDate(),
                     value = m.value,
                     source = if (m.origin == TEST_ORIGIN) Vo2MaxSource.TEST else Vo2MaxSource.FITBIT,
                 )
+            }.partition { it.source == Vo2MaxSource.TEST }
+            val raced = inputs.races.sortedBy { it.date }
+            val racePoints = raced.mapNotNull { race ->
+                DanielsGilbert.vdot(race.meters, race.seconds)?.let { Vo2MaxPoint(race.date, it, Vo2MaxSource.RACE) }
             }
-            val (fitbit, tests) = other.partition { it.source == Vo2MaxSource.FITBIT }
-            // Fitbit measures from runs too: its value of a day with a left-out run would carry the same error.
-            val leftOutDays = runs.all.filter { it.id in runs.leftOut }.map { TrainingLoads.dateOf(it, clock.zone) }.toSet()
-            val fitbitKept = FitbitVo2Max.points(fitbit, daily).filter { it.date !in leftOutDays }
-            val points = (own + tests + fitbitKept).sortedBy { it.date }
-            Vo2MaxHistory(points, Vo2MaxTrend.of(points, LocalDate.now(clock)))
+            fun computed(method: Vo2MaxMethod, points: List<Vo2MaxPoint>) =
+                points.sortedBy { it.date }.let { Vo2MaxHistory(it, Vo2MaxTrend.of(it, today), method) }
+            // Google's values are its own: its single runs where the API gave them, else what Health Connect has, which
+            // after each run is already the filter's value. Runs left out of the estimates stay in, as Google kept them.
+            val googleRuns = inputs.google.runs.ifEmpty { fitbit }
+            val googleLine = FitbitVo2Max.trend(inputs.google.daily, today) ?: FitbitVo2Max.held(fitbit, today)
+            Vo2MaxMethods(
+                histories = mapOf(
+                    Vo2MaxMethod.PACINGLAB to computed(Vo2MaxMethod.PACINGLAB, pacingLab + labTests),
+                    Vo2MaxMethod.DANIELS to computed(Vo2MaxMethod.DANIELS, daniels + racePoints),
+                    Vo2MaxMethod.GOOGLE to Vo2MaxHistory((googleRuns + labTests).sortedBy { it.date }, googleLine, Vo2MaxMethod.GOOGLE),
+                ),
+                labTests = labTests.sortedBy { it.date },
+                races = raced,
+            )
         }
         .flowOn(Dispatchers.Default)
 
-    fun observeVo2Max(): Flow<Vo2MaxHistory> = history
+    /**
+     * PacingLab's and Daniels' value of every day with runs that count, from the same steady stretches. A day's runs
+     * are averaged by their stretches; overlapping stretches of one day are not independent, so a well-covered day
+     * counts as one estimate.
+     */
+    private suspend fun ownPoints(
+        runs: Runs,
+        timeline: AnchorTimeline,
+        wbgt: Map<String, Double>,
+    ): Pair<List<Vo2MaxPoint>, List<Vo2MaxPoint>> {
+        class Estimate(val date: LocalDate, val value: Double, val vdot: Double, val windows: Int)
+        val byDay = runs.kept.mapNotNull { workout ->
+            val date = TrainingLoads.dateOf(workout, clock.zone)
+            val anchors = timeline.at(date)
+            val key = Key(workout.id, workout.lastModified, anchors)
+            val cached = estimates[key] ?: run {
+                val streams = workouts.cleanStreams(workout)
+                // Runs before August 2026 came without a speed stream; their GPS track gives the same estimates.
+                val speed = if (streams.speed.size > 0) streams.speed else streams.route.speeds()
+                val estimate = anchors?.let {
+                    RunVo2Max.of(streams.heartRate, speed, workout.start.toEpochMilli(), workout.end.toEpochMilli(), it)
+                }
+                Cached(estimate?.value, estimate?.windows ?: 0, estimate?.vdot).also { estimates[key] = it }
+            }
+            // Heat raises heart rate at a pace, so a warm run's estimate stands for a higher one in the cool.
+            val heat = wbgt[workout.id]
+            if (cached.value == null || cached.vdot == null) {
+                null
+            } else {
+                Estimate(
+                    date,
+                    heat?.let { HeatAdjustment.vo2max(cached.value, it) } ?: cached.value,
+                    heat?.let { HeatAdjustment.vdot(cached.vdot, it) } ?: cached.vdot,
+                    cached.windows,
+                )
+            }
+        }.groupBy { it.date }
+        fun points(source: Vo2MaxSource, value: (Estimate) -> Double) = byDay.map { (date, day) ->
+            val windows = day.sumOf { it.windows }
+            Vo2MaxPoint(date, day.sumOf { value(it) * it.windows } / windows, source, weight = minOf(1.0, windows / FULL_WEIGHT_WINDOWS))
+        }
+        return points(Vo2MaxSource.PACINGLAB) { it.value } to points(Vo2MaxSource.DANIELS) { it.vdot }
+    }
+
+    /** VO2max by [method], whatever the screens show: calculations that need a particular one ask for it. */
+    fun observeVo2Max(method: Vo2MaxMethod): Flow<Vo2MaxHistory> = methods.map { it.histories.getValue(method) }.distinctUntilChanged()
+
+    /** VO2max by the method the athlete chose for the screens. */
+    fun observeShownVo2Max(): Flow<Vo2MaxHistory> = observeVo2MaxOverview().map { it.shown }.distinctUntilChanged()
+
+    /** Every method, the chosen one, and the tests and races entered: what the VO2max card shows. */
+    fun observeVo2MaxOverview(): Flow<Vo2MaxOverview> =
+        combine(methods, preferences.preferences.map { it.vo2maxMethod }.distinctUntilChanged()) { all, method ->
+            Vo2MaxOverview(method, all.histories, all.labTests, all.races)
+        }
 
     private data class VoInputs(
         val runs: Runs,
         val timeline: AnchorTimeline,
-        val recorded: List<Measurement>,
-        val daily: List<FitbitDailyVo2Max>,
         val wbgt: Map<String, Double>,
+        val recorded: List<Measurement>,
+        val races: List<RaceResult>,
+        val google: GoogleDays,
     )
 
     private val efficiencies = ConcurrentHashMap<Key, Cached>()
@@ -270,7 +346,9 @@ class PerformanceRepository @Inject constructor(
 
     private val runAnalyses = ConcurrentHashMap<Key, RunAnalysis>()
 
-    private val running: Flow<RunningPerformance> = combine(runs, trainingLoad.anchors, history, heat) {
+    private val danielsHistory: Flow<Vo2MaxHistory> = observeVo2Max(Vo2MaxMethod.DANIELS)
+
+    private val running: Flow<RunningPerformance> = combine(runs, trainingLoad.anchors, danielsHistory, heat) {
             counted,
             timeline,
             vo2,
@@ -292,16 +370,16 @@ class PerformanceRepository @Inject constructor(
             val estimating = analysed.filter { it.first.second !in counted.leftOut }
             val recentFrom = today.minusDays(RECENT_EFFORT_DAYS)
             val criticalSpeed = CriticalSpeed.of(estimating.map { it.second.efforts }, today)
-            val vo2max = vo2.trend?.current?.value
-            val shape = vo2max?.let { shapeOf(runs, it, today) }
+            val vdot = vo2.trend?.current?.value
+            val shape = vdot?.let { shapeOf(runs, it, today) }
             RunningPerformance(
                 allTime = BestEfforts.best(efforts),
                 recent = BestEfforts.best(analysed.filter { it.first.first > recentFrom }.map { it.second.efforts }),
                 criticalSpeed = criticalSpeed,
-                predictions = RacePredictions.of(vo2max, criticalSpeed.fit, shape),
-                vo2max = vo2max,
+                predictions = RacePredictions.of(vdot, criticalSpeed.fit, shape),
+                vdot = vdot,
                 shape = shape,
-                paces = vo2max?.let(TrainingPaceCalculator::of),
+                paces = vdot?.let(TrainingPaceCalculator::of),
                 decoupling = estimating.mapNotNull { (dated, analysis) ->
                     analysis.decoupling?.let { DecouplingPoint(dated.first, dated.second, it, wbgt[dated.second]) }
                 }.sortedBy { it.date },
@@ -312,10 +390,10 @@ class PerformanceRepository @Inject constructor(
     fun observeRunning(): Flow<RunningPerformance> = running
 
     /**
-     * The marathon shape at today's VO2max, which race predictions from VO2max take into account: run distances
-     * only, so much lighter than [observeRunning] for a caller that needs no best efforts.
+     * The marathon shape at today's VDOT, which race predictions take into account: run distances only, so much
+     * lighter than [observeRunning] for a caller that needs no best efforts.
      */
-    fun observeShape(): Flow<MarathonShape?> = combine(runs, history) { counted, vo2 ->
+    fun observeShape(): Flow<MarathonShape?> = combine(runs, danielsHistory) { counted, vo2 ->
         vo2.trend?.current?.value?.let { shapeOf(counted.all, it, LocalDate.now(clock)) }
     }
 
@@ -366,6 +444,13 @@ class PerformanceRepository @Inject constructor(
     }
 
     suspend fun deleteTest(date: LocalDate) = measurements.delete(listOf(testId(date)))
+
+    /** Records a race or all-out time trial; a second result over the same distance on a day replaces the first. */
+    suspend fun saveRace(race: RaceResult) = races.save(listOf(race))
+
+    suspend fun deleteRace(race: RaceResult) = races.delete(race.date, race.meters)
+
+    suspend fun setMethod(method: Vo2MaxMethod) = preferences.setVo2MaxMethod(method)
 
     private fun testId(date: LocalDate) = "pacinglab:vo2max-test:$date"
 

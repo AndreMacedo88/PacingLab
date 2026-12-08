@@ -218,7 +218,7 @@
     <string name="sex_male">Male</string>
     <string name="sex_female">Female</string>
     <string name="settings_backup">Back up your entries</string>
-    <string name="settings_backup_summary">Heart rate values, VO2max tests, ratings, reaction tests and settings, saved to a file you choose</string>
+    <string name="settings_backup_summary">Heart rate values, VO2max tests and races, ratings, reaction tests and settings, saved to a file you choose</string>
     <string name="settings_restore">Restore from a backup</string>
     <string name="settings_restore_summary">Brings back the entries and settings in a backup file</string>
     <plurals name="backup_saved">
@@ -261,7 +261,7 @@
     <string name="zones_automatic">Automatic</string>
     <string name="zones_cancel">Cancel</string>
     <string name="google_health_title">Google Health API</string>
-    <string name="google_health_description">Adds Fitbit\'s own nightly HRV, SpO2 and skin temperature, which Health Connect lacks or has only in part, and its daily VO2max for the trend. Read only, straight from Google to this phone, with your Google account.</string>
+    <string name="google_health_description">Adds Fitbit\'s own nightly HRV, SpO2 and skin temperature, which Health Connect lacks or has only in part, and its cardio fitness score with each run\'s value for the VO2max card. Read only, straight from Google to this phone, with your Google account.</string>
     <string name="google_health_connect">Connect</string>
     <string name="google_health_sign_in">Sign in again</string>
     <string name="google_health_disconnect">Disconnect</string>

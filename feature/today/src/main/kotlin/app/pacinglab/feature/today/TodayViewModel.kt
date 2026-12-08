@@ -201,7 +201,7 @@ class TodayViewModel @Inject constructor(
         .distinctUntilChanged()
         .flatMapLatest { visible ->
             val performanceCards = combine(
-                if (TodayCard.VO2MAX in visible) performance.observeVo2Max() else flowOf(null),
+                if (TodayCard.VO2MAX in visible) performance.observeShownVo2Max() else flowOf(null),
                 if (TodayCard.RACE_5K in visible) performance.observeRunning() else flowOf(null),
                 if (TodayCard.EFFICIENCY in visible) performance.observeEfficiency() else flowOf(null),
                 if (TodayCard.STRAIN in visible) strain.observe() else flowOf(null),
