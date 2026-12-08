@@ -120,29 +120,44 @@ class TrainingLoadsTest {
         val measured = mapOf(
             day.minusDays(40) to 70.0,
             day.minusDays(29) to 52.0,
+            day.minusDays(20) to 54.0,
             day.minusDays(10) to 55.0,
+            day.minusDays(7) to 53.0,
+            day.minusDays(5) to 57.0,
             day.minusDays(3) to 51.0,
             day.minusDays(1) to 60.0,
             day.plusDays(1) to 80.0,
         )
         val timeline = AnchorTimeline(history, measured)
 
-        // 51, 52, 55, 60 -> 53.5, rounded half up.
+        // 51, 52, 53, 54, 55, 57, 60: the night 40 days before and the one after the day are not counted.
         assertThat(timeline.at(day)!!.restingHr).isEqualTo(54)
         assertThat(timeline.at(day)!!.thresholdHr).isEqualTo(167)
-        // Long before any measurement, the first 30 days of measurements stand in: 70 and 52.
-        assertThat(timeline.at(day.minusDays(60))!!.restingHr).isEqualTo(61)
     }
 
     @Test
-    fun `days far from any measurement use the nearest stretch of measurements`() {
+    fun `with fewer than a week of nights in the 30 days, the nearest nights stand in`() {
+        val history = PhysiologyHistory(listOf(PhysiologyEntry(day, maxHr = 186)))
+        // One night worn six weeks before the watch was worn every night, and a high one at that.
+        val measured = mapOf(day.minusDays(42) to 72.0) + (0L until 20L).associate { day.plusDays(it) to 55.0 + it % 4 }
+        val timeline = AnchorTimeline(history, measured)
+
+        // Before the stray night and in the month after it, it is one of the 14 nearest nights rather than the value.
+        assertThat(timeline.at(day.minusDays(120))!!.restingHr).isEqualTo(57)
+        assertThat(timeline.at(day.minusDays(30))!!.restingHr).isEqualTo(57)
+        // Three nights into the regular ones: still the nearest 14, 13 of them regular.
+        assertThat(timeline.measuredRestingAt(day.plusDays(2))).isEqualTo(56)
+    }
+
+    @Test
+    fun `days far from any measurement use the nearest nights`() {
         val history = PhysiologyHistory(listOf(PhysiologyEntry(day, maxHr = 186)))
         val measured = (0L until 6L).associate { day.plusDays(it) to 56.0 + it }
         val timeline = AnchorTimeline(history, measured)
 
         // A workout a year before the watch was first worn at night: median of 56..61.
         assertThat(timeline.at(day.minusDays(365))!!.restingHr).isEqualTo(59)
-        // Long after the last night: the 30 days up to that night.
+        // Long after the last night: the nights before it.
         assertThat(timeline.measuredRestingAt(day.plusDays(200))).isEqualTo(59)
         assertThat(AnchorTimeline(history, emptyMap()).measuredRestingAt(day)).isNull()
     }

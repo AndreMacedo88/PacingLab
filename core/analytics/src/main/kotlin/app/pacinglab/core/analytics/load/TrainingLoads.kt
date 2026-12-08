@@ -18,7 +18,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
-import kotlin.math.abs
+import java.util.TreeMap
 
 /**
  * A workout's share of training load.
@@ -142,7 +142,7 @@ class AnchorTimeline(
     private val thresholdEfforts: List<ThresholdEffort> = emptyList(),
     private val boundaries: ZoneBoundaries? = null,
 ) {
-    private val resting = measuredResting.toSortedMap()
+    private val resting = TreeMap(measuredResting)
 
     fun at(date: LocalDate): HeartRateAnchors? {
         val entry = history.at(date)
@@ -170,30 +170,55 @@ class AnchorTimeline(
     }
 
     /**
-     * Median of the measured values in the [BASELINE_DAYS] days up to [date]. Without any there, the
-     * nearest [BASELINE_DAYS] days with measurements stand in: resting heart rate changes slowly, and
-     * workouts from before the watch was worn at night still need a value. Null without measurements.
+     * Median of the measured values in the [BASELINE_DAYS] days up to [date], when there are at least [MIN_NIGHTS] of
+     * them. Otherwise the [NEAREST_NIGHTS] measured nights nearest to [date], before or after it, stand in: resting
+     * heart rate changes slowly, workouts from before the watch was worn at night still need a value, and one night
+     * on its own (worn weeks before the rest, or a night with a fever) must not set it for every workout around it.
+     * Null without measurements.
      */
     fun measuredRestingAt(date: LocalDate): Int? {
         if (resting.isEmpty()) return null
-        val window = resting.subMap(date.minusDays(BASELINE_DAYS - 1L), date.plusDays(1)).values.ifEmpty {
-            val before = resting.headMap(date).keys.lastOrNull()
-            val after = resting.tailMap(date).keys.firstOrNull()
-            val nearest = listOfNotNull(before, after).minBy { abs(ChronoUnit.DAYS.between(it, date)) }
-            if (nearest < date) {
-                resting.subMap(nearest.minusDays(BASELINE_DAYS - 1L), nearest.plusDays(1)).values
-            } else {
-                resting.subMap(nearest, nearest.plusDays(BASELINE_DAYS.toLong())).values
-            }
-        }
-        val values = window.sorted()
+        val recent = resting.subMap(date.minusDays(BASELINE_DAYS - 1L), true, date, true).values
+        val values = (if (recent.size >= MIN_NIGHTS) recent.toList() else nearestNights(date)).sorted()
         val middle = values.size / 2
         val median = if (values.size % 2 == 1) values[middle] else (values[middle - 1] + values[middle]) / 2
         return Math.round(median).toInt()
     }
 
+    /** The [NEAREST_NIGHTS] measured nights nearest to [date], walking out from it on both sides. */
+    private fun nearestNights(date: LocalDate): List<Double> {
+        var before = resting.lowerKey(date)
+        var after = resting.ceilingKey(date)
+        val nights = ArrayList<Double>(NEAREST_NIGHTS)
+        while (nights.size < NEAREST_NIGHTS) {
+            val b = before
+            val a = after
+            when {
+                b != null && (a == null || ChronoUnit.DAYS.between(b, date) < ChronoUnit.DAYS.between(date, a)) -> {
+                    nights += resting.getValue(b)
+                    before = resting.lowerKey(b)
+                }
+
+                a != null -> {
+                    nights += resting.getValue(a)
+                    after = resting.higherKey(a)
+                }
+
+                else -> break
+            }
+        }
+        return nights
+    }
+
     companion object {
         const val BASELINE_DAYS = 30
+
+        /** Nights the [BASELINE_DAYS] days need for their own median. */
+        const val MIN_NIGHTS = 7
+
+        /** Nights that stand in when there are fewer. */
+        const val NEAREST_NIGHTS = 14
+
         val EMPTY = AnchorTimeline(PhysiologyHistory.EMPTY, emptyMap())
     }
 }
