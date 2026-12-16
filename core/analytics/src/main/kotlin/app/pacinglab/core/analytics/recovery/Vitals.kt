@@ -7,6 +7,9 @@ import java.time.LocalDate
 data class VitalSign(val metric: NightlyMetric, val value: Double?, val range: NightlyRange?) {
     val standing: RangeStanding? get() = value?.let { range?.standing(it) }
     val outside: Boolean get() = standing == RangeStanding.ABOVE || standing == RangeStanding.BELOW
+
+    /** Outside its range the way an infection moves it ([Vitals.ILLNESS_DIRECTION]). */
+    val towardIllness: Boolean get() = standing != null && standing == Vitals.ILLNESS_DIRECTION[metric]
 }
 
 /**
@@ -24,8 +27,28 @@ data class Vitals(val date: LocalDate, val signs: List<VitalSign>) {
     /** Measures with a value and a range to judge it by. */
     val judged: Int get() = signs.count { it.standing != null }
 
+    /**
+     * Two or more measures outside their range the way an infection moves them. Narrower than [alert], which
+     * also counts a high HRV or a low breathing rate. Still not a diagnosis: each measure leaves its range on
+     * a fifth of nights or more by chance, and a hard day can move two at once.
+     */
+    val illness: Boolean get() = signs.count { it.towardIllness } >= ALERT_FROM
+
     companion object {
         const val ALERT_FROM = 2
+
+        /**
+         * Where each measure goes when the body fights an infection: HRV down, resting heart rate and breathing
+         * rate up (Natarajan, Su and Heneghan 2020), skin temperature up with a fever (Smarr 2020), SpO2 down
+         * with a respiratory infection.
+         */
+        val ILLNESS_DIRECTION: Map<NightlyMetric, RangeStanding> = mapOf(
+            NightlyMetric.HRV to RangeStanding.BELOW,
+            NightlyMetric.RESTING_HR to RangeStanding.ABOVE,
+            NightlyMetric.BREATHING_RATE to RangeStanding.ABOVE,
+            NightlyMetric.OXYGEN_SATURATION to RangeStanding.BELOW,
+            NightlyMetric.SKIN_TEMPERATURE to RangeStanding.ABOVE,
+        )
 
         val METRICS = listOf(
             NightlyMetric.HRV,

@@ -131,7 +131,7 @@ class SleepFactorsTest {
     }
 
     @Test
-    fun `nights with vitals off their range are left out`() {
+    fun `nights that look like an illness are left out`() {
         val random = Random(4)
         val dates = List(60) { first.plusDays(it.toLong()) }
         val ill = setOf(45, 46, 47)
@@ -148,6 +148,56 @@ class SleepFactorsTest {
 
         assertThat(score.excluded).isEqualTo(3)
         assertThat(score.nights).isEqualTo(57)
+    }
+
+    @Test
+    fun `a single unwell morning, or vitals out the healthy way, keep their nights`() {
+        val random = Random(10)
+        val dates = List(60) { first.plusDays(it.toLong()) }
+        // One unwell morning alone, two a day apart, and two mornings in a row of high HRV and low resting heart rate.
+        val unwell = setOf(30, 45, 47)
+        val fresh = setOf(52, 53)
+        val nights = dates.mapIndexed { i, date ->
+            when (i) {
+                in unwell -> night(date, 30, 420, hrv = 30.0, restingHr = 62.0)
+                in fresh -> night(date, 30, 480, hrv = 90.0, restingHr = 44.0)
+                else -> night(date, random.nextInt(90), 470, hrv = 58.0 + random.nextInt(5), restingHr = 49.0 + random.nextInt(3))
+            }
+        }
+
+        val score = SleepFactors.of(
+            history(
+                nights,
+                dates.map {
+                    75 + random.nextInt(15)
+                },
+            ),
+            emptyMap(),
+            emptyList(),
+            emptyMap(),
+            weekend,
+        ).score
+
+        assertThat(SleepFactors.illnessNights(nights, nights)).isEmpty()
+        assertThat(score.excluded).isEqualTo(0)
+        assertThat(score.nights).isEqualTo(60)
+    }
+
+    @Test
+    fun `a factor has the same typical change under both outcomes`() {
+        val random = Random(11)
+        val dates = List(90) { first.plusDays(it.toLong()) }
+        val nights = dates.map { night(it, random.nextInt(120), 430 + random.nextInt(80)) }
+        // Only the early nights are rated, whose bedtimes spread less than all of them.
+        val rated = dates.indices.filter { nights[it].start.atZone(ZoneOffset.UTC).hour == 22 }
+        val rested = rated.associate { dates[it] to 2 + random.nextInt(3) }
+
+        val factors = SleepFactors.of(history(nights, dates.map { 70 + random.nextInt(20) }), rested, emptyList(), emptyMap(), weekend)
+
+        val scoreStep = factors.score.effects.single { it.factor == SleepFactor.BEDTIME }.step
+        assertThat(factors.rested.nights).isGreaterThan(SleepFactors.MIN_NIGHTS - 1)
+        assertThat(factors.rested.effects.single { it.factor == SleepFactor.BEDTIME }.step).isEqualTo(scoreStep)
+        assertThat(scoreStep).isGreaterThan(40.0)
     }
 
     @Test

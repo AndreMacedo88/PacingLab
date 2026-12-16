@@ -122,8 +122,9 @@ data class FactorPoint(val date: LocalDate, val value: Double, val adjusted: Dou
 /**
  * A factor's estimated effect on an outcome, with every other factor of its model held equal.
  *
- * @property step the typical change the effect is given for, in the factor's unit: the middle half of its
- *   nights (interquartile range), rounded; 1 for a yes-or-no factor.
+ * @property step the typical change the effect is given for, in the factor's unit: the middle half of all the
+ *   nights analysed (interquartile range), rounded, the same for both outcomes; 1 for a yes-or-no factor. A
+ *   unit, not a threshold: the effect is a straight line, so half the step goes with half the effect.
  * @property mean the posterior mean effect of [step] on the outcome.
  * @property low the 10th percentile of the effect.
  * @property high the 90th percentile; four times in five the effect lies between [low] and [high].
@@ -154,8 +155,8 @@ data class FactorEffect(
 /**
  * The factors of one outcome.
  *
- * @property nights the nights analysed, after leaving out those whose vitals were off.
- * @property excluded nights left out because two or more vitals were outside their range (often illness).
+ * @property nights the nights analysed, after leaving out those that looked like an illness.
+ * @property excluded nights left out because they looked like an illness ([SleepFactors.illnessNights]).
  * @property effects the factors with enough variety, before-the-night factors first, each group most
  *   certain first. Empty until [nights] reaches [SleepFactors.MIN_NIGHTS].
  * @property waiting factors without enough variety yet, such as a yes-or-no factor seen on too few nights.
@@ -240,8 +241,8 @@ data class RestednessEstimate(
  * Each outcome (the sleep score, and how rested the athlete said they felt) is regressed on all its
  * factors at once with [ShrinkageRegression], so that each effect is the factor's own with the others
  * held equal, every effect is shrunk towards zero until the nights argue otherwise, and odd nights count
- * less. Nights with two or more vitals outside their range ([Vitals.alert], often the start of an illness)
- * are left out, so a cold does not pass for the effect of the training before it.
+ * less. Nights that look like an illness ([illnessNights]) are left out, so a cold does not pass for the
+ * effect of the training before it.
  *
  * Factors before the night are fitted alone, which gives their total effects (a late session that
  * shortens sleep shows its full cost). The night's own measures and the body measures are fitted on top
@@ -310,16 +311,17 @@ data class SleepFactors(val score: OutcomeFactors, val rested: OutcomeFactors, v
             val all = history.nights
             val latest = all.lastOrNull()?.date
             val recent = if (latest == null) emptyList() else all.filter { it.date > latest.minusDays(MAX_NIGHTS.toLong()) }
-            val alerts = recent.filter { Vitals.of(all, it.date)?.alert == true }.map { it.date }.toSet()
+            val ill = illnessNights(all, recent)
             val bouts = training.sortedBy { it.end }
             val every = recent.map { night ->
                 Row(night, values(night, all, history.needs, bouts, form, freeDays, strain) + climateValues(climate[night.date]))
             }
-            val rows = every.filter { it.night.date !in alerts }
+            val rows = every.filter { it.night.date !in ill }
+            val scales = scales(rows)
             fun analysed(outcome: SleepOutcome, value: (Night) -> Double?): Analysis {
                 val usable = rows.mapNotNull { row -> value(row.night)?.let { row to it } }
-                val excluded = recent.count { it.date in alerts && value(it) != null }
-                return analyse(outcome, usable.map { it.first }, usable.map { it.second }.toDoubleArray(), excluded)
+                val excluded = recent.count { it.date in ill && value(it) != null }
+                return analyse(outcome, usable.map { it.first }, usable.map { it.second }.toDoubleArray(), excluded, scales)
             }
             val feeling = analysed(SleepOutcome.RESTED) { night -> rested[night.date]?.toDouble() }
             return SleepFactors(
@@ -357,7 +359,39 @@ data class SleepFactors(val score: OutcomeFactors, val rested: OutcomeFactors, v
 
         private fun rootMeanSquare(values: List<Double>): Double = sqrt(values.sumOf { it * it } / values.size)
 
+        /**
+         * The nights among [recent] that look like an illness: two or more vitals outside their range the way an
+         * infection moves them ([Vitals.illness]) on two or more mornings in a row, every morning of the run left
+         * out. An illness lasts days, while a single such morning comes up by chance or after a hard day (each
+         * vital leaves its 10th to 90th percentile range on a fifth of nights or more). Counting any two vitals
+         * outside on a single morning ([Vitals.alert]) left out about a quarter of ordinary nights, and selected
+         * them by the very signals that training moves. The latest morning waits for the next to join a run.
+         */
+        internal fun illnessNights(all: List<Night>, recent: List<Night>): Set<LocalDate> {
+            val from = recent.firstOrNull()?.date?.minusDays(1) ?: return emptySet()
+            val unwell = all.filter { it.date >= from && Vitals.of(all, it.date)?.illness == true }.map { it.date }.toSet()
+            return unwell.filter { it.minusDays(1) in unwell || it.plusDays(1) in unwell }.toSet()
+        }
+
         private class Row(val night: Night, val values: Map<SleepFactor, Double?>)
+
+        /** A factor's centre and typical change over every night analysed, shared by both outcomes. */
+        private class Scale(val center: Double, val step: Double)
+
+        /**
+         * Each factor's [Scale] from all of [rows], so that a factor reads the same under both outcomes (the
+         * rated mornings are only some of the nights, whose own spread would give a different step).
+         */
+        private fun scales(rows: List<Row>): Map<SleepFactor, Scale> = SleepFactor.entries.mapNotNull { factor ->
+            val known = rows.mapNotNull { it.values[factor] }.sorted()
+            when {
+                factor.binary -> factor to Scale(center = 0.0, step = 1.0)
+                known.isEmpty() -> null
+                else -> factor to Scale(center = NightlyRange.quantile(known, 0.5), step = niceStep(spread(known)))
+            }
+        }.toMap()
+
+        private fun spread(sorted: List<Double>): Double = NightlyRange.quantile(sorted, 0.75) - NightlyRange.quantile(sorted, 0.25)
 
         private class Column(val factor: SleepFactor, val center: Double, val step: Double, val raw: List<Double?>) {
             fun scaled(i: Int): Double = scale(raw[i])
@@ -379,7 +413,13 @@ data class SleepFactors(val score: OutcomeFactors, val rested: OutcomeFactors, v
             val full: ShrinkageRegression? = null,
         )
 
-        private fun analyse(outcome: SleepOutcome, rows: List<Row>, y: DoubleArray, excluded: Int): Analysis {
+        private fun analyse(
+            outcome: SleepOutcome,
+            rows: List<Row>,
+            y: DoubleArray,
+            excluded: Int,
+            scales: Map<SleepFactor, Scale>,
+        ): Analysis {
             if (rows.size < MIN_NIGHTS) return Analysis(OutcomeFactors(outcome, rows.size, excluded), rows, y)
             val candidates = SleepFactor.entries.filter { outcome in it.outcomes }
             val columns = mutableListOf<Column>()
@@ -387,7 +427,7 @@ data class SleepFactors(val score: OutcomeFactors, val rested: OutcomeFactors, v
             for (factor in candidates) {
                 // A factor nothing measures, such as the bedroom without Home Assistant, is not waiting for anything.
                 if (rows.none { it.values[factor] != null }) continue
-                val column = column(factor, rows)
+                val column = scales[factor]?.let { column(factor, rows, it) }
                 if (column == null) waiting += factor else columns += column
             }
             val follows = BooleanArray(rows.size) { i ->
@@ -459,20 +499,21 @@ data class SleepFactors(val score: OutcomeFactors, val rested: OutcomeFactors, v
             )
         }
 
-        /** The factor's column, or null without enough values or variety. */
-        private fun column(factor: SleepFactor, rows: List<Row>): Column? {
+        /**
+         * The factor's column in [scale], or null without enough values or variety among [rows] (an outcome's
+         * own nights: a factor can vary over all nights and hardly at all over the rated ones).
+         */
+        private fun column(factor: SleepFactor, rows: List<Row>, scale: Scale): Column? {
             val raw = rows.map { it.values[factor] }
             val known = raw.filterNotNull().sorted()
             if (known.size < MIN_COVERAGE * rows.size) return null
             if (factor.binary) {
                 val yes = known.count { it == 1.0 }
                 if (yes < MIN_EACH_SIDE || known.size - yes < MIN_EACH_SIDE) return null
-                return Column(factor, center = 0.0, step = 1.0, raw = raw)
+            } else if (niceStep(spread(known)) <= 0 || scale.step <= 0) {
+                return null
             }
-            val spread = NightlyRange.quantile(known, 0.75) - NightlyRange.quantile(known, 0.25)
-            val step = niceStep(spread)
-            if (step <= 0) return null
-            return Column(factor, center = NightlyRange.quantile(known, 0.5), step = step, raw = raw)
+            return Column(factor, center = scale.center, step = scale.step, raw = raw)
         }
 
         /** [value] rounded to a step that reads well: fives from 20, whole numbers from 5, halves from 1, tenths below. */

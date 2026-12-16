@@ -44,6 +44,17 @@ class VitalsAndVariationTest {
     }
 
     @Test
+    fun `an illness counts only measures that moved the way an infection moves them`() {
+        val sick = Vitals.of(history(night(day, hrv = 40.0, breathing = 15.5)), day)!!
+        val fresh = Vitals.of(history(night(day, hrv = 80.0, resting = 44.0)), day)!!
+
+        assertThat(sick.illness).isEqualTo(true)
+        assertThat(fresh.alert).isEqualTo(true)
+        assertThat(fresh.illness).isEqualTo(false)
+        assertThat(fresh.signs.first { it.metric == NightlyMetric.HRV }.towardIllness).isEqualTo(false)
+    }
+
+    @Test
     fun `measures without a value or range are not judged`() {
         val vitals = Vitals.of(history(night(day)), day)!!
 
