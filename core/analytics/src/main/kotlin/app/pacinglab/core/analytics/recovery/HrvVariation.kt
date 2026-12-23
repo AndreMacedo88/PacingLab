@@ -30,7 +30,7 @@ data class HrvVariation(val date: LocalDate, val percent: Double, val nights: In
             val percent = weekPercent(nights, date) ?: return null
             val baseline = (1..BASELINE_DAYS).mapNotNull { weekPercent(nights, date.minusDays(it)) }.sorted()
             val range = if (baseline.size >= MIN_BASELINE_WEEKS) {
-                NightlyRange.quantile(baseline, LOW)..NightlyRange.quantile(baseline, HIGH)
+                NightlyRange.limitForNext(baseline, LOW)..NightlyRange.limitForNext(baseline, HIGH)
             } else {
                 null
             }

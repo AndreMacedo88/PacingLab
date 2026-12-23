@@ -30,7 +30,8 @@ enum class NightlyMetric(val windowDays: Long, val minHalfWidth: Double, val ste
 
 /**
  * The range a single night's value usually falls in: the 10th to 90th percentile of the athlete's own
- * nights in the [NightlyMetric.windowDays] days before, so that about four nights in five fall inside.
+ * nights in the [NightlyMetric.windowDays] days before, placed so that four new nights in five fall inside
+ * ([limitForNext]).
  * Values move in steps (whole beats, tenths of a breath), so the range is at least
  * [NightlyMetric.minHalfWidth] either side of the median.
  *
@@ -61,8 +62,8 @@ data class NightlyRange(val low: Double, val high: Double, val nights: Int, val 
             if (values.size < MIN_NIGHTS) return null
             val median = quantile(values, 0.5)
             return NightlyRange(
-                low = metric.rounded(minOf(quantile(values, LOW_QUANTILE), median - metric.minHalfWidth)),
-                high = metric.rounded(maxOf(quantile(values, HIGH_QUANTILE), median + metric.minHalfWidth)),
+                low = metric.rounded(minOf(limitForNext(values, LOW_QUANTILE), median - metric.minHalfWidth)),
+                high = metric.rounded(maxOf(limitForNext(values, HIGH_QUANTILE), median + metric.minHalfWidth)),
                 nights = values.size,
                 metric = metric,
             )
@@ -80,8 +81,18 @@ data class NightlyRange(val low: Double, val high: Double, val nights: Int, val 
         }
 
         /** Linear interpolation between the closest ranks of [sorted]. */
-        internal fun quantile(sorted: List<Double>, q: Double): Double {
-            val position = q * (sorted.size - 1)
+        internal fun quantile(sorted: List<Double>, q: Double): Double = at(sorted, q * (sorted.size - 1))
+
+        /**
+         * The value that the next one falls below with probability [q], given [sorted] earlier ones. A new value is
+         * as likely to land in any of the n + 1 gaps between, below and above n earlier ones, so it takes rank
+         * q (n + 1). A plain [quantile] describes the earlier values and lies further in: a range between its 10th and
+         * 90th percentiles holds only 70 % of new nights with 14 to go by, 74 % with 30 and 78 % with 60.
+         */
+        internal fun limitForNext(sorted: List<Double>, q: Double): Double =
+            at(sorted, (q * (sorted.size + 1) - 1).coerceIn(0.0, sorted.size - 1.0))
+
+        private fun at(sorted: List<Double>, position: Double): Double {
             val below = floor(position).toInt()
             val above = minOf(below + 1, sorted.size - 1)
             return sorted[below] + (sorted[above] - sorted[below]) * (position - below)

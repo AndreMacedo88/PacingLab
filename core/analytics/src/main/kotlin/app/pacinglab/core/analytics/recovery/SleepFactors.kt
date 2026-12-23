@@ -363,7 +363,7 @@ data class SleepFactors(val score: OutcomeFactors, val rested: OutcomeFactors, v
          * The nights among [recent] that look like an illness: two or more vitals outside their range the way an
          * infection moves them ([Vitals.illness]) on two or more mornings in a row, every morning of the run left
          * out. An illness lasts days, while a single such morning comes up by chance or after a hard day (each
-         * vital leaves its 10th to 90th percentile range on a fifth of nights or more). Counting any two vitals
+         * vital leaves its 10th to 90th percentile range on a fifth of nights). Counting any two vitals
          * outside on a single morning ([Vitals.alert]) left out about a quarter of ordinary nights, and selected
          * them by the very signals that training moves. The latest morning waits for the next to join a run.
          */

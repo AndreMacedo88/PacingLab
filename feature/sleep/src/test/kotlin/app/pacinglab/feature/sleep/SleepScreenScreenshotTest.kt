@@ -155,14 +155,9 @@ class SleepScreenScreenshotTest {
         loaded.copy(
             nights = loaded.nights.mapIndexed { i, night ->
                 night.copy(
-                    oxygenSaturation = 95.4 + 0.6 * sin(i * 0.8),
-                    skinTemperature = if (i ==
-                        loaded.nights.lastIndex
-                    ) {
-                        0.6
-                    } else {
-                        0.15 * sin(i * 1.1)
-                    },
+                    // Two measures outside their range on the last night, for the card's warning.
+                    oxygenSaturation = if (i == loaded.nights.lastIndex) 93.9 else 95.4 + 0.6 * sin(i * 0.8),
+                    skinTemperature = if (i == loaded.nights.lastIndex) 0.6 else 0.15 * sin(i * 1.1),
                     briefAwakenings = night.stages.filter { it.type == SleepStageType.LIGHT || it.type == SleepStageType.REM }
                         .flatMapIndexed { k, stage ->
                             val first = stage.start.plus(Duration.ofMinutes(4))

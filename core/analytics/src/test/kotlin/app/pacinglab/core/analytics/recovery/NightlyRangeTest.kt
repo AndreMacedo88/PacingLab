@@ -9,6 +9,7 @@ import assertk.assertions.isNull
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Random
 
 class NightlyRangeTest {
     private val today = LocalDate.of(2026, 10, 28)
@@ -31,12 +32,24 @@ class NightlyRangeTest {
 
         val range = NightlyRange.of(nights, NightlyMetric.HRV, today)!!
 
-        // 44.9 and 76.1, at the whole milliseconds HRV is shown in.
-        assertThat(range.low).isEqualTo(45.0)
-        assertThat(range.high).isEqualTo(76.0)
+        // Ranks 4.1 and 36.9 of 40: 44.1 and 76.9, at the whole milliseconds HRV is shown in.
+        assertThat(range.low).isEqualTo(44.0)
+        assertThat(range.high).isEqualTo(77.0)
         assertThat(range.nights).isEqualTo(40)
         assertThat(range.standing(43.0)).isEqualTo(RangeStanding.BELOW)
         assertThat(range.standing(60.0)).isEqualTo(RangeStanding.IN_RANGE)
+    }
+
+    @Test
+    fun `four new nights in five fall inside, however many nights there are to go by`() {
+        val random = Random(5)
+        for (count in listOf(14, 30, 60)) {
+            val inside = (1..4_000).count {
+                val sorted = List(count) { random.nextGaussian() }.sorted()
+                random.nextGaussian() in NightlyRange.limitForNext(sorted, 0.1)..NightlyRange.limitForNext(sorted, 0.9)
+            }
+            assertThat(inside / 4_000.0).isCloseTo(0.8, 0.03)
+        }
     }
 
     @Test
