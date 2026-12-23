@@ -306,6 +306,7 @@
     <string name="home_assistant_connect">Connect</string>
     <string name="home_assistant_disconnect">Disconnect</string>
     <string name="home_assistant_not_https">Use an address that starts with https://, so that the token is never sent in the clear</string>
+    <string name="home_assistant_invalid_address">This is not a valid address: check it for spaces, missing parts and the port</string>
     <string name="home_assistant_rejected">Home Assistant refused the token</string>
     <string name="home_assistant_failed">Could not reach Home Assistant: %1$s</string>
     <string name="home_assistant_failed_unknown">Could not reach Home Assistant</string>

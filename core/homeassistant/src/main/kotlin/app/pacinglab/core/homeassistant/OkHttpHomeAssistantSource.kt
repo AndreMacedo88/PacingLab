@@ -1,5 +1,6 @@
 package app.pacinglab.core.homeassistant
 
+import app.pacinglab.core.model.home.HomeAssistantAddressException
 import app.pacinglab.core.model.home.HomeAssistantAuthException
 import app.pacinglab.core.model.home.HomeAssistantSource
 import app.pacinglab.core.model.home.HomeSensor
@@ -10,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -125,8 +127,14 @@ class OkHttpHomeAssistantSource @Inject constructor() : HomeAssistantSource {
     }
 
     private suspend fun get(url: String, token: String): String = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(url).header("Authorization", "Bearer $token").build()
-        client.newCall(request).execute().use { response ->
+        val request = Request.Builder().url(url)
+        try {
+            request.header("Authorization", "Bearer $token")
+        } catch (_: IllegalArgumentException) {
+            // OkHttp's message quotes the header, token included.
+            throw HomeAssistantAuthException("The token holds characters no token has")
+        }
+        client.newCall(request.build()).execute().use { response ->
             check(response)
             response.body.string()
         }
@@ -142,7 +150,9 @@ class OkHttpHomeAssistantSource @Inject constructor() : HomeAssistantSource {
         }
     }
 
-    private fun base(url: String): String = url.trim().trimEnd('/')
+    /** [url] without a trailing slash; OkHttp would throw an unchecked exception for one it cannot read. */
+    private fun base(url: String): String =
+        url.trim().toHttpUrlOrNull()?.toString()?.trimEnd('/') ?: throw HomeAssistantAddressException("Not a server address")
 
     private companion object {
         const val TIMEOUT_SECONDS = 20L

@@ -14,6 +14,7 @@ import app.pacinglab.core.database.store.NightClimateStore
 import app.pacinglab.core.model.SleepSession
 import app.pacinglab.core.model.SleepStage
 import app.pacinglab.core.model.SleepStageType
+import app.pacinglab.core.model.home.HomeAssistantAddressException
 import app.pacinglab.core.model.home.HomeAssistantAuthException
 import app.pacinglab.core.model.home.HomeAssistantSource
 import app.pacinglab.core.model.home.HomeSensor
@@ -63,6 +64,7 @@ class HomeAssistantRepositoryTest {
         }
 
         override suspend fun server(url: String, token: String): HomeServer {
+            if (' ' in url) throw HomeAssistantAddressException("not an address")
             guard(token)
             return HomeServer("Home", "2026.11.0")
         }
@@ -132,6 +134,7 @@ class HomeAssistantRepositoryTest {
     @Test
     fun `only https addresses and accepted tokens connect`() = runTest {
         assertThat(repository.connect("http://192.168.0.10", token)).isEqualTo(ConnectResult.NotHttps)
+        assertThat(repository.connect("https://home assistant.example", token)).isEqualTo(ConnectResult.InvalidAddress)
         assertThat(repository.connect(url, "wrong")).isEqualTo(ConnectResult.TokenRejected)
         assertThat(repository.status.first().connected).isFalse()
 

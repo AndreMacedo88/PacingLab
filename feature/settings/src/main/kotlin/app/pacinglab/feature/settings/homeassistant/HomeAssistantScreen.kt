@@ -195,6 +195,8 @@ private fun ConnectionCard(state: HomeAssistantUiState, zoneId: ZoneId, onConnec
         when (val result = state.result) {
             ConnectResult.NotHttps -> Problem(stringResource(R.string.home_assistant_not_https))
 
+            ConnectResult.InvalidAddress -> Problem(stringResource(R.string.home_assistant_invalid_address))
+
             ConnectResult.TokenRejected -> Problem(stringResource(R.string.home_assistant_rejected))
 
             is ConnectResult.Unreachable -> Problem(

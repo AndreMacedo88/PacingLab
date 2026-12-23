@@ -37,9 +37,13 @@ data class NightClimate(
 /** Home Assistant refused the token. */
 class HomeAssistantAuthException(message: String) : IOException(message)
 
+/** The address is not one a server can have, such as one with a space or a port that does not exist. */
+class HomeAssistantAddressException(message: String) : IOException(message)
+
 /**
  * A Home Assistant server reached over HTTPS with a long-lived access token. Every call may throw
- * [HomeAssistantAuthException] when the token is refused and [IOException] when the server cannot be reached.
+ * [HomeAssistantAddressException] when the address cannot be one, [HomeAssistantAuthException] when the token is
+ * refused and [IOException] when the server cannot be reached.
  */
 interface HomeAssistantSource {
     suspend fun server(url: String, token: String): HomeServer

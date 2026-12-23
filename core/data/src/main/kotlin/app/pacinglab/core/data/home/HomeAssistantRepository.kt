@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import app.pacinglab.core.analytics.home.NightClimates
 import app.pacinglab.core.data.repository.NightRepository
 import app.pacinglab.core.database.store.NightClimateStore
+import app.pacinglab.core.model.home.HomeAssistantAddressException
 import app.pacinglab.core.model.home.HomeAssistantAuthException
 import app.pacinglab.core.model.home.HomeAssistantSource
 import app.pacinglab.core.model.home.HomeSensor
@@ -75,6 +76,9 @@ sealed interface ConnectResult {
     /** Only https addresses are accepted: the token must not cross the network in the clear. */
     data object NotHttps : ConnectResult
 
+    /** Not an address a server can have, such as one with a space in it. */
+    data object InvalidAddress : ConnectResult
+
     data object TokenRejected : ConnectResult
 
     data class Unreachable(val reason: String?) : ConnectResult
@@ -120,6 +124,8 @@ class HomeAssistantRepository @Inject constructor(
         if (!address.startsWith("https://", ignoreCase = true)) return ConnectResult.NotHttps
         val server = try {
             source.server(address, token.trim())
+        } catch (_: HomeAssistantAddressException) {
+            return ConnectResult.InvalidAddress
         } catch (_: HomeAssistantAuthException) {
             return ConnectResult.TokenRejected
         } catch (e: IOException) {
