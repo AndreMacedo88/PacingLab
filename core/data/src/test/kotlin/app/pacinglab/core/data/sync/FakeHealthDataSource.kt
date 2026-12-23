@@ -35,8 +35,8 @@ class FakeHealthDataSource : HealthDataSource {
     var streamReads = 0
         private set
 
-    /** Next readChanges call reports an expired token. */
-    var expireNextToken = false
+    /** The next readStreams call fails. */
+    var failNextStreams = false
 
     /** The next call of any kind is refused with a rate limit. */
     var rateLimitNextCall = false
@@ -61,10 +61,11 @@ class FakeHealthDataSource : HealthDataSource {
         log += ChangeChannel.WORKOUTS to Deleted(id)
     }
 
-    fun replaceStreams(id: String, workoutStreams: WorkoutStreams) {
+    /** New stream records for a workout, logged as a change in each of [changed]. */
+    fun replaceStreams(id: String, workoutStreams: WorkoutStreams, vararg changed: ChangeChannel = arrayOf(ChangeChannel.HEART_RATE)) {
         streams[id] = workoutStreams
         val workout = workouts.getValue(id)
-        log += ChangeChannel.HEART_RATE to (workout.start..workout.end)
+        changed.forEach { log += it to (workout.start..workout.end) }
     }
 
     fun addSleep(session: SleepSession) {
@@ -115,6 +116,10 @@ class FakeHealthDataSource : HealthDataSource {
     }
 
     override suspend fun readStreams(workouts: List<SourceWorkout>): Map<String, WorkoutStreams> {
+        if (failNextStreams) {
+            failNextStreams = false
+            throw IOException("Simulated failure")
+        }
         streamReads += workouts.size
         return workouts.associate { it.sourceRecordId to (streams[it.sourceRecordId] ?: WorkoutStreams.EMPTY) }
     }
@@ -139,6 +144,11 @@ class FakeHealthDataSource : HealthDataSource {
 
     override suspend fun readSteps(from: Instant, to: Instant): List<StepCount> = steps.filter { it.end > from && it.start < to }
 
+    /** The token given out for [channel] expires. */
+    fun expireToken(channel: ChangeChannel) {
+        expiredChannels += channel
+    }
+
     /** Every token given out so far expires, as after a month without a sync. */
     fun expireAllTokens() {
         expiredChannels += ChangeChannel.entries
@@ -151,8 +161,7 @@ class FakeHealthDataSource : HealthDataSource {
 
     override suspend fun readChanges(channel: ChangeChannel, token: String): ChangeBatch {
         checkRateLimit()
-        if (expireNextToken || channel in expiredChannels) {
-            expireNextToken = false
+        if (channel in expiredChannels) {
             return ChangeBatch(nextToken = token, hasMore = false, tokenExpired = true)
         }
         val entries = log.drop(token.toInt()).filter { it.first == channel }.map { it.second }

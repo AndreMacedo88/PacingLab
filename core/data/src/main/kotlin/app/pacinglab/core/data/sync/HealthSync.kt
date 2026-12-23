@@ -115,11 +115,28 @@ class HealthSync @Inject constructor(
 
         _status.value = SyncStatus.Updating
         val expired = mutableMapOf<ChangeChannel, String>()
-        for (channel in channels) {
+        val (streams, records) = channels.partition { it in STREAM_CHANNELS }
+        // What changed in the streams is listed first and worked through last. A workout or night saved in between was
+        // read after the list was made, so it is complete: a new run is read once, not again for each of its streams.
+        val listed = mutableMapOf<ChangeChannel, StreamChanges>()
+        for (channel in streams) {
             attempt(tally, "changes for $channel") {
-                val current = applyChanges(channel, channels, tally, foreground)
+                val token = state.get(tokenKey(channel)) ?: return@attempt
+                val changes = streamChanges(channel, token)
+                if (changes == null) expired[channel] = source.changesToken(channel) else listed[channel] = changes
+            }
+        }
+        val justRead = mutableSetOf<String>()
+        for (channel in records) {
+            attempt(tally, "changes for $channel") {
+                val current = applyChanges(channel, channels, tally, foreground, justRead)
                 if (!current) expired[channel] = source.changesToken(channel)
             }
+        }
+        attempt(tally, "changed streams") {
+            refreshStreams(listed.values.flatMap { it.spans }, tally, foreground, justRead)
+            if (ChangeChannel.SLEEP in channels) refreshSleepHeartRate(listed[ChangeChannel.HEART_RATE]?.spans.orEmpty(), justRead)
+            for ((channel, changes) in listed) state.put(tokenKey(channel), changes.nextToken)
         }
         if (expired.isNotEmpty()) recoverExpired(expired, channels, tally, foreground)
         if (foreground) attempt(tally, "pending routes") { fetchPendingRoutes(tally) }
@@ -198,23 +215,54 @@ class HealthSync @Inject constructor(
         measurements.saveSleep(withHeartRate)
     }
 
-    /** Heart rate written after the sleep it belongs to (the watch syncs in batches) is picked up here. */
-    private suspend fun refreshSleepHeartRate(spans: List<ClosedRange<Instant>>) {
+    /**
+     * Heart rate written after the sleep it belongs to (the watch syncs in batches) is picked up here, except for the
+     * sessions in [justRead].
+     */
+    private suspend fun refreshSleepHeartRate(spans: List<ClosedRange<Instant>>, justRead: Set<String> = emptySet()) {
         if (spans.isEmpty()) return
         val candidates = measurements.sleepOverlapping(spans.minOf { it.start }, spans.maxOf { it.endInclusive })
         for (session in candidates) {
+            if (session.sourceRecordId in justRead) continue
             if (spans.none { span -> span.start <= session.end && span.endInclusive >= session.start }) continue
             measurements.saveSleepHeartRate(session.sourceRecordId, source.readHeartRate(session.start, session.end, session.origin))
         }
     }
 
-    /** Applies what changed since the stored token; false when that token has expired. */
-    private suspend fun applyChanges(channel: ChangeChannel, channels: Set<ChangeChannel>, tally: Tally, foreground: Boolean): Boolean {
+    /** The time spans in which a stream changed since its stored token, and the token to go on from. */
+    private class StreamChanges(val spans: List<ClosedRange<Instant>>, val nextToken: String)
+
+    /** Everything that changed in [channel] since [token]; null when that token has expired. */
+    private suspend fun streamChanges(channel: ChangeChannel, token: String): StreamChanges? {
+        val spans = mutableListOf<ClosedRange<Instant>>()
+        var next = token
+        do {
+            val batch = source.readChanges(channel, next)
+            if (batch.tokenExpired) return null
+            spans += batch.affectedSpans
+            next = batch.nextToken
+        } while (batch.hasMore)
+        return StreamChanges(spans, next)
+    }
+
+    /**
+     * Applies what changed since the stored token and adds the workouts and nights it saved to [justRead]; false when
+     * that token has expired.
+     */
+    private suspend fun applyChanges(
+        channel: ChangeChannel,
+        channels: Set<ChangeChannel>,
+        tally: Tally,
+        foreground: Boolean,
+        justRead: MutableSet<String>,
+    ): Boolean {
         var token = state.get(tokenKey(channel)) ?: return true
         do {
             val batch = source.readChanges(channel, token)
             if (batch.tokenExpired) return false
             apply(channel, batch, channels, tally, foreground)
+            batch.workouts.mapTo(justRead) { it.sourceRecordId }
+            batch.sleep.mapTo(justRead) { it.sourceRecordId }
             token = batch.nextToken
             state.put(tokenKey(channel), token)
         } while (batch.hasMore)
@@ -228,13 +276,6 @@ class HealthSync @Inject constructor(
                 deleteWorkouts(batch.deletedRecordIds, tally)
             }
 
-            ChangeChannel.HEART_RATE -> {
-                refreshStreams(batch.affectedSpans, tally, foreground)
-                if (ChangeChannel.SLEEP in channels) refreshSleepHeartRate(batch.affectedSpans)
-            }
-
-            ChangeChannel.SPEED, ChangeChannel.DISTANCE, ChangeChannel.STEPS -> refreshStreams(batch.affectedSpans, tally, foreground)
-
             ChangeChannel.SLEEP -> {
                 saveSleep(batch.sleep, channels)
                 measurements.delete(batch.deletedRecordIds)
@@ -247,12 +288,12 @@ class HealthSync @Inject constructor(
         }
     }
 
-    /** Workouts whose heart rate, speed or distance changed afterwards get their streams read again. */
-    private suspend fun refreshStreams(spans: List<ClosedRange<Instant>>, tally: Tally, foreground: Boolean) {
+    /** Workouts whose heart rate, speed, distance or steps changed afterwards get their streams read again, except [justRead]. */
+    private suspend fun refreshStreams(spans: List<ClosedRange<Instant>>, tally: Tally, foreground: Boolean, justRead: Set<String>) {
         if (spans.isEmpty()) return
         val candidates = workouts.overlapping(spans.minOf { it.start }, spans.maxOf { it.endInclusive })
         val affected = candidates.filter { workout ->
-            spans.any { span -> span.start <= workout.end && span.endInclusive >= workout.start }
+            workout.sourceRecordId !in justRead && spans.any { span -> span.start <= workout.end && span.endInclusive >= workout.start }
         }
         // The stored route is still valid; only the other streams changed.
         saveWorkouts(affected.map { it.toSourceWorkout(route = null) }, tally, foreground, streamsOnly = true)
@@ -467,14 +508,12 @@ class HealthSync @Inject constructor(
         /** How far before the last successful sync a re-read starts once change tokens have expired. */
         val EXPIRED_TOKEN_MARGIN: Duration = Duration.ofDays(30)
 
+        /** The channels whose records are read as part of a workout (and heart rate of a night), never on their own. */
+        private val STREAM_CHANNELS =
+            setOf(ChangeChannel.HEART_RATE, ChangeChannel.SPEED, ChangeChannel.DISTANCE, ChangeChannel.STEPS)
+
         /** The channels whose records make up a stored workout. */
-        private val WORKOUT_CHANNELS = setOf(
-            ChangeChannel.WORKOUTS,
-            ChangeChannel.HEART_RATE,
-            ChangeChannel.SPEED,
-            ChangeChannel.DISTANCE,
-            ChangeChannel.STEPS,
-        )
+        private val WORKOUT_CHANNELS = STREAM_CHANNELS + ChangeChannel.WORKOUTS
 
         /** How far back to read daily values for data types granted after the first import. */
         val DAILY_HISTORY: Duration = Duration.ofDays(400)

@@ -1,6 +1,5 @@
 package app.pacinglab.core.designsystem.chart
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
@@ -30,6 +31,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -80,30 +82,9 @@ fun HeartRateChart(
     var scrubbed by remember(heartRate) { mutableStateOf<Int?>(null) }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (scrubbable) {
-            val index = scrubbed
-            val text = if (index == null) {
-                stringResource(R.string.hr_chart_hint)
-            } else {
-                val bpm = heartRate.bpm[index]
-                val zone = zones.indexOf(bpm)
-                stringResource(
-                    R.string.hr_chart_readout,
-                    DateTimeFormatter.ofPattern("HH:mm:ss").withZone(zoneId).format(Instant.ofEpochMilli(heartRate.times[index])),
-                    bpm,
-                    zoneNumber(zone),
-                    stringResource(zones.model.zoneName(zone)),
-                )
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-                color = if (index == null) muted else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-        }
+        if (scrubbable) Readout(heartRate, zones, zoneId, scrubbed = { scrubbed })
         val axisWidth = 32.dp
-        Canvas(
+        Spacer(
             Modifier
                 .fillMaxWidth()
                 .height(height)
@@ -132,90 +113,130 @@ fun HeartRateChart(
                     } else {
                         Modifier
                     },
-                ),
-        ) {
-            val plotWidth = size.width - axisWidth.toPx()
-            val axisHeight = 18.dp.toPx()
-            val plotHeight = size.height - axisHeight
-            var low = heartRate.bpm.min().toDouble()
-            var high = heartRate.bpm.max().toDouble()
-            // Reach for the nearest boundary just outside the data, so that a session in one zone still
-            // shows how far it sat from the next.
-            val floors = zones.zones.drop(1).map { it.lowerBpm.toDouble() }
-            floors.firstOrNull { it > high && it - high <= BOUNDARY_REACH }?.let { high = it }
-            floors.lastOrNull { it < low && low - it <= BOUNDARY_REACH }?.let { low = it }
-            low = floor(low - PADDING_BPM)
-            high = ceil(high + PADDING_BPM)
-            fun x(t: Long) = ((t - start).toDouble() / (end - start).coerceAtLeast(1) * plotWidth).toFloat()
-            fun y(v: Double) = ((high - v) / (high - low) * plotHeight).toFloat()
+                )
+                .drawWithCache {
+                    // The line of a night or a long run has thousands of points: it is laid out once per size, and a finger moving
+                    // over the chart only draws the result again.
+                    val plotWidth = size.width - axisWidth.toPx()
+                    val plotHeight = size.height - 18.dp.toPx()
+                    var low = heartRate.bpm.min().toDouble()
+                    var high = heartRate.bpm.max().toDouble()
+                    // Reach for the nearest boundary just outside the data, so that a session in one zone still
+                    // shows how far it sat from the next.
+                    val floors = zones.zones.drop(1).map { it.lowerBpm.toDouble() }
+                    floors.firstOrNull { it > high && it - high <= BOUNDARY_REACH }?.let { high = it }
+                    floors.lastOrNull { it < low && low - it <= BOUNDARY_REACH }?.let { low = it }
+                    low = floor(low - PADDING_BPM)
+                    high = ceil(high + PADDING_BPM)
+                    fun x(t: Long) = ((t - start).toDouble() / (end - start).coerceAtLeast(1) * plotWidth).toFloat()
+                    fun y(v: Double) = ((high - v) / (high - low) * plotHeight).toFloat()
 
-            // Faint zone bands, then the boundaries as dotted lines with their heart rate.
-            zones.zones.forEachIndexed { i, zone ->
-                val from = if (i == 0) low else maxOf(zone.lowerBpm.toDouble(), low)
-                val to = minOf(zones.upperBpm(i)?.toDouble() ?: high, high)
-                if (to > from) drawRect(zoneFills[i].copy(alpha = ZONE_BAND_ALPHA), Offset(0f, y(to)), Size(plotWidth, y(from) - y(to)))
-            }
-            val dots = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))
-            // Labels from the top down; one that would overlap the label above it is left out.
-            var labelsFree = 0f
-            for (floor in floors.reversed()) {
-                if (floor <= low || floor >= high) continue
-                drawLine(colors.baseline, Offset(0f, y(floor)), Offset(plotWidth, y(floor)), 1.dp.toPx(), pathEffect = dots)
-                val layout = measurer.measure(floor.toInt().toString(), labelStyle)
-                val top = (y(floor) - layout.size.height / 2).coerceIn(0f, plotHeight - layout.size.height)
-                if (top >= labelsFree) {
-                    drawText(layout, topLeft = Offset(plotWidth + 6.dp.toPx(), top))
-                    labelsFree = top + layout.size.height
-                }
-            }
+                    val texts = mutableListOf<Pair<TextLayoutResult, Offset>>()
+                    // Labels from the top down; one that would overlap the label above it is left out.
+                    val boundaries = floors.reversed().filter { it > low && it < high }
+                    var labelsFree = 0f
+                    for (floor in boundaries) {
+                        val layout = measurer.measure(floor.toInt().toString(), labelStyle)
+                        val top = (y(floor) - layout.size.height / 2).coerceIn(0f, plotHeight - layout.size.height)
+                        if (top >= labelsFree) {
+                            texts += layout to Offset(plotWidth + 6.dp.toPx(), top)
+                            labelsFree = top + layout.size.height
+                        }
+                    }
+                    val paths = zonePaths(heartRate, zones, ::x, ::y)
+                    // Clock times along the bottom.
+                    val ticks = mutableListOf<Float>()
+                    val step = TICK_MINUTES.firstOrNull { (end - start) / (it * MINUTE) <= MAX_TICKS } ?: TICK_MINUTES.last()
+                    var tick = (start / (step * MINUTE) + 1) * step * MINUTE
+                    var free = 0f
+                    while (tick < end) {
+                        val layout = measurer.measure(clock.format(Instant.ofEpochMilli(tick)), labelStyle)
+                        val left = x(tick) - layout.size.width / 2
+                        if (left >= free && left + layout.size.width <= plotWidth) {
+                            ticks += x(tick)
+                            texts += layout to Offset(left, size.height - layout.size.height)
+                            free = left + layout.size.width + 8.dp.toPx()
+                        }
+                        tick += step * MINUTE
+                    }
+                    val dots = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))
+                    val hairline = 1.dp.toPx()
+                    val line = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
 
-            // The line, one path per zone so that each stretch takes its zone's colour.
-            val paths = List(zones.size) { Path() }
-            var previous: Offset? = null
-            var previousZone = -1
-            for (k in 0 until heartRate.size) {
-                val point = Offset(x(heartRate.times[k]), y(heartRate.bpm[k].toDouble()))
-                val zone = zones.indexOf(heartRate.bpm[k])
-                val joined = k > 0 && heartRate.times[k] - heartRate.times[k - 1] <= MAX_GAP_MILLIS
-                if (!joined || previous == null) {
-                    paths[zone].moveTo(point.x, point.y)
-                } else {
-                    if (zone != previousZone) paths[zone].moveTo(previous.x, previous.y)
-                    paths[zone].lineTo(point.x, point.y)
-                }
-                previous = point
-                previousZone = zone
-            }
-            paths.forEachIndexed { i, path ->
-                drawPath(path, zoneFills[i], style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
+                    onDrawBehind {
+                        // Faint zone bands, then the boundaries as dotted lines with their heart rate.
+                        zones.zones.forEachIndexed { i, zone ->
+                            val from = if (i == 0) low else maxOf(zone.lowerBpm.toDouble(), low)
+                            val to = minOf(zones.upperBpm(i)?.toDouble() ?: high, high)
+                            val fill = zoneFills[i].copy(alpha = ZONE_BAND_ALPHA)
+                            if (to > from) drawRect(fill, Offset(0f, y(to)), Size(plotWidth, y(from) - y(to)))
+                        }
+                        for (floor in boundaries) {
+                            drawLine(colors.baseline, Offset(0f, y(floor)), Offset(plotWidth, y(floor)), hairline, pathEffect = dots)
+                        }
+                        paths.forEachIndexed { i, path -> drawPath(path, zoneFills[i], style = line) }
+                        drawLine(colors.baseline, Offset(0f, plotHeight), Offset(plotWidth, plotHeight), hairline)
+                        for (at in ticks) drawLine(colors.baseline, Offset(at, plotHeight), Offset(at, plotHeight + 4.dp.toPx()), hairline)
+                        for ((layout, at) in texts) drawText(layout, topLeft = at)
 
-            // Clock times along the bottom.
-            drawLine(colors.baseline, Offset(0f, plotHeight), Offset(plotWidth, plotHeight), 1.dp.toPx())
-            val step = TICK_MINUTES.firstOrNull { (end - start) / (it * MINUTE) <= MAX_TICKS } ?: TICK_MINUTES.last()
-            var tick = (start / (step * MINUTE) + 1) * step * MINUTE
-            var free = 0f
-            while (tick < end) {
-                val layout = measurer.measure(clock.format(Instant.ofEpochMilli(tick)), labelStyle)
-                val left = x(tick) - layout.size.width / 2
-                if (left >= free && left + layout.size.width <= plotWidth) {
-                    drawLine(colors.baseline, Offset(x(tick), plotHeight), Offset(x(tick), plotHeight + 4.dp.toPx()), 1.dp.toPx())
-                    drawText(layout, topLeft = Offset(left, size.height - layout.size.height))
-                    free = left + layout.size.width + 8.dp.toPx()
-                }
-                tick += step * MINUTE
-            }
-
-            scrubbed?.let { index ->
-                val cx = x(heartRate.times[index])
-                drawLine(muted, Offset(cx, 0f), Offset(cx, plotHeight), 1.dp.toPx())
-                val center = Offset(cx, y(heartRate.bpm[index].toDouble()))
-                drawCircle(colors.grid, 5.dp.toPx(), center)
-                drawCircle(zoneFills[zones.indexOf(heartRate.bpm[index])], 3.5.dp.toPx(), center)
-            }
-        }
+                        scrubbed?.let { index ->
+                            val cx = x(heartRate.times[index])
+                            drawLine(muted, Offset(cx, 0f), Offset(cx, plotHeight), hairline)
+                            val center = Offset(cx, y(heartRate.bpm[index].toDouble()))
+                            drawCircle(colors.grid, 5.dp.toPx(), center)
+                            drawCircle(zoneFills[zones.indexOf(heartRate.bpm[index])], 3.5.dp.toPx(), center)
+                        }
+                    }
+                },
+        )
         if (showLegend) ZoneLegend(zones)
     }
+}
+
+/** The time, heart rate and zone under the finger; read here so that touching the chart composes nothing else again. */
+@Composable
+private fun Readout(heartRate: HeartRateSeries, zones: ZoneSet, zoneId: ZoneId, scrubbed: () -> Int?) {
+    val index = scrubbed()
+    val text = if (index == null) {
+        stringResource(R.string.hr_chart_hint)
+    } else {
+        val bpm = heartRate.bpm[index]
+        val zone = zones.indexOf(bpm)
+        stringResource(
+            R.string.hr_chart_readout,
+            DateTimeFormatter.ofPattern("HH:mm:ss").withZone(zoneId).format(Instant.ofEpochMilli(heartRate.times[index])),
+            bpm,
+            zoneNumber(zone),
+            stringResource(zones.model.zoneName(zone)),
+        )
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+        color = if (index == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+    )
+}
+
+/** The heart rate line, one path per zone so that each stretch takes its zone's colour. */
+private fun zonePaths(heartRate: HeartRateSeries, zones: ZoneSet, x: (Long) -> Float, y: (Double) -> Float): List<Path> {
+    val paths = List(zones.size) { Path() }
+    var previous: Offset? = null
+    var previousZone = -1
+    for (k in 0 until heartRate.size) {
+        val point = Offset(x(heartRate.times[k]), y(heartRate.bpm[k].toDouble()))
+        val zone = zones.indexOf(heartRate.bpm[k])
+        val joined = k > 0 && heartRate.times[k] - heartRate.times[k - 1] <= MAX_GAP_MILLIS
+        if (!joined || previous == null) {
+            paths[zone].moveTo(point.x, point.y)
+        } else {
+            if (zone != previousZone) paths[zone].moveTo(previous.x, previous.y)
+            paths[zone].lineTo(point.x, point.y)
+        }
+        previous = point
+        previousZone = zone
+    }
+    return paths
 }
 
 /** The zones with their colours, easiest first. */

@@ -21,6 +21,7 @@ import app.pacinglab.core.model.source.ChangeChannel
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.containsExactlyInAnyOrder
+import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -161,7 +162,7 @@ class HealthSyncTest {
 
         source.deleteWorkoutSilently("vanished")
         source.deleteWorkoutSilently("ancient")
-        source.expireNextToken = true
+        source.expireToken(ChangeChannel.WORKOUTS)
         sync.sync()
 
         // Outside the re-read window nothing can be known, so "ancient" stays.
@@ -334,6 +335,42 @@ class HealthSyncTest {
 
         assertThat(source.workoutReads > reads).isTrue()
         assertThat(stored()).containsExactly("a")
+    }
+
+    @Test
+    fun `a workout is read once however many of its streams changed`() = runTest {
+        source.addWorkout(workout("old", daysAgo = 2))
+        sync.sync()
+        val all = arrayOf(ChangeChannel.HEART_RATE, ChangeChannel.SPEED, ChangeChannel.DISTANCE, ChangeChannel.STEPS)
+        val heartRate = { daysAgo: Long -> HeartRateSeries.of(now.minus(Duration.ofDays(daysAgo)).toEpochMilli() to 150) }
+        // The watch syncs: a new run with every stream, and late streams for the older one.
+        source.addWorkout(workout("new", daysAgo = 1))
+        source.replaceStreams("new", WorkoutStreams.EMPTY.copy(heartRate = heartRate(1)), *all)
+        source.replaceStreams("old", WorkoutStreams.EMPTY.copy(heartRate = heartRate(2)), *all)
+        val before = source.streamReads
+
+        sync.sync()
+
+        assertThat(source.streamReads - before).isEqualTo(2)
+        assertThat(workouts.streams(HealthSync.workoutId("new")).heartRate.size).isEqualTo(1)
+        assertThat(workouts.streams(HealthSync.workoutId("old")).heartRate.size).isEqualTo(1)
+        // The list has been worked through: the next sync has nothing left to read.
+        sync.sync()
+        assertThat(source.streamReads - before).isEqualTo(2)
+    }
+
+    @Test
+    fun `streams that could not be read are tried again by the next sync`() = runTest {
+        source.addWorkout(workout("a", daysAgo = 1))
+        sync.sync()
+        val start = now.minus(Duration.ofDays(1))
+        source.replaceStreams("a", WorkoutStreams.EMPTY.copy(heartRate = HeartRateSeries.of(start.toEpochMilli() to 150)))
+        source.failNextStreams = true
+
+        assertThat(sync.sync().errors).hasSize(1)
+        assertThat(sync.sync().errors).isEmpty()
+
+        assertThat(workouts.streams(HealthSync.workoutId("a")).heartRate.size).isEqualTo(1)
     }
 
     @Test
