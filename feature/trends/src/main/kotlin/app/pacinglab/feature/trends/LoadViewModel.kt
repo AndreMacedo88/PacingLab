@@ -6,7 +6,7 @@ import app.pacinglab.core.analytics.load.FitnessModel
 import app.pacinglab.core.analytics.load.FormDay
 import app.pacinglab.core.analytics.load.IntensityFocus
 import app.pacinglab.core.analytics.load.LoadBand
-import app.pacinglab.core.analytics.load.RunningWeek
+import app.pacinglab.core.analytics.load.RunningDistance
 import app.pacinglab.core.analytics.load.TrainingLoads
 import app.pacinglab.core.analytics.load.TrainingStatus
 import app.pacinglab.core.analytics.load.WeekSummary
@@ -20,7 +20,6 @@ import app.pacinglab.core.data.repository.TrainingStatusRepository
 import app.pacinglab.core.data.repository.UserPreferencesRepository
 import app.pacinglab.core.data.repository.WorkoutRepository
 import app.pacinglab.core.data.sync.SyncScheduler
-import app.pacinglab.core.model.Sport
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,7 +46,7 @@ sealed interface LoadUiState {
      * @property status today's training status; null with too little history.
      * @property focus the intensity focus of the last four weeks; null with too little endurance training.
      * @property loadBands the load that builds fitness in each of [weeks], by Monday.
-     * @property running running distance of the latest weeks against the athlete's tolerance, newest first.
+     * @property running running distance of the latest weeks and the longest run the next is held against.
      * @property fiveZones the weekly table splits time over the five zones rather than the three.
      */
     data class Loaded(
@@ -58,7 +57,7 @@ sealed interface LoadUiState {
         val status: TrainingStatus? = null,
         val focus: IntensityFocus? = null,
         val loadBands: Map<LocalDate, LoadBand> = emptyMap(),
-        val running: List<RunningWeek> = emptyList(),
+        val running: RunningDistance = RunningDistance(emptyList(), null),
         val fiveZones: Boolean = true,
     ) : LoadUiState
 }
@@ -85,9 +84,8 @@ class LoadViewModel @Inject constructor(
         repository.observeWorkoutLoads(),
         dashboards.layout(Dashboard.LOAD),
         standing,
-        preferences.preferences.map { it.runningIncreasePercent }.distinctUntilChanged(),
         sessionOf,
-    ) { loads, layout, (status, focus), increase, sessions ->
+    ) { loads, layout, (status, focus), sessions ->
         val today = LocalDate.now(clock)
         val days = FitnessModel.series(TrainingLoads.daily(loads), until = today)
         if (days.isEmpty() && loads.isNotEmpty()) {
@@ -102,12 +100,7 @@ class LoadViewModel @Inject constructor(
                 status = status,
                 focus = focus,
                 loadBands = WeeklyTargets.loadBands(days, weeks.map { it.start }),
-                running = WeeklyTargets.runningWeeks(
-                    loads.filter { it.sport == Sport.RUN }.mapNotNull { load -> load.distanceMeters?.let { load.date to it } },
-                    until = today,
-                    count = RUNNING_WEEKS,
-                    tolerance = 1 + increase / 100.0,
-                ),
+                running = RunningDistance.of(loads, until = today, count = RUNNING_WEEKS),
             )
         }
     }

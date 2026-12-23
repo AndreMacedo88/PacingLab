@@ -38,15 +38,25 @@ class IntensityFocusTest {
     }
 
     @Test
-    fun `threshold heavy training is short of easy time`() {
+    fun `threshold heavy training is short of easy time, not over on threshold work`() {
         val loads = (0L until 28L step 2).map { load(it, below = 25, between = 25, above = 10) }
 
         val focus = IntensityFocus.of(loads, today)!!
 
         assertThat(focus.share(IntensityDomain.BELOW_VT1).standing).isEqualTo(FocusStanding.SHORT)
-        assertThat(focus.share(IntensityDomain.VT1_TO_VT2).standing).isEqualTo(FocusStanding.OVER)
+        assertThat(focus.share(IntensityDomain.VT1_TO_VT2).standing).isNull()
         assertThat(focus.mainGap!!.domain).isEqualTo(IntensityDomain.BELOW_VT1)
         assertThat(focus.model).isEqualTo(DistributionModel.THRESHOLD)
+    }
+
+    @Test
+    fun `a pyramidal month with much tempo work and enough easy running has no gap`() {
+        val loads = (0L until 28L step 2).map { load(it, below = 71, between = 24, above = 5) }
+
+        val focus = IntensityFocus.of(loads, today)!!
+
+        assertThat(focus.mainGap).isNull()
+        assertThat(focus.model).isEqualTo(DistributionModel.PYRAMIDAL)
     }
 
     @Test

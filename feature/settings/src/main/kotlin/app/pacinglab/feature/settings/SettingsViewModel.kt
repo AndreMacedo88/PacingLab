@@ -113,8 +113,6 @@ class SettingsViewModel @Inject constructor(
 
     fun setFreeDays(days: Set<DayOfWeek>) = launch { repository.setFreeDays(days) }
 
-    fun setRunningIncrease(percent: Int) = launch { repository.setRunningIncreasePercent(percent) }
-
     fun setHeatAdjustment(on: Boolean) = launch { repository.setHeatAdjustment(on) }
 
     /** Saves the widget's measures and redraws it. */

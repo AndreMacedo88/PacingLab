@@ -26,10 +26,11 @@ enum class DistributionModel {
     HIGH_INTENSITY,
 }
 
-/** One domain's share of endurance training time with its target band. */
-data class DomainShare(val domain: IntensityDomain, val millis: Long, val share: Double, val target: ClosedFloatingPointRange<Double>) {
-    val standing: FocusStanding
+/** One domain's share of endurance training time with its target band; null where the evidence supports none. */
+data class DomainShare(val domain: IntensityDomain, val millis: Long, val share: Double, val target: ClosedFloatingPointRange<Double>?) {
+    val standing: FocusStanding?
         get() = when {
+            target == null -> null
             share < target.start -> FocusStanding.SHORT
             share > target.endInclusive -> FocusStanding.OVER
             else -> FocusStanding.IN_BAND
@@ -40,9 +41,10 @@ data class DomainShare(val domain: IntensityDomain, val millis: Long, val share:
  * How four weeks of endurance training split across the intensity domains, against target bands.
  * Garmin's load focus shows the same idea with its own, unpublished bands; these come from the
  * distributions of successful endurance athletes, which are pyramidal or polarized (Seiler 2010;
- * Stöggl and Sperlich 2015; Kenneally 2018): 70 to 90 % of the time below the first threshold, at most
- * a quarter between the thresholds, and 5 to 20 % above the second. Time in zones is measured from heart
- * rate, which lags at the start of reps; runs and rides count, gym and other sessions do not.
+ * Stöggl and Sperlich 2015; Kenneally 2018): 70 to 90 % of the time below the first threshold and 5 to 20 %
+ * above the second. The time between the thresholds has no band: pyramidal training, with more of it, does
+ * as well overall as polarized training (Rosenblat 2025). Time in zones is measured from heart rate, which
+ * lags at the start of reps; runs and rides count, gym and other sessions do not.
  *
  * @property model the distribution's shape by Treff's rules (2019): polarized when zone 1 > zone 3 >
  *   zone 2 and the polarization index log10(z1 / z2 x z3 x 100) is above 2; pyramidal when zone 1 > zone 2
@@ -59,8 +61,8 @@ data class IntensityFocus(
 
     /** The domain furthest outside its band, or null when all are within. */
     val mainGap: DomainShare?
-        get() = shares.filter { it.standing != FocusStanding.IN_BAND }.maxByOrNull {
-            maxOf(it.target.start - it.share, it.share - it.target.endInclusive)
+        get() = shares.filter { it.target != null && it.standing != FocusStanding.IN_BAND }.maxByOrNull {
+            maxOf(it.target!!.start - it.share, it.share - it.target.endInclusive)
         }
 
     companion object {
@@ -68,7 +70,6 @@ data class IntensityFocus(
 
         val TARGETS = mapOf(
             IntensityDomain.BELOW_VT1 to 0.70..0.90,
-            IntensityDomain.VT1_TO_VT2 to 0.0..0.25,
             IntensityDomain.ABOVE_VT2 to 0.05..0.20,
         )
 
@@ -105,7 +106,7 @@ data class IntensityFocus(
             return IntensityFocus(
                 from = from,
                 until = until,
-                shares = IntensityDomain.entries.map { DomainShare(it, millis[it.ordinal], fractions[it.ordinal], TARGETS.getValue(it)) },
+                shares = IntensityDomain.entries.map { DomainShare(it, millis[it.ordinal], fractions[it.ordinal], TARGETS[it]) },
                 polarizationIndex = index,
                 model = model,
             )

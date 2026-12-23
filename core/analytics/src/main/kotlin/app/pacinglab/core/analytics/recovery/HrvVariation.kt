@@ -7,9 +7,10 @@ import kotlin.math.sqrt
 /**
  * How much nightly HRV varied over the last week: the coefficient of variation of ln(RMSSD) over seven
  * days, in per cent (Plews 2012, 2013; used by HRV4Training next to the 7-day mean). A mean that holds
- * while the variation rises points to a disturbed balance (hard training, illness, travel). In elite
- * triathletes a falling mean with a shrinking variation preceded non-functional overreaching (Plews
- * 2012), so the direction alone is not a verdict; the athlete's own usual range is the reference.
+ * while the variation rises points to a disturbed balance (hard training, illness, travel). In a comparison
+ * of two elite triathletes, the one who became overreached showed a falling mean with a shrinking variation
+ * first (Plews 2012): a case, not a rule. The direction alone is no verdict; the athlete's own usual range is
+ * the reference.
  *
  * @property percent the week's coefficient of variation.
  * @property range the 10th to 90th percentile of the weekly values of the previous [BASELINE_DAYS] days;

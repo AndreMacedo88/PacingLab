@@ -31,25 +31,6 @@ class WeeklyTargetsTest {
     }
 
     @Test
-    fun `running tolerance is 30 percent over the four weeks before`() {
-        val runs = listOf(
-            monday to 15_000.0,
-            monday.minusWeeks(1) to 10_000.0,
-            monday.minusWeeks(2) to 8_000.0,
-            monday.minusWeeks(3) to 12_000.0,
-            monday.minusWeeks(4) to 10_000.0,
-        )
-
-        val weeks = WeeklyTargets.runningWeeks(runs, until = monday.plusDays(3), count = 6)
-
-        assertThat(weeks.first().km).isCloseTo(15.0, 1e-9)
-        assertThat(weeks.first().usualKm!!).isCloseTo(10.0, 1e-9)
-        assertThat(weeks.first().toleranceKm!!).isCloseTo(13.0, 1e-9)
-        assertThat(weeks.first().above).isEqualTo(true)
-        assertThat(weeks.last().toleranceKm).isNull()
-    }
-
-    @Test
     fun `a day takes the colour of its hardest meaningful intensity`() {
         assertThat(TrainingCalendar.dominant(longArrayOf(70, 10, 20))).isEqualTo(IntensityDomain.ABOVE_VT2)
         assertThat(TrainingCalendar.dominant(longArrayOf(70, 25, 5))).isEqualTo(IntensityDomain.VT1_TO_VT2)

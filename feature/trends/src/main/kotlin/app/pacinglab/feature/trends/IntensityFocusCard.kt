@@ -34,8 +34,8 @@ import app.pacinglab.core.model.ZoneModel
 import kotlin.math.roundToInt
 
 /**
- * Four weeks of endurance training split across the three intensity domains, each against the band
- * successful endurance athletes train in, with the shape of the distribution and its biggest gap.
+ * Four weeks of endurance training split across the three intensity domains, the lowest and the highest against
+ * the band successful endurance athletes train in, with the shape of the distribution and its biggest gap.
  */
 @Composable
 internal fun IntensityFocusCard(focus: IntensityFocus?, modifier: Modifier = Modifier) {
@@ -83,8 +83,9 @@ internal fun IntensityFocusCard(focus: IntensityFocus?, modifier: Modifier = Mod
 private fun DomainRow(share: DomainShare, color: Color, modifier: Modifier = Modifier) {
     val name = stringResource(ZoneModel.POLARIZED_THREE.zoneName(share.domain.ordinal))
     val percent = (share.share * 100).roundToInt()
-    val target =
-        stringResource(R.string.focus_target, (share.target.start * 100).roundToInt(), (share.target.endInclusive * 100).roundToInt())
+    val target = share.target?.let {
+        stringResource(R.string.focus_target, (it.start * 100).roundToInt(), (it.endInclusive * 100).roundToInt())
+    } ?: stringResource(R.string.focus_no_target)
     val track = MaterialTheme.colorScheme.surfaceVariant
     val band = color.copy(alpha = BAND_ALPHA)
     val ring = MaterialTheme.colorScheme.surfaceContainerLow
@@ -98,7 +99,7 @@ private fun DomainRow(share: DomainShare, color: Color, modifier: Modifier = Mod
                 style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
                 modifier = Modifier.weight(1f),
             )
-            StandingPill(share.standing)
+            share.standing?.let { StandingPill(it) }
         }
         // As the sleep quality bars: the track is 0-100 %, the target band is shaded in the zone's colour and
         // the share is a dot in that colour, so the band stays visible wherever the share lies.
@@ -108,12 +109,9 @@ private fun DomainRow(share: DomainShare, color: Color, modifier: Modifier = Mod
             val radius = CornerRadius(height / 2)
             fun x(share: Double) = (share.coerceIn(0.0, 1.0) * size.width).toFloat()
             drawRoundRect(track, Offset(0f, top), Size(size.width, height), radius)
-            drawRoundRect(
-                band,
-                Offset(x(share.target.start), top),
-                Size(x(share.target.endInclusive) - x(share.target.start), height),
-                radius,
-            )
+            share.target?.let {
+                drawRoundRect(band, Offset(x(it.start), top), Size(x(it.endInclusive) - x(it.start), height), radius)
+            }
             val center = Offset(x(share.share).coerceIn(8.dp.toPx(), size.width - 8.dp.toPx()), size.height / 2)
             drawCircle(ring, 8.dp.toPx(), center)
             drawCircle(color, 6.dp.toPx(), center)

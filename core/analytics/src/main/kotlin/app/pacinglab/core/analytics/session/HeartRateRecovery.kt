@@ -16,7 +16,8 @@ data class RepRecovery(val dropBpm: Double, val reps: Int, val peakHr: Int)
 /**
  * Heart rate recovery (HRR) after a rep: the drop from the rep's peak to the heart rate one minute
  * later, the standard measure of how quickly the parasympathetic nervous system takes over after
- * effort (Cole 1999; review by Daanen 2012). Within a session it tells reps apart: heart rate that falls
+ * effort (Cole 1999; review by Daanen 2012). Over weeks a faster drop comes with better fitness but also with
+ * functional overreaching (Aubry 2015; Bellenger 2016), so a trend needs reading next to form. Within a session it tells reps apart: heart rate that falls
  * more slowly after a rep than after the earlier ones is a sign of accumulating fatigue.
  *
  * Wrist sensors lag, so the peak is looked for from [PEAK_BEFORE_SECONDS] before the rep ends to

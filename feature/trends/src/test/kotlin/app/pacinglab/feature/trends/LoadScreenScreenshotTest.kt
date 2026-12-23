@@ -20,6 +20,7 @@ import app.pacinglab.core.analytics.load.FitnessModel
 import app.pacinglab.core.analytics.load.IntensityDomain
 import app.pacinglab.core.analytics.load.IntensityFocus
 import app.pacinglab.core.analytics.load.LoadScores
+import app.pacinglab.core.analytics.load.RunningDistance
 import app.pacinglab.core.analytics.load.TrainingCalendar
 import app.pacinglab.core.analytics.load.TrainingLoads
 import app.pacinglab.core.analytics.load.TrainingStatus
@@ -123,7 +124,7 @@ class LoadScreenScreenshotTest {
             FitnessModel.series(TrainingLoads.daily(loads), until = today),
             TrainingLoads.weeks(loads, until = today, count = 8).map { it.start },
         ),
-        running = WeeklyTargets.runningWeeks(loads.map { it.date to it.distanceMeters!! }, until = today, count = 12),
+        running = RunningDistance.of(loads, until = today, count = 12),
     )
 
     @Test
@@ -163,7 +164,7 @@ class LoadScreenScreenshotTest {
         compose.onNode(androidx.compose.ui.test.hasContentDescription(fitness)).assertExists()
     }
 
-    /** The weekly table with its load band and running tolerance, large enough to read. */
+    /** The weekly table with its load band and the running distance, large enough to read. */
     @Test
     @Config(qualifiers = "w384dp-h1100dp-xxhdpi")
     fun weeksAndRunning() {
@@ -174,6 +175,22 @@ class LoadScreenScreenshotTest {
                         WeeksCard(loaded.weeks, today, Locale.UK, bands = loaded.loadBands, fiveZones = true)
                         RunningVolumeCard(loaded.running, today, Locale.UK)
                     }
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+
+    /** A run a third longer than any of the month before: it is named, and its week's bar turns orange. */
+    @Test
+    @Config(qualifiers = "w384dp-h832dp-xxhdpi")
+    fun runWellOverTheLongest() {
+        val long = loads.first { it.date.isBefore(today.minusDays(20)) }
+            .let { it.copy(workoutId = "long", date = today.minusDays(1), distanceMeters = 26_000.0) }
+        compose.setContent {
+            PacingLabTheme {
+                Surface {
+                    RunningVolumeCard(RunningDistance.of(loads + long, today, count = 12), today, Locale.UK, Modifier.padding(16.dp))
                 }
             }
         }
@@ -211,7 +228,7 @@ class LoadScreenScreenshotTest {
         val hour = 3_600_000L
         val shares = listOf(0.30 to 4L, 0.38 to 5L, 0.32 to 4L).mapIndexed { i, (share, hours) ->
             val domain = IntensityDomain.entries[i]
-            DomainShare(domain, hours * hour, share, IntensityFocus.TARGETS.getValue(domain))
+            DomainShare(domain, hours * hour, share, IntensityFocus.TARGETS[domain])
         }
         val focus = IntensityFocus(today.minusDays(27), today, shares, polarizationIndex = 1.4, model = DistributionModel.THRESHOLD)
         compose.setContent {

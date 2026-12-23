@@ -100,7 +100,9 @@ class HomeAssistantReportTest {
         assertThat(json.getInt("week_load")).isEqualTo(100)
         assertThat(json.getDouble("week_running_km")).isEqualTo(18.0)
         assertThat(json.getInt("week_load_low") < json.getInt("week_load_high")).isTrue()
-        assertThat(json.has("week_running_tolerance_km")).isTrue()
+        assertThat(json.getDouble("longest_run_km")).isEqualTo(9.0)
+        assertThat(json.getDouble("run_limit_km")).isEqualTo(9.9)
+        assertThat(json.getBoolean("week_run_above_limit")).isFalse()
     }
 
     @Test

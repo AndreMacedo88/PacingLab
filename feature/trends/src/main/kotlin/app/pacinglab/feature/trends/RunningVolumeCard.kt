@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -21,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.analytics.load.RunningDistance
 import app.pacinglab.core.analytics.load.RunningWeek
 import app.pacinglab.core.designsystem.component.StatusPill
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
@@ -29,17 +31,18 @@ import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Running distance week by week against the athlete's tolerance (by default 30 % over the four weeks before): this
- * week's distance with its status, and the last weeks as grey bars (blue is a zone on this screen) with
- * the tolerance as a tick above each; a week over its tolerance takes the out-of-range orange.
+ * Running distance week by week, and the longest single run, which is what the next run is held against: a run
+ * more than 10 % longer than any in the 30 days before it is named and turns its week's longest run orange.
+ * The bars are grey, because blue is a zone on this screen; their darker part is the week's longest run.
  */
 @Composable
-internal fun RunningVolumeCard(weeks: List<RunningWeek>, today: LocalDate, locale: Locale, modifier: Modifier = Modifier) {
-    val now = weeks.first()
+internal fun RunningVolumeCard(running: RunningDistance, today: LocalDate, locale: Locale, modifier: Modifier = Modifier) {
+    val now = running.weeks.first()
     TrendCard(
         title = stringResource(R.string.running_title),
         info = stringResource(R.string.running_info),
@@ -53,42 +56,51 @@ internal fun RunningVolumeCard(weeks: List<RunningWeek>, today: LocalDate, local
                     stringResource(R.string.running_km, "%.1f".format(locale, now.km)),
                     style = MaterialTheme.typography.headlineSmall.tabularNumbers(),
                 )
-                Text(
-                    text =
-                    now.toleranceKm?.let { tolerance ->
-                        val usual = now.usualKm!!
-                        stringResource(
-                            R.string.running_tolerance,
-                            "%.1f".format(locale, tolerance),
-                            "%.1f".format(locale, usual),
-                            ((tolerance / usual - 1) * 100).roundToInt(),
-                        )
-                    }
-                        ?: stringResource(R.string.running_no_tolerance),
-                    style = MaterialTheme.typography.bodySmall.tabularNumbers(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
-            if (now.toleranceKm != null) {
-                if (now.above) {
-                    StatusPill(stringResource(R.string.running_above), StatusColors.Warning, PacingLabIcons.ArrowUp)
-                } else {
-                    StatusPill(stringResource(R.string.running_within), StatusColors.Good, PacingLabIcons.CheckCircle)
-                }
+            if (now.spike != null) {
+                StatusPill(stringResource(R.string.running_above), StatusColors.Warning, PacingLabIcons.ArrowUp)
+            } else if (now.compared) {
+                StatusPill(stringResource(R.string.running_within), StatusColors.Good, PacingLabIcons.CheckCircle)
             }
         }
-        RunningChart(weeks.reversed(), today, locale)
+        now.spike?.let { spike ->
+            val weekday = spike.run.date.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+            Text(
+                stringResource(
+                    R.string.running_spike,
+                    weekday,
+                    "%.1f".format(locale, spike.run.km),
+                    (spike.increase!! * 100).roundToInt(),
+                ),
+                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+            )
+        }
+        Text(
+            text = running.limitKm?.let { limit ->
+                stringResource(R.string.running_longest, "%.1f".format(locale, running.longestKm!!), "%.1f".format(locale, limit))
+            } ?: stringResource(R.string.running_no_longest),
+            style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        RunningChart(running.weeks.reversed(), today, locale)
+        Text(
+            stringResource(R.string.running_legend),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
+
+/** How strongly the rest of a week's distance shows behind its longest run. */
+private const val WEEK_ALPHA = 0.4f
 
 @Composable
 private fun RunningChart(weeks: List<RunningWeek>, today: LocalDate, locale: Locale, modifier: Modifier = Modifier) {
     val colors = chartColors()
-    val ink = MaterialTheme.colorScheme.onSurface
     val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val measurer = rememberTextMeasurer()
     val date = remember(locale) { DateTimeFormatter.ofPattern("d MMM", locale) }
-    val high = (weeks.map { it.km } + weeks.mapNotNull { it.toleranceKm }).maxOrNull()?.takeIf { it > 0 } ?: 1.0
+    val high = weeks.maxOfOrNull { it.km }?.takeIf { it > 0 } ?: 1.0
     val description = pluralStringResource(R.plurals.running_chart_description, weeks.size, weeks.size)
     Canvas(modifier.fillMaxWidth().height(120.dp).semantics { contentDescription = description }) {
         val bottom = size.height - 18.dp.toPx()
@@ -98,17 +110,10 @@ private fun RunningChart(weeks: List<RunningWeek>, today: LocalDate, locale: Loc
         drawLine(colors.baseline, Offset(0f, bottom), Offset(size.width, bottom), 1.dp.toPx())
         weeks.forEachIndexed { i, week ->
             val left = i * slot + (slot - barWidth) / 2
-            if (week.km > 0) {
-                drawRoundRect(
-                    if (week.above) colors.outOfRange else colors.muted,
-                    Offset(left, y(week.km)),
-                    Size(barWidth, bottom - y(week.km)),
-                    CornerRadius(3.dp.toPx()),
-                )
-            }
-            week.toleranceKm?.let { tolerance ->
-                drawLine(ink, Offset(left - 2.dp.toPx(), y(tolerance)), Offset(left + barWidth + 2.dp.toPx(), y(tolerance)), 2.dp.toPx())
-            }
+            fun bar(km: Double, color: Color) =
+                drawRoundRect(color, Offset(left, y(km)), Size(barWidth, bottom - y(km)), CornerRadius(3.dp.toPx()))
+            if (week.km > 0) bar(week.km, colors.muted.copy(alpha = WEEK_ALPHA))
+            week.longestKm?.let { bar(it, if (week.spike != null) colors.outOfRange else colors.muted) }
         }
         val first = measurer.measure(date.format(weeks.first().weekStart), style)
         val last = measurer.measure(if (weeks.last().weekStart.plusWeeks(1) > today) "" else date.format(weeks.last().weekStart), style)

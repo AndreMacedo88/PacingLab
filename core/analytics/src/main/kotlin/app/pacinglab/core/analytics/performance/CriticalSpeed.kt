@@ -8,8 +8,10 @@ import java.time.LocalDate
  * is the highest speed at which fatigue does not build up steadily; D' is the fixed distance that can be
  * run above it before exhaustion.
  *
- * The efforts come from training, as in Smyth and Muniz-Pumares (2020): the farthest distance run in
- * 3, 7 and 12 minutes over the last [WINDOW_DAYS] days. They have to be sustained (no recovery inside)
+ * The efforts are the farthest distances run in 3, 7 and 12 minutes over the last [WINDOW_DAYS] days, about
+ * what the 1200, 2400 and 3600 m of the single-visit field test take (Galbraith 2014, ten runners). They come
+ * from training, an idea of Smyth and Muniz-Pumares (2020), who used the fastest paces over 400 m to 5 km in
+ * marathon runners' training. Unlike theirs, the efforts here have to be sustained (no recovery inside)
  * and hard (heart rate above threshold), or the fit describes the training rather than the athlete:
  * the best 12 minutes of an interval session include recoveries and give a far too slow critical
  * speed. A fit is shown only when D' lands in [D_PRIME_RANGE], the span reported for trained and

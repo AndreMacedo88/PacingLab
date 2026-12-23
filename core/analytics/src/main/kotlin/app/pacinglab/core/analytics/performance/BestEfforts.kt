@@ -85,7 +85,7 @@ object BestEfforts {
     /** Durations of the speed-duration curve, seconds. */
     val DURATIONS = listOf(60, 120, 180, 300, 420, 600, 720, 900, 1200, 1800, 2700, 3600, 5400, 7200)
 
-    /** Durations for critical speed: 3, 7 and 12 minutes, as in Smyth and Muniz-Pumares (2020). */
+    /** Durations for critical speed: about those of the 1200, 2400 and 3600 m of Galbraith's field test (2014). */
     val SUSTAINED_DURATIONS = listOf(180, 420, 720)
 
     const val MIN_PEAK_SHARE = 0.75

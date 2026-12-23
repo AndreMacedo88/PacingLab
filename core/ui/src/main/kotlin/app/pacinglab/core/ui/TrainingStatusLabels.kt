@@ -16,7 +16,7 @@ fun TrainingStatusKind.label(): Int = when (this) {
     TrainingStatusKind.RECOVERY -> R.string.training_status_recovery
     TrainingStatusKind.UNPRODUCTIVE -> R.string.training_status_unproductive
     TrainingStatusKind.DETRAINING -> R.string.training_status_detraining
-    TrainingStatusKind.OVERREACHING -> R.string.training_status_overreaching
+    TrainingStatusKind.HIGH_LOAD -> R.string.training_status_high_load
     TrainingStatusKind.STRAINED -> R.string.training_status_strained
 }
 
@@ -29,7 +29,7 @@ fun TrainingStatusKind.detail(): Int = when (this) {
     TrainingStatusKind.RECOVERY -> R.string.training_status_recovery_detail
     TrainingStatusKind.UNPRODUCTIVE -> R.string.training_status_unproductive_detail
     TrainingStatusKind.DETRAINING -> R.string.training_status_detraining_detail
-    TrainingStatusKind.OVERREACHING -> R.string.training_status_overreaching_detail
+    TrainingStatusKind.HIGH_LOAD -> R.string.training_status_high_load_detail
     TrainingStatusKind.STRAINED -> R.string.training_status_strained_detail
 }
 
@@ -39,7 +39,7 @@ fun TrainingStatusKind.icon(): Int = when (this) {
     TrainingStatusKind.PRODUCTIVE, TrainingStatusKind.PEAKING -> PacingLabIcons.ArrowUp
     TrainingStatusKind.MAINTAINING, TrainingStatusKind.RECOVERY -> PacingLabIcons.CheckCircle
     TrainingStatusKind.UNPRODUCTIVE, TrainingStatusKind.DETRAINING -> PacingLabIcons.ArrowDown
-    TrainingStatusKind.OVERREACHING, TrainingStatusKind.STRAINED -> PacingLabIcons.Warning
+    TrainingStatusKind.HIGH_LOAD, TrainingStatusKind.STRAINED -> PacingLabIcons.Warning
 }
 
 /** The icon's colour: good, a caution, or serious. */
@@ -47,7 +47,7 @@ fun TrainingStatusKind.tint(): Color = when (this) {
     TrainingStatusKind.PRODUCTIVE, TrainingStatusKind.PEAKING, TrainingStatusKind.MAINTAINING, TrainingStatusKind.RECOVERY ->
         StatusColors.Good
 
-    TrainingStatusKind.UNPRODUCTIVE, TrainingStatusKind.DETRAINING -> StatusColors.Warning
+    TrainingStatusKind.HIGH_LOAD, TrainingStatusKind.UNPRODUCTIVE, TrainingStatusKind.DETRAINING -> StatusColors.Warning
 
-    TrainingStatusKind.OVERREACHING, TrainingStatusKind.STRAINED -> StatusColors.Serious
+    TrainingStatusKind.STRAINED -> StatusColors.Serious
 }

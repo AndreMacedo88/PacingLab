@@ -154,7 +154,6 @@ fun SettingsSectionRoute(
             },
             onSessionWeather = viewModel::setSessionWeather,
             onFreeDays = viewModel::setFreeDays,
-            onRunningIncrease = viewModel::setRunningIncrease,
             onHeatAdjustment = viewModel::setHeatAdjustment,
             onArrangeWidget = viewModel::arrangeWidget,
             onResetWidget = viewModel::resetWidget,
@@ -188,7 +187,6 @@ class SettingsActions(
     val onGymReminder: (Boolean) -> Unit = {},
     val onSessionWeather: (Boolean) -> Unit = {},
     val onFreeDays: (Set<DayOfWeek>) -> Unit = {},
-    val onRunningIncrease: (Int) -> Unit = {},
     val onHeatAdjustment: (Boolean) -> Unit = {},
     val onArrangeWidget: (List<PlacedCard>) -> Unit = {},
     val onResetWidget: () -> Unit = {},
@@ -303,18 +301,6 @@ fun SettingsSectionScreen(
                             onChange = actions.onGymReminder,
                         )
                     }
-                    tile("running_increase", flashing) {
-                        RangeItem(
-                            title = stringResource(R.string.settings_running_increase),
-                            summary = stringResource(R.string.settings_running_increase_summary),
-                            value = preferences.runningIncreasePercent,
-                            range = UserPreferencesRepository.RUNNING_INCREASE_RANGE,
-                            step = RUNNING_INCREASE_STEP,
-                            format = { stringResource(R.string.settings_percent, it) },
-                            onChange = actions.onRunningIncrease,
-                            default = UserPreferencesRepository.DEFAULT_RUNNING_INCREASE,
-                        )
-                    }
                     tile("heat", flashing) {
                         SwitchItem(
                             title = stringResource(R.string.settings_heat),
@@ -409,7 +395,7 @@ fun SettingsSectionScreen(
  */
 internal val SETTINGS_ON_PAGE: Map<SettingsSection, List<String>> = mapOf(
     SettingsSection.PROFILE to listOf("sex", "birth_date", "physiology"),
-    SettingsSection.TRAINING to listOf("merge_gap", "strength_in_load", "gym_reminder", "running_increase", "heat"),
+    SettingsSection.TRAINING to listOf("merge_gap", "strength_in_load", "gym_reminder", "heat"),
     SettingsSection.SLEEP to listOf("sleep_need", "free_days", "morning_reminder", "morning_fallback"),
     SettingsSection.APPEARANCE to listOf("theme", "dark_mode", "depth", "speed", "route_coloring"),
     SettingsSection.DATA to listOf("data_sources", "session_weather", "backup", "restore"),
@@ -754,7 +740,6 @@ private fun WidgetChart.label(): Int = when (this) {
 
 /** Never joined up to half an hour apart: beyond that, workouts of one sport are separate sessions. */
 private val MERGE_GAP_MINUTES = 0..30
-private const val RUNNING_INCREASE_STEP = 5
 private val SLEEP_NEED_MINUTES = 360..600
 private const val SLEEP_NEED_STEP = 15
 

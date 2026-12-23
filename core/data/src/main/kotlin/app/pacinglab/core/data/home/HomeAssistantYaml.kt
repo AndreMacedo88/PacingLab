@@ -74,7 +74,11 @@ object HomeAssistantYaml {
             "PacingLab week running",
             unit = "km",
             icon = "mdi:shoe-sneaker",
-            attributes = mapOf("tolerance_km" to "week_running_tolerance_km"),
+            attributes = mapOf(
+                "longest_run_km" to "longest_run_km",
+                "run_limit_km" to "run_limit_km",
+                "run_above_limit" to "week_run_above_limit",
+            ),
         ),
         Value(
             "vo2max",

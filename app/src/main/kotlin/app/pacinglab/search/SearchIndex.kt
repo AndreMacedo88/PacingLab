@@ -102,7 +102,7 @@ object SearchIndex {
         load(LoadCardKind.STATUS, "productive", "maintaining", "strained", "detraining", "acwr", "load ratio"),
         load(LoadCardKind.FORM, "ctl", "atl", "tsb", "fitness", "fatigue", "freshness", "banister", "performance management"),
         load(LoadCardKind.WEEKS, "weekly load", "hours", "volume", "time in zones", "trimp", "stress score"),
-        load(LoadCardKind.RUNNING, "mileage", "distance", "km per week", "injury", "ramp", "tolerance"),
+        load(LoadCardKind.RUNNING, "mileage", "distance", "km per week", "longest run", "long run", "injury", "ramp"),
         load(LoadCardKind.FOCUS, "polarized", "80/20", "vt1", "vt2", "intensity distribution", "seiler"),
     )
 
@@ -208,7 +208,6 @@ object SearchIndex {
             "reminder",
             "rpe",
         ),
-        setting(SettingsR.string.settings_running_increase, SettingsSection.TRAINING, "running_increase", "tolerance", "ramp", "mileage"),
         setting(SettingsR.string.settings_heat, SettingsSection.TRAINING, "heat", "heat adjustment", "wbgt", "hot weather"),
         setting(SettingsR.string.settings_sleep_need, SettingsSection.SLEEP, "sleep_need", "hours of sleep", "need"),
         setting(SettingsR.string.settings_free_days, SettingsSection.SLEEP, "free_days", "weekend", "work days"),

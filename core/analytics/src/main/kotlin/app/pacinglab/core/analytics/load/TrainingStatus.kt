@@ -22,8 +22,11 @@ enum class TrainingStatusKind {
     /** Much less training than usual for a while, and fitness falling. */
     DETRAINING,
 
-    /** Load far above the usual: more than the body can absorb for long. */
-    OVERREACHING,
+    /**
+     * Load far above the usual. Garmin's word for it is overreaching, which in sports science means a measured
+     * drop in performance; load alone cannot show one.
+     */
+    HIGH_LOAD,
 
     /** HRV below its normal range while training goes on: a sign of strain. */
     STRAINED,
@@ -64,7 +67,7 @@ data class TrainingStatus(
         }
 
     companion object {
-        /** Load ratio below which a week counts as light, and from which load is very high (Gabbett 2016). */
+        /** Load ratio below which a week counts as light, and above which load is high: PacingLab's own limits. */
         const val LIGHT_BELOW = 0.8
         const val HIGH_ABOVE = 1.5
 
@@ -91,7 +94,7 @@ data class TrainingStatus(
          * the load ratio, the VO2max trend's change over four weeks ([vo2maxChange]) and HRV against its
          * normal range ([hrvBelowNormal], as readiness judges it).
          * - HRV below normal while training: [TrainingStatusKind.STRAINED].
-         * - Ratio above 1.5: [TrainingStatusKind.OVERREACHING].
+         * - Ratio above 1.5: [TrainingStatusKind.HIGH_LOAD].
          * - Ratio below 0.5 and fitness falling over two weeks: [TrainingStatusKind.DETRAINING].
          * - Ratio below 0.8: [TrainingStatusKind.PEAKING] when form is positive, fitness holds 90 % of its
          *   90-day high and VO2max is not falling; else [TrainingStatusKind.RECOVERY].
@@ -111,7 +114,7 @@ data class TrainingStatus(
             val kind = when {
                 hrvBelowNormal == true && ratio >= DETRAINING_BELOW -> TrainingStatusKind.STRAINED
 
-                ratio > HIGH_ABOVE -> TrainingStatusKind.OVERREACHING
+                ratio > HIGH_ABOVE -> TrainingStatusKind.HIGH_LOAD
 
                 ratio < DETRAINING_BELOW && fitnessChange < 0 -> TrainingStatusKind.DETRAINING
 

@@ -68,7 +68,7 @@ class SettingsScreenScreenshotTest {
     @Config(qualifiers = PHONE)
     fun trainingChanged() = capture(
         SettingsSection.TRAINING,
-        preferences.copy(sessionMergeGap = Duration.ofMinutes(12), runningIncreasePercent = 15),
+        preferences.copy(sessionMergeGap = Duration.ofMinutes(12)),
     )
 
     @Test
@@ -192,21 +192,21 @@ class SettingsScreenScreenshotTest {
 
     @Test
     fun theDefaultIsOneTapAway() {
-        var percent: Int? = null
+        var gap: Duration? = null
         compose.setContent {
             PacingLabTheme {
                 SettingsSectionScreen(
                     SettingsSection.TRAINING,
-                    preferences.copy(runningIncreasePercent = 15),
-                    SettingsActions(onRunningIncrease = { percent = it }),
+                    preferences.copy(sessionMergeGap = Duration.ofMinutes(12)),
+                    SettingsActions(onMergeGap = { gap = it }),
                     onBack = {},
                 )
             }
         }
 
-        compose.onNodeWithText("Default: 30 %").performScrollTo().performClick()
+        compose.onNodeWithText("Default: 5 min").performScrollTo().performClick()
 
-        assertThat(percent).isEqualTo(30)
+        assertThat(gap).isEqualTo(Duration.ofMinutes(5))
     }
 
     @Test

@@ -92,8 +92,6 @@ enum class Vo2MaxMethod {
  * @property sessionWeather the weather at the start of each session is looked up when a session opens.
  * @property weeksInFiveZones Trends' weekly table splits time over the five zones rather than the three.
  * @property freeDays days without work or other fixed start, for sleep timing (the mornings of those days).
- * @property runningIncreasePercent how far above the usual weekly running distance a week counts as above
- *   tolerance.
  * @property heatAdjustment per-run VO2max and aerobic efficiency are corrected for heat.
  * @property widgetChart what the home-screen widget charts over the last seven days.
  * @property routeColoring what routes on maps are coloured by, until changed on the full-screen map.
@@ -116,7 +114,6 @@ data class UserPreferences(
     val sessionWeather: Boolean = true,
     val weeksInFiveZones: Boolean = true,
     val freeDays: Set<DayOfWeek> = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY),
-    val runningIncreasePercent: Int = UserPreferencesRepository.DEFAULT_RUNNING_INCREASE,
     val heatAdjustment: Boolean = true,
     val widgetChart: WidgetChart = WidgetChart.READINESS,
     val routeColoring: RouteColoring = RouteColoring.ZONES_FIVE,
@@ -152,7 +149,6 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
             weeksInFiveZones = values[WEEKS_IN_FIVE_ZONES] ?: true,
             freeDays = values[FREE_DAYS]?.mapNotNull { name -> DayOfWeek.entries.firstOrNull { it.name == name } }?.toSet()
                 ?: setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY),
-            runningIncreasePercent = values[RUNNING_INCREASE]?.takeIf { it in RUNNING_INCREASE_RANGE } ?: DEFAULT_RUNNING_INCREASE,
             heatAdjustment = values[HEAT_ADJUSTMENT] ?: true,
             widgetChart = values[WIDGET_CHART]?.let { name ->
                 WidgetChart.entries.firstOrNull { it.name == name }
@@ -239,11 +235,6 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         dataStore.edit { it[FREE_DAYS] = days.mapTo(HashSet()) { day -> day.name } }
     }
 
-    suspend fun setRunningIncreasePercent(percent: Int) {
-        require(percent in RUNNING_INCREASE_RANGE) { "Running increase must be within $RUNNING_INCREASE_RANGE" }
-        dataStore.edit { it[RUNNING_INCREASE] = percent }
-    }
-
     suspend fun setHeatAdjustment(on: Boolean) {
         dataStore.edit { it[HEAT_ADJUSTMENT] = on }
     }
@@ -266,13 +257,6 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
 
     companion object {
         val MAX_MERGE_GAP: Duration = Duration.ofMinutes(60)
-
-        /**
-         * Weekly running increases the tolerance can be set to, in per cent of the usual week. The default is
-         * the one with evidence behind it (Nielsen 2014).
-         */
-        val RUNNING_INCREASE_RANGE = 5..50
-        const val DEFAULT_RUNNING_INCREASE = 30
         val MIN_SLEEP_NEED: Duration = Duration.ofHours(6)
         val MAX_SLEEP_NEED: Duration = Duration.ofHours(10)
         private val SESSION_MERGE_GAP_MINUTES = intPreferencesKey("session_merge_gap_minutes")
@@ -292,7 +276,6 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         private val SESSION_WEATHER = booleanPreferencesKey("session_weather")
         private val WEEKS_IN_FIVE_ZONES = booleanPreferencesKey("trends_weeks_five_zones")
         private val FREE_DAYS = stringSetPreferencesKey("free_days")
-        private val RUNNING_INCREASE = intPreferencesKey("running_increase_percent")
         private val HEAT_ADJUSTMENT = booleanPreferencesKey("heat_adjustment")
         private val WIDGET_CHART = stringPreferencesKey("widget_chart")
         private val ROUTE_COLORING = stringPreferencesKey("route_coloring")

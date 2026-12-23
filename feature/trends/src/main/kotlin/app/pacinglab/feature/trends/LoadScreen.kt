@@ -117,7 +117,7 @@ fun LoadRoute(
 
 /**
  * Training > Load: what the training adds up to, from today's training status (the hero) through fitness and
- * form to the weekly table, running against its tolerance and the intensity focus. Chips under the tabs jump
+ * form to the weekly table, running distance and the intensity focus. Chips under the tabs jump
  * to each card.
  */
 @Composable
@@ -145,7 +145,7 @@ fun LoadScreen(
         it.days.isNotEmpty()
     }?.cards?.filter { it.visible }?.mapNotNull { LoadCardKind.of(it.id) }?.filter { card ->
         when (card) {
-            LoadCardKind.RUNNING -> loaded.running.any { it.km > 0 }
+            LoadCardKind.RUNNING -> loaded.running.weeks.any { it.km > 0 }
             else -> true
         }
     }.orEmpty()

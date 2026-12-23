@@ -38,10 +38,10 @@ class TrainingStatusTest {
     }
 
     @Test
-    fun `a very hard week is overreaching`() {
+    fun `a very hard week is a high load`() {
         val status = TrainingStatus.of(series(recent = 200.0), vo2maxChange = 1.0, hrvBelowNormal = false)!!
 
-        assertThat(status.kind).isEqualTo(TrainingStatusKind.OVERREACHING)
+        assertThat(status.kind).isEqualTo(TrainingStatusKind.HIGH_LOAD)
     }
 
     @Test

@@ -3,6 +3,7 @@ package app.pacinglab.core.data.home
 import app.pacinglab.core.analytics.alertness.AlertnessHistory
 import app.pacinglab.core.analytics.alertness.AlertnessLevel
 import app.pacinglab.core.analytics.load.FormDay
+import app.pacinglab.core.analytics.load.RunningDistance
 import app.pacinglab.core.analytics.load.TrainingLoads
 import app.pacinglab.core.analytics.load.TrainingStatus
 import app.pacinglab.core.analytics.load.TrainingStatusKind
@@ -70,7 +71,6 @@ data class LastSession(val title: String, val end: Instant, val load: Double?, v
  * @property vdot today's VDOT, which the app's race times come from.
  * @property shape the marathon shape at today's VDOT, which the app's race times take into account.
  * @property sleepNeedMillis the sleep need going into tonight.
- * @property runningTolerance the running increase the athlete allows, as a factor (1.3 for 30 %).
  * @property toDo what the To do card on Today waits for, in Home Assistant's words.
  */
 data class HomeAssistantInputs(
@@ -87,7 +87,6 @@ data class HomeAssistantInputs(
     val alertness: AlertnessHistory? = null,
     val sleepNeedMillis: Long? = null,
     val loads: List<WorkoutLoad> = emptyList(),
-    val runningTolerance: Double = WeeklyTargets.TOLERANCE,
     val lastSession: LastSession? = null,
     val toDo: List<String> = emptyList(),
 )
@@ -110,12 +109,7 @@ object HomeAssistantReport {
         val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
         val week = TrainingLoads.weeks(inputs.loads, until = today, count = 1).first()
         val band = WeeklyTargets.loadBands(inputs.form, listOf(monday))[monday]
-        val running = WeeklyTargets.runningWeeks(
-            inputs.loads.filter { it.sport == Sport.RUN }.mapNotNull { load -> load.distanceMeters?.let { load.date to it } },
-            until = today,
-            count = 1,
-            tolerance = inputs.runningTolerance,
-        ).first()
+        val running = RunningDistance.of(inputs.loads, until = today, count = 1)
         val last = inputs.lastSession
         return JSONObject()
             .put("readiness", readiness?.score)
@@ -145,8 +139,10 @@ object HomeAssistantReport {
             .put("week_load", if (inputs.loads.isEmpty()) null else round(week.load))
             .put("week_load_low", band?.let { round(it.low) })
             .put("week_load_high", band?.let { round(it.high) })
-            .put("week_running_km", if (inputs.loads.isEmpty()) null else tenths(running.km))
-            .put("week_running_tolerance_km", running.toleranceKm?.let(::tenths))
+            .put("week_running_km", if (inputs.loads.isEmpty()) null else tenths(running.weeks.first().km))
+            .put("longest_run_km", running.longestKm?.let(::tenths))
+            .put("run_limit_km", running.limitKm?.let(::tenths))
+            .put("week_run_above_limit", if (inputs.loads.isEmpty()) null else running.weeks.first().spike != null)
             .put("vo2max", inputs.vo2max?.let(::tenths))
             .put("vo2max_change", inputs.vo2maxChange?.let(::tenths))
             .put("race_5k", race5k(inputs)?.let(::clock))
@@ -198,7 +194,7 @@ object HomeAssistantReport {
         TrainingStatusKind.RECOVERY -> "Recovery"
         TrainingStatusKind.UNPRODUCTIVE -> "Unproductive"
         TrainingStatusKind.DETRAINING -> "Detraining"
-        TrainingStatusKind.OVERREACHING -> "Overreaching"
+        TrainingStatusKind.HIGH_LOAD -> "High load"
         TrainingStatusKind.STRAINED -> "Strained"
     }
 
@@ -319,7 +315,6 @@ class HomeAssistantPayload @Inject constructor(
             sleepNeedMillis =
             prefs.sleepNeed?.toMillis() ?: sleep.nights.takeIf { it.isNotEmpty() }?.let { SleepScore.need(it, today.plusDays(1)) },
             loads = workoutLoads,
-            runningTolerance = 1 + prefs.runningIncreasePercent / 100.0,
             lastSession = last,
             toDo = toDo,
         )
