@@ -17,11 +17,15 @@ Early development, used daily by its author. What works today:
 - Interval sessions split into reps and recoveries from the watch's speed data, with pace, distance
   and heart rate for each
 - Heart rate zones from your own maximum, threshold and resting heart rate, kept with the dates they
-  apply from, and time in zones per session; left empty, the maximum is estimated from your workouts
-  and the resting heart rate measured during sleep
-- Route maps from OpenStreetMap data (OpenFreeMap tiles, no account needed)
+  apply from, and time in zones per session; left empty, the maximum and the threshold are estimated
+  from your workouts and the resting heart rate measured during sleep
+- Heart rate charts coloured by zone, for every session and for the whole day
+- Route maps from OpenStreetMap data (OpenFreeMap tiles, no account needed), coloured by zone or pace
 - Training load (Banister TRIMP, a stress score where an hour at threshold scores 100, Edwards
-  TRIMP), fitness, fatigue and form, and weekly training with intensity distribution
+  TRIMP), fitness, fatigue and form, weekly training with intensity distribution, and each run held
+  against the longest of the 30 days before it
+- VO2max as a trend by three methods (PacingLab's own, Daniels' VDOT, Google's), critical speed, best
+  efforts, race predictions, training paces, aerobic efficiency and decoupling
 - Nightly HRV, resting heart rate, breathing rate and sleep, and a readiness score that compares
   them with your own baselines
 - A sleep score built on the dimensions of sleep health (duration, continuity, regularity, timing)
@@ -29,13 +33,15 @@ Early development, used daily by its author. What works today:
 - Sleep factors: what goes with better and worse nights, measured and felt, from a robust Bayesian
   regression of your own nights that holds the other factors equal and only calls a factor clear when
   it is likely to matter
+- Alertness through the day, predicted from sleep and the body clock and calibrated with a three-minute
+  reaction test (experimental)
 - Daytime strain: heart rate during still, awake minutes against your own usual for each hour of the day,
   an experimental marker of stress and other loads on the body
 - Optional link to your own Home Assistant: bedroom temperature, humidity and CO2 as sleep factors, and
   PacingLab's daily values sent back as sensors for dashboards and automations
 - The mathematics behind each analysis, typeset in the cards' information under "Advanced info"
-
-Planned: VO2max trend, heart rate charts, threshold heart rate from your data.
+- A home-screen widget, reminders to rate the morning and gym sessions, and a backup of everything you
+  entered yourself
 
 The [project site](https://andremacedo88.github.io/PacingLab/) has the
 [privacy policy](https://andremacedo88.github.io/PacingLab/privacy.html).
@@ -95,9 +101,23 @@ build-logic/          Gradle convention plugins shared by all modules
 core/model/           Domain types (plain Kotlin, no Android)
 core/analytics/       Training science: zones, load, intervals, HRV (plain Kotlin, no Android)
 core/designsystem/    Theme, icons and shared UI components
+core/ui/              Composables and texts that several features share
+core/maps/            Route maps, still and interactive
+core/database/        The local database (Room)
+core/data/            Sync, repositories, reminders and backup
 core/healthconnect/   Health Connect access and the data probe
+core/googlehealth/    The optional Google Health API connection
+core/homeassistant/   The optional Home Assistant connection
 core/testing/         Shared test utilities
+feature/today/        The daily briefing
+feature/workouts/     Sessions: list, calendar and detail
+feature/trends/       Training load
+feature/performance/  Capacity: VO2max, critical speed, races and records
+feature/metrics/      The body tab, detail pages and the reaction test
+feature/sleep/        Sleep, by night and over time
 feature/settings/     Settings and data source screens
+baselineprofile/      Generates the profile that speeds up the first start
+docs/                 The project site and the privacy policy
 tools/                Toolchain bootstrap and environment scripts
 ```
 

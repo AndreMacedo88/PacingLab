@@ -15,6 +15,13 @@ val releaseSigning = rootProject.file(".secrets/release-signing.properties").tak
     Properties().apply { file.inputStream().use(::load) }
 }
 
+// Each commit is a version of its own, so that About tells which one a phone runs: 0.2.120 is the 120th commit
+// (git rev-list --count HEAD). A checkout without its history, as on CI, counts as 1.
+val commitCount = providers.exec {
+    commandLine("git", "rev-list", "--count", "HEAD")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim().toIntOrNull() ?: 1 }.get()
+
 android {
     namespace = "app.pacinglab"
 
@@ -31,8 +38,8 @@ android {
 
     defaultConfig {
         applicationId = "app.pacinglab"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = commitCount
+        versionName = "0.2.$commitCount"
         manifestPlaceholders["appLabel"] = "PacingLab"
         // MapLibre ships native code for four ABIs; the S25 needs arm64, the emulator x86_64.
         ndk {
