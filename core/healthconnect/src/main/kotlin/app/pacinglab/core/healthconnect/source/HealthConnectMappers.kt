@@ -6,13 +6,11 @@ import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
-import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
-import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import app.pacinglab.core.healthconnect.exerciseTypeName
@@ -122,9 +120,7 @@ internal fun Record.toMeasurement(): Measurement? = when (this) {
     is RestingHeartRateRecord -> measurement(MeasurementKind.RESTING_HEART_RATE, time, zoneOffset, beatsPerMinute.toDouble())
     is HeartRateVariabilityRmssdRecord -> measurement(MeasurementKind.HRV_RMSSD, time, zoneOffset, heartRateVariabilityMillis)
     is Vo2MaxRecord -> measurement(MeasurementKind.VO2_MAX, time, zoneOffset, vo2MillilitersPerMinuteKilogram)
-    is WeightRecord -> measurement(MeasurementKind.WEIGHT, time, zoneOffset, weight.inKilograms)
     is RespiratoryRateRecord -> measurement(MeasurementKind.RESPIRATORY_RATE, time, zoneOffset, rate)
-    is OxygenSaturationRecord -> measurement(MeasurementKind.OXYGEN_SATURATION, time, zoneOffset, percentage.value)
     else -> null
 }
 

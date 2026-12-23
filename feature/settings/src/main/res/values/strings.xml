@@ -147,20 +147,11 @@
     <string name="record_hrv">Heart rate variability (RMSSD)</string>
     <string name="record_speed">Speed</string>
     <string name="record_distance">Distance</string>
-    <string name="record_elevation_gained">Elevation gained</string>
     <string name="record_steps">Steps</string>
     <string name="record_cadence">Cadence</string>
-    <string name="record_power">Power</string>
     <string name="record_vo2max">VO2max</string>
     <string name="record_sleep">Sleep</string>
     <string name="record_respiratory_rate">Respiratory rate</string>
-    <string name="record_skin_temperature">Skin temperature</string>
-    <string name="record_oxygen_saturation">Blood oxygen (SpO2)</string>
-    <string name="record_active_calories">Active energy</string>
-    <string name="record_total_calories">Total energy</string>
-    <string name="record_floors">Floors climbed</string>
-    <string name="record_weight">Weight</string>
-    <string name="record_height">Height</string>
     <string name="record_other">Other</string>
 
     <plurals name="sync_workouts_stored">

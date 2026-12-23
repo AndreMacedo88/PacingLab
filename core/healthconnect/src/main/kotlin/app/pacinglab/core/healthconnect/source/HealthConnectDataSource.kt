@@ -6,7 +6,6 @@ import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
-import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
@@ -14,7 +13,6 @@ import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
-import androidx.health.connect.client.records.WeightRecord
 import app.pacinglab.core.healthconnect.timingOf
 import app.pacinglab.core.model.HeartRateSeries
 import app.pacinglab.core.model.Measurement
@@ -247,9 +245,7 @@ class HealthConnectDataSource @Inject constructor(private val gateway: HealthCon
         ChangeChannel.RESTING_HEART_RATE -> RestingHeartRateRecord::class
         ChangeChannel.HRV -> HeartRateVariabilityRmssdRecord::class
         ChangeChannel.VO2_MAX -> Vo2MaxRecord::class
-        ChangeChannel.WEIGHT -> WeightRecord::class
         ChangeChannel.RESPIRATORY_RATE -> RespiratoryRateRecord::class
-        ChangeChannel.OXYGEN_SATURATION -> OxygenSaturationRecord::class
     }
 
     private companion object {

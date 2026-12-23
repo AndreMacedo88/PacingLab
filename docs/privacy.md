@@ -10,7 +10,7 @@ data goes.
 With your permission, PacingLab reads health and fitness data:
 
 - From Health Connect on your phone: workouts, heart rate, speed, distance, steps, routes, heart rate
-  variability, resting heart rate, breathing rate, oxygen saturation, VO2max, weight and sleep.
+  variability, resting heart rate, breathing rate, VO2max and sleep.
 - From the Google Health API, only if you connect it in Settings > Data and privacy > Data sources and
   sign in with your Google account: the nightly HRV, oxygen saturation, skin temperature, breathing rate
   and resting heart rate that the Fitbit app derives from your device, the brief awakenings in its sleep

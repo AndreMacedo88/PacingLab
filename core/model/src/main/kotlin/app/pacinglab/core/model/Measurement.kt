@@ -14,14 +14,8 @@ enum class MeasurementKind {
     /** ml/kg/min */
     VO2_MAX,
 
-    /** kg */
-    WEIGHT,
-
     /** breaths per minute */
     RESPIRATORY_RATE,
-
-    /** percent */
-    OXYGEN_SATURATION,
 }
 
 data class Measurement(

@@ -4,26 +4,20 @@ import android.content.Context
 import android.os.Build
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
-import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseRoute
 import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
-import androidx.health.connect.client.records.OxygenSaturationRecord
-import androidx.health.connect.client.records.PowerRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
-import androidx.health.connect.client.records.SkinTemperatureRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
-import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -239,36 +233,13 @@ class HealthDataProbe @Inject constructor(
             } else {
                 null
             },
-            power = if (has(PowerRecord::class)) {
-                attempt(errors, "power") {
-                    seriesSummary(PowerRecord::class, start, end, bounds) { r ->
-                        r.samples.map { it.time to it.power.inWatts }
-                    }
-                }
-            } else {
-                null
-            },
             distance = if (has(DistanceRecord::class)) {
                 attempt(errors, "distance") { intervalSummary(DistanceRecord::class, start, end) { it.distance.inMeters } }
             } else {
                 null
             },
-            elevationGained = if (has(ElevationGainedRecord::class)) {
-                attempt(errors, "elevation") {
-                    intervalSummary(ElevationGainedRecord::class, start, end) { it.elevation.inMeters }
-                }
-            } else {
-                null
-            },
             steps = if (has(StepsRecord::class)) {
                 attempt(errors, "steps") { intervalSummary(StepsRecord::class, start, end) { it.count.toDouble() } }
-            } else {
-                null
-            },
-            activeCalories = if (has(ActiveCaloriesBurnedRecord::class)) {
-                attempt(errors, "active calories") {
-                    intervalSummary(ActiveCaloriesBurnedRecord::class, start, end) { it.energy.inKilocalories }
-                }
             } else {
                 null
             },
@@ -383,15 +354,6 @@ class HealthDataProbe @Inject constructor(
             TimedValue(it.time.toString(), it.vo2MillilitersPerMinuteKilogram, "method ${it.measurementMethod}")
         }
         collect(RespiratoryRateRecord::class) { TimedValue(it.time.toString(), it.rate) }
-        collect(OxygenSaturationRecord::class) { TimedValue(it.time.toString(), it.percentage.value) }
-        collect(WeightRecord::class) { TimedValue(it.time.toString(), it.weight.inKilograms) }
-        collect(SkinTemperatureRecord::class) {
-            TimedValue(
-                time = it.startTime.toString(),
-                value = it.baseline?.inCelsius,
-                note = "${it.deltas.size} deltas, ${Duration.between(it.startTime, it.endTime).toMinutes()} min",
-            )
-        }
         return result
     }
 

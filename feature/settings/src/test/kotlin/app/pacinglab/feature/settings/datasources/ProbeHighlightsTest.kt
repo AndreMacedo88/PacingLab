@@ -22,7 +22,7 @@ class ProbeHighlightsTest {
             report(
                 types = listOf(
                     RecordTypeSummary("HeartRate", granted = true, recordsLast30Days = 10, origins = mapOf("a" to 2, "b" to 8)),
-                    RecordTypeSummary("Power", granted = false),
+                    RecordTypeSummary("Distance", granted = false),
                     RecordTypeSummary("Speed", granted = true, error = "boom"),
                 ),
             ),
@@ -96,11 +96,8 @@ class ProbeHighlightsTest {
             heartRate = medianGapMs?.let { SeriesSummary(1, spacing, 100.0, 180.0, 150.0, 0, 0) },
             speed = null,
             stepsCadence = null,
-            power = null,
             distance = null,
-            elevationGained = null,
             steps = null,
-            activeCalories = null,
             errors = emptyList(),
         )
     }

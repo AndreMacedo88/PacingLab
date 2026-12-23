@@ -621,20 +621,11 @@ private fun recordTypeLabel(name: String): Int = when (name) {
     "HeartRateVariabilityRmssd" -> R.string.record_hrv
     "Speed" -> R.string.record_speed
     "Distance" -> R.string.record_distance
-    "ElevationGained" -> R.string.record_elevation_gained
     "Steps" -> R.string.record_steps
     "StepsCadence" -> R.string.record_cadence
-    "Power" -> R.string.record_power
     "Vo2Max" -> R.string.record_vo2max
     "SleepSession" -> R.string.record_sleep
     "RespiratoryRate" -> R.string.record_respiratory_rate
-    "SkinTemperature" -> R.string.record_skin_temperature
-    "OxygenSaturation" -> R.string.record_oxygen_saturation
-    "ActiveCaloriesBurned" -> R.string.record_active_calories
-    "TotalCaloriesBurned" -> R.string.record_total_calories
-    "FloorsClimbed" -> R.string.record_floors
-    "Weight" -> R.string.record_weight
-    "Height" -> R.string.record_height
     else -> R.string.record_other
 }
 

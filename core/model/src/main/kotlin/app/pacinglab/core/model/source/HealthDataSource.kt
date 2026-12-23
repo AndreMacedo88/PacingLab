@@ -23,9 +23,7 @@ enum class ChangeChannel(val measurementKind: MeasurementKind? = null) {
     RESTING_HEART_RATE(MeasurementKind.RESTING_HEART_RATE),
     HRV(MeasurementKind.HRV_RMSSD),
     VO2_MAX(MeasurementKind.VO2_MAX),
-    WEIGHT(MeasurementKind.WEIGHT),
     RESPIRATORY_RATE(MeasurementKind.RESPIRATORY_RATE),
-    OXYGEN_SATURATION(MeasurementKind.OXYGEN_SATURATION),
     ;
 
     companion object {

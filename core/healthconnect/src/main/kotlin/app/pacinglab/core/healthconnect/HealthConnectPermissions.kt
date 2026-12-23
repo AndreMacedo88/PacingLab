@@ -2,27 +2,18 @@ package app.pacinglab.core.healthconnect
 
 import android.os.Build
 import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
-import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
-import androidx.health.connect.client.records.FloorsClimbedRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
-import androidx.health.connect.client.records.HeightRecord
-import androidx.health.connect.client.records.OxygenSaturationRecord
-import androidx.health.connect.client.records.PowerRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
-import androidx.health.connect.client.records.SkinTemperatureRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.StepsRecord
-import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
-import androidx.health.connect.client.records.WeightRecord
 import kotlin.reflect.KClass
 
 /**
@@ -40,20 +31,11 @@ object HealthConnectPermissions {
         HeartRateVariabilityRmssdRecord::class,
         SpeedRecord::class,
         DistanceRecord::class,
-        ElevationGainedRecord::class,
         StepsRecord::class,
         StepsCadenceRecord::class,
-        PowerRecord::class,
         Vo2MaxRecord::class,
         SleepSessionRecord::class,
         RespiratoryRateRecord::class,
-        SkinTemperatureRecord::class,
-        OxygenSaturationRecord::class,
-        ActiveCaloriesBurnedRecord::class,
-        TotalCaloriesBurnedRecord::class,
-        FloorsClimbedRecord::class,
-        WeightRecord::class,
-        HeightRecord::class,
     )
 
     /**

@@ -24,8 +24,8 @@ internal object SampleProbe {
             readable("HeartRate", 41_230, "2023-04-02T00:00:00Z"),
             readable("HeartRateVariabilityRmssd", 29, "2023-04-03T03:10:00Z"),
             ProbeHighlights.TypeRow("Speed", true, false, 0, null, null),
-            ProbeHighlights.TypeRow("Power", false, false, null, null, null),
-            ProbeHighlights.TypeRow("OxygenSaturation", true, true, null, null, null),
+            ProbeHighlights.TypeRow("StepsCadence", false, false, null, null, null),
+            ProbeHighlights.TypeRow("RespiratoryRate", true, true, null, null, null),
         ),
         sessions = listOf(
             session("2026-10-13T16:05:00Z", "running", 52, heartRateGap = 1.0, route = "data", routePoints = 3_121),

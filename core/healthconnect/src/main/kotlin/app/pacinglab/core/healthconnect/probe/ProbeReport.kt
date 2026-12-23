@@ -82,11 +82,8 @@ data class SessionSummary(
     val heartRate: SeriesSummary?,
     val speed: SeriesSummary?,
     val stepsCadence: SeriesSummary?,
-    val power: SeriesSummary?,
     val distance: IntervalSummary?,
-    val elevationGained: IntervalSummary?,
     val steps: IntervalSummary?,
-    val activeCalories: IntervalSummary?,
     val errors: List<String>,
 )
 

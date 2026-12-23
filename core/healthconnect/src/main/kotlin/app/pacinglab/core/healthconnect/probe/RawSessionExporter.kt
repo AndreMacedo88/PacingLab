@@ -1,13 +1,10 @@
 package app.pacinglab.core.healthconnect.probe
 
 import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
-import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
-import androidx.health.connect.client.records.PowerRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsCadenceRecord
@@ -51,11 +48,8 @@ data class RawSession(
     val heartRate: List<RawSample>,
     val speed: List<RawSample>,
     val cadence: List<RawSample>,
-    val power: List<RawSample>,
     val distance: List<RawInterval>,
-    val elevationGained: List<RawInterval>,
     val steps: List<RawInterval>,
-    val activeCalories: List<RawInterval>,
     val errors: List<String>,
 )
 
@@ -139,22 +133,13 @@ class RawSessionExporter @Inject constructor(private val manager: HealthConnectM
             cadence = attempt(errors, "cadence") {
                 samples(StepsCadenceRecord::class, from, to) { r -> r.samples.map { it.time to it.rate } }
             }.orEmpty(),
-            power = attempt(errors, "power") {
-                samples(PowerRecord::class, from, to) { r -> r.samples.map { it.time to it.power.inWatts } }
-            }.orEmpty(),
             distance = attempt(errors, "distance") {
                 intervals(DistanceRecord::class, from, to) { it.distance.inMeters }
-            }.orEmpty(),
-            elevationGained = attempt(errors, "elevation") {
-                intervals(ElevationGainedRecord::class, from, to) { it.elevation.inMeters }
             }.orEmpty(),
             steps = attempt(
                 errors,
                 "steps",
             ) { intervals(StepsRecord::class, from, to) { it.count.toDouble() } }.orEmpty(),
-            activeCalories = attempt(errors, "active calories") {
-                intervals(ActiveCaloriesBurnedRecord::class, from, to) { it.energy.inKilocalories }
-            }.orEmpty(),
             errors = errors,
         )
     }
