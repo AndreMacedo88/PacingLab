@@ -143,7 +143,13 @@
     <string name="tile_strain_due">After 2 h still today</string>
     <string name="today_card_alertness">How sharp you can expect to be through the day, from your sleep, with the reaction test when one is due</string>
     <string name="todo_title">To do</string>
-    <string name="card_todo">The morning question, a gym session to rate or a reaction test, while one waits</string>
+    <string name="card_todo">The morning question, a gym session to rate, a reaction test or a backup, while one waits</string>
+    <string name="todo_backup">Back up your entries</string>
+    <string name="todo_backup_changed">Changed since the backup of %1$s</string>
+    <plurals name="todo_backup_never">
+        <item quantity="one">%1$d entry exists only on this phone</item>
+        <item quantity="other">%1$d entries exist only on this phone</item>
+    </plurals>
     <string name="todo_test">Reaction test due</string>
     <string name="todo_test_detail">3 minutes; it tunes alertness to you</string>
     <string name="today_section_training">Training</string>

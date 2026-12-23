@@ -120,6 +120,9 @@ sealed interface TodayDestination {
 
     data object ReactionTest : TodayDestination
 
+    /** Where a backup is made, in the settings. */
+    data object Backup : TodayDestination
+
     /** A card's home on another tab, which opens scrolled to the card with the id [focus]. */
     data class Tab(val tab: TodayTab, val focus: String) : TodayDestination
 }
@@ -337,6 +340,7 @@ private fun TodayUiState.Loaded.todo(answering: Boolean) = TodoItems(
     gym = gymToRate,
     testDue = extras.alertness?.testDue == true,
     valuesMissing = !heartRateValuesSet,
+    backup = extras.backup,
 )
 
 /**
@@ -421,6 +425,7 @@ private fun WideCard(
             onRateGym = { effort -> state.gymToRate?.let { onRateGym(it.workoutIds, effort) } },
             onTest = { onOpen(TodayDestination.ReactionTest) },
             onOpenPhysiology = { onOpen(TodayDestination.Physiology) },
+            onOpenBackup = { onOpen(TodayDestination.Backup) },
         )
 
         TodayCard.READINESS -> SharedBounds(SharedKeys.READINESS) {

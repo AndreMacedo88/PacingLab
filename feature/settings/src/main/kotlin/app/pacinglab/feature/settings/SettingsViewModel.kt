@@ -8,6 +8,7 @@ import app.pacinglab.core.data.reminder.MorningCheck
 import app.pacinglab.core.data.repository.BackupFiles
 import app.pacinglab.core.data.repository.BackupFormatException
 import app.pacinglab.core.data.repository.BackupRepository
+import app.pacinglab.core.data.repository.BackupState
 import app.pacinglab.core.data.repository.CardSpec
 import app.pacinglab.core.data.repository.DarkMode
 import app.pacinglab.core.data.repository.Dashboard
@@ -54,6 +55,7 @@ enum class BackupProblem { NOT_SAVED, NOT_OPENED, NOT_A_BACKUP, NEWER_VERSION, U
 class SettingsViewModel @Inject constructor(
     private val repository: UserPreferencesRepository,
     private val backupFiles: BackupFiles,
+    backups: BackupRepository,
     private val clock: Clock,
     private val dashboards: DashboardRepository,
     private val homeScreenWidget: HomeScreenWidget,
@@ -75,6 +77,10 @@ class SettingsViewModel @Inject constructor(
     val automaticSleepNeed: StateFlow<Duration?> = nights.observeNights()
         .map { all -> if (all.isEmpty()) null else Duration.ofMillis(SleepScore.need(all, LocalDate.now(clock).plusDays(1))) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
+    /** When the last backup was made; null until that is known. */
+    val backupState: StateFlow<BackupState?> =
+        backups.observeState().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     private val _backupMessage = MutableStateFlow<BackupMessage?>(null)
     val backupMessage: StateFlow<BackupMessage?> = _backupMessage.asStateFlow()
@@ -108,6 +114,8 @@ class SettingsViewModel @Inject constructor(
     fun setMorningFallback(time: LocalTime) = launch { repository.setMorningFallback(time) }
 
     fun setGymReminder(on: Boolean) = launch { repository.setGymReminder(on) }
+
+    fun setBackupReminder(on: Boolean) = launch { repository.setBackupReminder(on) }
 
     fun setSessionWeather(on: Boolean) = launch { repository.setSessionWeather(on) }
 

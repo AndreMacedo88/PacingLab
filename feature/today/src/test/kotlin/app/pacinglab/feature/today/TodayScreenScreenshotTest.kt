@@ -33,6 +33,7 @@ import app.pacinglab.core.analytics.recovery.SleepScore
 import app.pacinglab.core.analytics.strain.DaytimeStrain
 import app.pacinglab.core.analytics.strain.StrainDay
 import app.pacinglab.core.analytics.zones.Zones
+import app.pacinglab.core.data.repository.BackupState
 import app.pacinglab.core.data.repository.DashboardLayout
 import app.pacinglab.core.data.repository.DayHeartRate
 import app.pacinglab.core.data.repository.PlacedCard
@@ -317,6 +318,27 @@ class TodayScreenScreenshotTest {
 
     @Test
     fun gymSessionToRate() = capture(loaded(nights(40)).copy(rested = 4, gymToRate = gym))
+
+    @Test
+    fun backupDue() = capture(
+        loaded(nights(40)).run {
+            copy(
+                rested = 4,
+                extras = extras.copy(backup = BackupState(84, today.minusDays(35).atTime(12, 0).toInstant(ZoneOffset.UTC), true)),
+            )
+        },
+    )
+
+    @Test
+    fun theBackupLineOpensWhereItIsMade() {
+        var opened: TodayDestination? = null
+        val state = loaded(nights(40)).run { copy(rested = 4, extras = extras.copy(backup = BackupState(14, last = null, changed = true))) }
+        compose.setContent { PacingLabTheme { TodayScreen(state, onOpen = { opened = it }, zoneId = ZoneOffset.UTC) } }
+
+        compose.onNodeWithText("14 entries exist only on this phone").performClick()
+
+        assertThat(opened).isEqualTo(TodayDestination.Backup)
+    }
 
     @Test
     fun ratingTheGymSessionReportsItsWorkouts() {

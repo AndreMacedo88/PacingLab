@@ -249,6 +249,7 @@ object SearchIndex {
         ),
         setting(SettingsR.string.settings_session_weather, SettingsSection.DATA, "session_weather", "weather"),
         setting(SettingsR.string.settings_backup, SettingsSection.DATA, "backup", "export", "save"),
+        setting(SettingsR.string.settings_backup_reminder, SettingsSection.DATA, "backup_reminder", "to do", "notification"),
         setting(SettingsR.string.settings_restore, SettingsSection.DATA, "restore", "import"),
         SearchEntry(
             SettingsR.string.home_assistant_title,

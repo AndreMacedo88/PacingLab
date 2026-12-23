@@ -28,9 +28,13 @@ import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.containsExactlyInAnyOrder
+import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import assertk.assertions.prop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -72,10 +76,26 @@ class BackupRepositoryTest {
         val excluded = ExcludedWorkoutStore(database)
         val races = RaceResultStore(database)
         val preferences = testPreferences(dataStore)
-        val backup = BackupRepository(physiology, measurements, wellness, efforts, reactions, excluded, races, dataStore, clock)
+        val backup = backupAt(clock.instant())
+
+        /** The same installation at another time. */
+        fun backupAt(now: Instant) = BackupRepository(
+            physiology,
+            measurements,
+            wellness,
+            efforts,
+            reactions,
+            excluded,
+            races,
+            dataStore,
+            Clock.fixed(now, clock.zone),
+        )
 
         suspend fun vo2max() = measurements.observeMeasurements(MeasurementKind.VO2_MAX, Instant.EPOCH, clock.instant()).first()
     }
+
+    /** What a restore notes of its own: which backup the entries came from. */
+    private val ownBackup = setOf("backup_saved_at", "backup_fingerprint")
 
     private fun vo2max(id: String, value: Double, origin: String, offset: ZoneOffset?) =
         Measurement(id, MeasurementKind.VO2_MAX, Instant.parse("2026-09-01T10:00:00Z"), offset, value, origin)
@@ -123,7 +143,7 @@ class BackupRepositoryTest {
         assertThat(release.excluded.observe().first()).isEqualTo(setOf("hc:social-run"))
         assertThat(release.races.observe().first()).containsExactly(race)
         assertThat(release.preferences.preferences.first()).isEqualTo(debug.preferences.preferences.first())
-        assertThat(release.dataStore.data.first().asMap().mapKeys { it.key.name })
+        assertThat(release.dataStore.data.first().asMap().mapKeys { it.key.name } - ownBackup)
             .isEqualTo(debug.dataStore.data.first().asMap().mapKeys { it.key.name })
     }
 
@@ -149,7 +169,8 @@ class BackupRepositoryTest {
         other.backup.restore(older)
 
         // The restore also marks the arrangements as of this version, having carried any older ones over.
-        assertThat(other.dataStore.data.first().asMap().keys.map { it.name }).containsExactlyInAnyOrder("theme", "dashboards_version")
+        assertThat(other.dataStore.data.first().asMap().keys.map { it.name } - ownBackup)
+            .containsExactlyInAnyOrder("theme", "dashboards_version")
     }
 
     @Test
@@ -219,6 +240,60 @@ class BackupRepositoryTest {
     }
 
     @Test
+    fun `a backup is due once entries pile up, and again a month after the last one if they changed`() = runTest {
+        val install = Install()
+        val day = LocalDate.of(2026, 10, 1)
+        repeat(9) { install.wellness.setRested(day.plusDays(it.toLong()), 3) }
+        assertThat(install.backup.observeDue().first()).isNull()
+        install.efforts.set("gym-1", 7)
+        assertThat(install.backup.observeDue().first()).isEqualTo(BackupState(entries = 10, last = null, changed = true))
+        install.preferences.setBackupReminder(false)
+        assertThat(install.backup.observeDue().first()).isNull()
+        install.preferences.setBackupReminder(true)
+
+        // Only a file that was written counts.
+        val exported = install.backup.export()
+        assertThat(install.backup.observeDue().first()).isNotNull()
+        install.backup.saved(exported)
+
+        val monthLater = install.backupAt(clock.instant().plus(Duration.ofDays(30)))
+        assertThat(monthLater.observeDue().first()).isNull()
+        install.preferences.setTheme(ThemeChoice.GREEN)
+        assertThat(monthLater.observeDue().first()).isNull()
+        // The same number of entries, one of them changed.
+        install.wellness.setRested(day, 5)
+        assertThat(monthLater.observeDue().first()).isEqualTo(BackupState(entries = 10, last = clock.instant(), changed = true))
+        assertThat(install.backupAt(clock.instant().plus(Duration.ofDays(29))).observeDue().first()).isNull()
+    }
+
+    @Test
+    fun `entries restored from a file count as backed up by it`() = runTest {
+        val old = Install()
+        old.physiology.save(PhysiologyEntry(LocalDate.of(2026, 1, 1), maxHr = 190))
+        old.measurements.saveMeasurements(
+            listOf(vo2max("pacinglab:vo2max-test:2026-09-01", 54.0, PerformanceRepository.TEST_ORIGIN, ZoneOffset.ofHours(2))),
+        )
+        old.races.save(listOf(RaceResult(LocalDate.of(2026, 10, 4), 5_000.0, 1_262.0)))
+        old.reactions.save(listOf(ReactionTest(Instant.parse("2026-10-27T14:00:00Z"), null, listOf(281, 305), falseStarts = 0)))
+        // Entered in another order than the database gives them back.
+        for (day in listOf(20, 3, 11)) old.wellness.setRested(LocalDate.of(2026, 10, day), 4)
+        for (id in listOf("b", "c", "a")) old.efforts.set(id, 6)
+        old.excluded.exclude(listOf("hc:z", "hc:a"))
+        val text = old.backup.export().text
+
+        val current = Install()
+        current.backup.restore(text)
+        assertThat(current.backup.observeState().first()).isEqualTo(BackupState(entries = 12, last = clock.instant(), changed = false))
+        assertThat(JSONObject(current.backup.export().text).getJSONArray("settings").toString()).doesNotContain("backup_")
+
+        // An entry the file does not hold is not covered by it.
+        val merged = Install()
+        merged.wellness.setRested(LocalDate.of(2026, 10, 25), 2)
+        merged.backup.restore(text)
+        assertThat(merged.backup.observeState().first().changed).isTrue()
+    }
+
+    @Test
     fun `whatever is wrong with a setting, the settings still read after the attempt`() = runTest {
         val source = Install()
         with(source.preferences) {
@@ -233,7 +308,7 @@ class BackupRepositoryTest {
         DashboardRepository(source.dataStore).save(Dashboard.TODAY, listOf(PlacedCard("hrv", true), PlacedCard("readiness", false)))
         WorkoutListRepository(source.dataStore).setSort("LOAD")
         WorkoutListRepository(source.dataStore).setFilters(setOf("RUNS"))
-        val text = source.backup.export().first
+        val text = source.backup.export().text
         val wrong = listOf("string" to "x", "int" to -7, "boolean" to true, "strings" to JSONArray().put("x"), "long" to Long.MAX_VALUE)
 
         val count = JSONObject(text).getJSONArray("settings").length()

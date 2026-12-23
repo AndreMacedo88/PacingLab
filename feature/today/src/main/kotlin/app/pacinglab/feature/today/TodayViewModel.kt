@@ -22,6 +22,8 @@ import app.pacinglab.core.analytics.workout.TrainingSession
 import app.pacinglab.core.analytics.zones.Zones
 import app.pacinglab.core.data.reminder.MorningQuestion
 import app.pacinglab.core.data.repository.AlertnessRepository
+import app.pacinglab.core.data.repository.BackupRepository
+import app.pacinglab.core.data.repository.BackupState
 import app.pacinglab.core.data.repository.Dashboard
 import app.pacinglab.core.data.repository.DashboardLayout
 import app.pacinglab.core.data.repository.DashboardRepository
@@ -106,6 +108,7 @@ data class GymToRate(
  * Data of the cards that come from other screens, read only while such a card is visible.
  *
  * @property heartRate today's heart rate, with the zones of today's anchors.
+ * @property backup what a backup covers, only while a new one is due.
  */
 data class TodayExtras(
     val heartRate: DayHeartRate? = null,
@@ -117,6 +120,7 @@ data class TodayExtras(
     val trainingStatus: TrainingStatus? = null,
     val strain: StrainHistory? = null,
     val alertness: AlertnessHistory? = null,
+    val backup: BackupState? = null,
 )
 
 sealed interface TodayUiState {
@@ -190,6 +194,7 @@ class TodayViewModel @Inject constructor(
     private val trainingStatus: TrainingStatusRepository,
     private val strain: DaytimeStrainRepository,
     private val alertness: AlertnessRepository,
+    private val backups: BackupRepository,
     preferences: UserPreferencesRepository,
 ) : ViewModel() {
     private val trainingAnchors = trainingLoad.anchors
@@ -229,7 +234,7 @@ class TodayViewModel @Inject constructor(
                     weather = weatherNow,
                     trainingStatus = status,
                 )
-            }
+            }.combine(if (TodayCard.TODO in visible) backups.observeDue() else flowOf(null)) { extras, due -> extras.copy(backup = due) }
         }
 
     private val built = combine(

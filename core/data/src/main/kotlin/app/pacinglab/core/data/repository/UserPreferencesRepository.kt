@@ -89,6 +89,7 @@ enum class Vo2MaxMethod {
  * @property morningReminder a notification asks the morning question when it is still open after waking.
  * @property morningFallback from this time the morning question opens even when last night has not synced.
  * @property gymReminder a notification asks for the effort of a gym session once it has synced.
+ * @property backupReminder Today's To do asks for a backup when the entries have changed since one a month old.
  * @property sessionWeather the weather at the start of each session is looked up when a session opens.
  * @property weeksInFiveZones Trends' weekly table splits time over the five zones rather than the three.
  * @property freeDays days without work or other fixed start, for sleep timing (the mornings of those days).
@@ -111,6 +112,7 @@ data class UserPreferences(
     val morningReminder: Boolean = false,
     val morningFallback: LocalTime = MorningQuestion.DEFAULT_FALLBACK,
     val gymReminder: Boolean = false,
+    val backupReminder: Boolean = true,
     val sessionWeather: Boolean = true,
     val weeksInFiveZones: Boolean = true,
     val freeDays: Set<DayOfWeek> = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY),
@@ -188,6 +190,10 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         dataStore.edit { it[GYM_REMINDER] = on }
     }
 
+    suspend fun setBackupReminder(on: Boolean) {
+        dataStore.edit { it[BACKUP_REMINDER] = on }
+    }
+
     suspend fun setSessionWeather(on: Boolean) {
         dataStore.edit { it[SESSION_WEATHER] = on }
     }
@@ -239,6 +245,7 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
             morningFallback = values[MORNING_FALLBACK_MINUTES]?.let { LocalTime.ofSecondOfDay(it * 60L) }
                 ?.takeIf { it in MorningQuestion.FALLBACK_RANGE } ?: MorningQuestion.DEFAULT_FALLBACK,
             gymReminder = values[GYM_REMINDER] ?: false,
+            backupReminder = values[BACKUP_REMINDER] ?: true,
             sessionWeather = values[SESSION_WEATHER] ?: true,
             weeksInFiveZones = values[WEEKS_IN_FIVE_ZONES] ?: true,
             freeDays = values[FREE_DAYS]?.mapNotNull { name -> DayOfWeek.entries.firstOrNull { it.name == name } }?.toSet()
@@ -276,6 +283,7 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         private val MORNING_REMINDER = booleanPreferencesKey("morning_reminder")
         private val MORNING_FALLBACK_MINUTES = intPreferencesKey("morning_fallback_minutes")
         private val GYM_REMINDER = booleanPreferencesKey("gym_reminder")
+        private val BACKUP_REMINDER = booleanPreferencesKey("backup_reminder")
         private val SESSION_WEATHER = booleanPreferencesKey("session_weather")
         private val WEEKS_IN_FIVE_ZONES = booleanPreferencesKey("trends_weeks_five_zones")
         private val FREE_DAYS = stringSetPreferencesKey("free_days")

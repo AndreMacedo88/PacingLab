@@ -12,12 +12,13 @@ import javax.inject.Inject
 class BackupFiles @Inject constructor(@param:ApplicationContext private val context: Context, private val backup: BackupRepository) {
     /** Saves a backup to [uri]; throws [IOException] when the file cannot be written. */
     suspend fun save(uri: Uri): BackupSummary {
-        val (text, summary) = backup.export()
+        val exported = backup.export()
         withContext(Dispatchers.IO) {
             val stream = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open $uri")
-            stream.bufferedWriter().use { it.write(text) }
+            stream.bufferedWriter().use { it.write(exported.text) }
         }
-        return summary
+        backup.saved(exported)
+        return exported.summary
     }
 
     /** Restores the backup in [uri]; throws [IOException] or [BackupFormatException]. */

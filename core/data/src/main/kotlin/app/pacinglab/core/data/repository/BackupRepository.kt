@@ -27,11 +27,18 @@ import app.pacinglab.core.model.MeasurementKind
 import app.pacinglab.core.model.PhysiologyEntry
 import app.pacinglab.core.model.RaceResult
 import app.pacinglab.core.model.ReactionTest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -52,6 +59,26 @@ data class BackupSummary(
     val entries: Int get() = physiology + tests + mornings + efforts + reactionTests + excluded
 }
 
+/** A backup as JSON [text], with what it holds; [fingerprint] tells later whether the entries have changed since. */
+data class ExportedBackup(val text: String, val summary: BackupSummary, val created: Instant, val fingerprint: Int)
+
+/**
+ * How far the entries on this phone are covered by a backup.
+ *
+ * @property entries what was entered by hand and exists only on this phone, settings not counted.
+ * @property last when the last backup was made (or the one restored here was); null when there is none.
+ * @property changed entries were added, changed or removed since then.
+ */
+data class BackupState(val entries: Int, val last: Instant?, val changed: Boolean) {
+    /** Whether it is time to ask for a new backup: not for a handful of first entries, and at most once a month. */
+    fun due(now: Instant): Boolean = changed && if (last == null) entries >= FIRST_ENTRIES else now >= last.plus(INTERVAL)
+
+    companion object {
+        const val FIRST_ENTRIES = 10
+        val INTERVAL: Duration = Duration.ofDays(30)
+    }
+}
+
 /** Why a file could not be restored. */
 class BackupFormatException(val reason: Reason, cause: Throwable? = null) : Exception(reason.name, cause) {
     enum class Reason { NOT_A_BACKUP, NEWER_VERSION, UNREADABLE_VALUE }
@@ -66,7 +93,7 @@ class BackupFormatException(val reason: Reason, cause: Throwable? = null) : Exce
  * merges: an entry in the backup replaces the one of the same day or workout, other entries stay, and
  * every setting in the backup takes its value from it. What describes the installation rather than the
  * athlete ([DEVICE_KEYS]: whether Google Health is connected here, when it was last read, the last
- * reminder) is neither written nor restored, so a restore on another phone or build does not claim a
+ * reminder and backup) is neither written nor restored, so a restore on another phone or build does not claim a
  * connection that only Google's consent can give.
  */
 @Singleton
@@ -81,32 +108,58 @@ class BackupRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val clock: Clock,
 ) {
-    /** The backup as JSON text, with what it holds. */
-    suspend fun export(): Pair<String, BackupSummary> {
-        val entries = physiology.observe().first().entries
-        val tests = measurements.observeMeasurements(MeasurementKind.VO2_MAX, Instant.EPOCH, FAR_FUTURE).first()
-            .filter { it.origin == PerformanceRepository.TEST_ORIGIN }
-        val rested = wellness.observeRested().first()
-        val rated = efforts.observe().first()
-        val reactionTests = reactions.observe().first()
-        val leftOut = excluded.observe().first().sorted()
-        val raced = races.observe().first()
+    /** The backup, to be written to a file and then reported to [saved]. */
+    suspend fun export(): ExportedBackup {
+        val created = clock.instant()
+        val entries = observeEntries().first()
         val settings = dataStore.data.first().asMap().filterKeys { it.name !in DEVICE_KEYS }
 
         val json = JSONObject()
             .put("app", APP)
             .put("format", FORMAT)
-            .put("created", clock.instant().toString())
-            .put("physiology", JSONArray(entries.map { it.toJson() }))
-            .put("vo2maxTests", JSONArray(tests.map { it.toJson() }))
-            .put("races", JSONArray(raced.map { it.toJson() }))
-            .put("mornings", JSONArray(rested.map { (date, rating) -> JSONObject().put("date", date.toString()).put("rested", rating) }))
-            .put("efforts", JSONArray(rated.map { (workout, effort) -> JSONObject().put("workout", workout).put("effort", effort) }))
-            .put("reactionTests", JSONArray(reactionTests.map { it.toJson() }))
-            .put("excludedWorkouts", JSONArray(leftOut))
-            .put("settings", JSONArray(settings.map { (key, value) -> setting(key.name, value) }))
-        return json.toString(2) to
-            BackupSummary(entries.size, tests.size + raced.size, rested.size, rated.size, settings.size, reactionTests.size, leftOut.size)
+            .put("created", created.toString())
+        entries.arrays().forEach { (name, values) -> json.put(name, values) }
+        json.put("settings", JSONArray(settings.map { (key, value) -> setting(key.name, value) }))
+        return ExportedBackup(json.toString(2), entries.summary(settings.size), created, entries.fingerprint())
+    }
+
+    /** Notes that [backup] has reached its file. */
+    suspend fun saved(backup: ExportedBackup) {
+        dataStore.edit { it.covered(backup.created, backup.fingerprint) }
+    }
+
+    /** What a backup covers now, and again with every entry. */
+    fun observeState(): Flow<BackupState> = combine(
+        observeEntries(),
+        dataStore.data.map { it[SAVED_AT] to it[FINGERPRINT] }.distinctUntilChanged(),
+    ) { entries, (savedAt, fingerprint) ->
+        BackupState(
+            entries = entries.count,
+            last = savedAt?.let(Instant::ofEpochMilli),
+            changed = if (fingerprint == null) entries.count > 0 else fingerprint != entries.fingerprint(),
+        )
+    }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
+    /** The state while a new backup is due and the athlete wants to be reminded, null otherwise. */
+    fun observeDue(): Flow<BackupState?> = combine(
+        observeState(),
+        dataStore.data.map { UserPreferencesRepository.read(it).backupReminder }.distinctUntilChanged(),
+    ) { state, wanted -> state.takeIf { wanted && it.due(clock.instant()) } }.distinctUntilChanged()
+
+    private fun observeEntries(): Flow<Entries> = combine(
+        combine(
+            physiology.observe(),
+            measurements.observeMeasurements(MeasurementKind.VO2_MAX, Instant.EPOCH, FAR_FUTURE),
+            races.observe(),
+            ::Triple,
+        ),
+        wellness.observeRested(),
+        efforts.observe(),
+        reactions.observe(),
+        excluded.observe(),
+    ) { (history, vo2max, raced), rested, rated, reactionTests, leftOut ->
+        val tests = vo2max.filter { it.origin == PerformanceRepository.TEST_ORIGIN }
+        Entries(history.entries, tests, raced, rested, rated, reactionTests, leftOut.sorted())
     }
 
     /** Restores the backup in [text]; nothing is changed when it cannot be read. */
@@ -118,26 +171,26 @@ class BackupRepository @Inject constructor(
         } catch (e: RuntimeException) {
             throw BackupFormatException(BackupFormatException.Reason.UNREADABLE_VALUE, e)
         }
-        backup.physiology.forEach { physiology.save(it) }
-        measurements.saveMeasurements(backup.tests)
-        races.save(backup.races)
-        backup.mornings.forEach { (date, rating) -> wellness.setRested(date, rating) }
-        backup.efforts.forEach { (workout, effort) -> efforts.set(workout, effort) }
-        reactions.save(backup.reactionTests)
-        excluded.exclude(backup.excluded)
-        dataStore.edit(backup::apply)
-        return BackupSummary(
-            backup.physiology.size,
-            backup.tests.size + backup.races.size,
-            backup.mornings.size,
-            backup.efforts.size,
-            backup.settings.size,
-            backup.reactionTests.size,
-            backup.excluded.size,
-        )
+        val entries = backup.entries
+        entries.physiology.forEach { physiology.save(it) }
+        measurements.saveMeasurements(entries.tests)
+        races.save(entries.races)
+        entries.mornings.forEach { (date, rating) -> wellness.setRested(date, rating) }
+        entries.efforts.forEach { (workout, effort) -> efforts.set(workout, effort) }
+        reactions.save(entries.reactionTests)
+        excluded.exclude(entries.excluded)
+        dataStore.edit { prefs ->
+            backup.apply(prefs)
+            // The entries that came from this file are safe in it; a newer backup made here covers more.
+            if (backup.created != null && backup.created.toEpochMilli() > (prefs[SAVED_AT] ?: 0)) {
+                prefs.covered(backup.created, entries.fingerprint())
+            }
+        }
+        return entries.summary(backup.settings.size)
     }
 
-    private class Backup(
+    /** What the athlete entered by hand. */
+    private class Entries(
         val physiology: List<PhysiologyEntry>,
         val tests: List<Measurement>,
         val races: List<RaceResult>,
@@ -145,8 +198,42 @@ class BackupRepository @Inject constructor(
         val efforts: Map<String, Int>,
         val reactionTests: List<ReactionTest>,
         val excluded: List<String>,
-        val settings: List<(MutablePreferences) -> Unit>,
     ) {
+        val count: Int get() = summary(settings = 0).entries
+
+        fun summary(settings: Int) = BackupSummary(
+            physiology = physiology.size,
+            tests = tests.size + races.size,
+            mornings = mornings.size,
+            efforts = efforts.size,
+            settings = settings,
+            reactionTests = reactionTests.size,
+            excluded = excluded.size,
+        )
+    }
+
+    /** The entries as they stand in the file, by the name of their list. */
+    private fun Entries.arrays(): Map<String, JSONArray> = mapOf(
+        "physiology" to JSONArray(physiology.map { it.toJson() }),
+        "vo2maxTests" to JSONArray(tests.map { it.toJson() }),
+        "races" to JSONArray(races.map { it.toJson() }),
+        "mornings" to JSONArray(mornings.map { (date, rating) -> JSONObject().put("date", date.toString()).put("rested", rating) }),
+        "efforts" to JSONArray(efforts.map { (workout, effort) -> JSONObject().put("workout", workout).put("effort", effort) }),
+        "reactionTests" to JSONArray(reactionTests.map { it.toJson() }),
+        "excludedWorkouts" to JSONArray(excluded),
+    )
+
+    /** The same for the same entries in any order, on this phone or read back from a file. */
+    private fun Entries.fingerprint(): Int = arrays().entries.joinToString("\n") { (name, values) ->
+        (0 until values.length()).map { values.get(it).toString() }.sorted().joinToString(",", prefix = "$name:")
+    }.hashCode()
+
+    private fun MutablePreferences.covered(created: Instant, fingerprint: Int) {
+        this[SAVED_AT] = created.toEpochMilli()
+        this[FINGERPRINT] = fingerprint
+    }
+
+    private class Backup(val created: Instant?, val entries: Entries, val settings: List<(MutablePreferences) -> Unit>) {
         /** Writes the settings into [prefs]. */
         fun apply(prefs: MutablePreferences) {
             // A backup made before the screens were reorganised holds no version and the old arrangements.
@@ -162,7 +249,7 @@ class BackupRepository @Inject constructor(
         val format = json.optInt("format")
         if (json.optString("app") != APP || format < 1) throw BackupFormatException(BackupFormatException.Reason.NOT_A_BACKUP)
         if (format > FORMAT) throw BackupFormatException(BackupFormatException.Reason.NEWER_VERSION)
-        return Backup(
+        val entries = Entries(
             physiology = json.optJSONArray("physiology").objects().map {
                 PhysiologyEntry(
                     LocalDate.parse(it.getString("from")),
@@ -196,6 +283,10 @@ class BackupRepository @Inject constructor(
                 )
             },
             excluded = json.optJSONArray("excludedWorkouts")?.let { ids -> (0 until ids.length()).map(ids::getString) }.orEmpty(),
+        )
+        return Backup(
+            created = runCatching { Instant.parse(json.optString("created")) }.getOrNull(),
+            entries = entries,
             // Backups written before these keys were left out still hold them.
             settings = json.optJSONArray("settings").objects().filter { it.optString("key") !in DEVICE_KEYS }.map(::settingWriter),
         ).also(::check)
@@ -206,8 +297,8 @@ class BackupRepository @Inject constructor(
      * code the screens use: one of the wrong type or with an impossible value would otherwise crash each of them.
      */
     private fun check(backup: Backup) {
-        backup.mornings.forEach { (date, rating) -> require(rating in WellnessStore.RANGE) { "Rating $rating on $date" } }
-        backup.efforts.forEach { (workout, effort) -> require(effort in EffortStore.RANGE) { "Effort $effort of $workout" } }
+        backup.entries.mornings.forEach { (date, rating) -> require(rating in WellnessStore.RANGE) { "Rating $rating on $date" } }
+        backup.entries.efforts.forEach { (workout, effort) -> require(effort in EffortStore.RANGE) { "Effort $effort of $workout" } }
         val trial = mutablePreferencesOf().also(backup::apply)
         UserPreferencesRepository.read(trial)
         WorkoutListRepository.read(trial)
@@ -284,9 +375,14 @@ class BackupRepository @Inject constructor(
         const val MIME_TYPE = "application/json"
         private val FAR_FUTURE = Instant.parse("2200-01-01T00:00:00Z")
 
+        /** When the last backup was made, and what the entries were then. */
+        private val SAVED_AT = longPreferencesKey("backup_saved_at")
+        private val FINGERPRINT = intPreferencesKey("backup_fingerprint")
+
         /** Preference keys that belong to this installation, not to the athlete. */
         internal val DEVICE_KEYS: Set<String> =
-            GoogleHealthRepository.DEVICE_KEYS + MorningReminder.DEVICE_KEYS + MorningCheck.DEVICE_KEYS + GymEffortReminder.DEVICE_KEYS
+            GoogleHealthRepository.DEVICE_KEYS + MorningReminder.DEVICE_KEYS + MorningCheck.DEVICE_KEYS + GymEffortReminder.DEVICE_KEYS +
+                setOf(SAVED_AT.name, FINGERPRINT.name)
 
         /** The suggested file name for a backup made on [date]. */
         fun fileName(date: LocalDate): String = "pacinglab-backup-$date.json"

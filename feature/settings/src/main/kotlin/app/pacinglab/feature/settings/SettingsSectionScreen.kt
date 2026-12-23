@@ -63,6 +63,7 @@ import app.pacinglab.core.analytics.recovery.SleepScore
 import app.pacinglab.core.analytics.workout.TrainingSessions
 import app.pacinglab.core.data.reminder.MorningQuestion
 import app.pacinglab.core.data.repository.BackupRepository
+import app.pacinglab.core.data.repository.BackupState
 import app.pacinglab.core.data.repository.DarkMode
 import app.pacinglab.core.data.repository.DepthChoice
 import app.pacinglab.core.data.repository.PlacedCard
@@ -97,6 +98,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -113,6 +115,7 @@ fun SettingsSectionRoute(
 ) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     val backupMessage by viewModel.backupMessage.collectAsStateWithLifecycle()
+    val backupState by viewModel.backupState.collectAsStateWithLifecycle()
     val widget by viewModel.widget.collectAsStateWithLifecycle()
     val automaticSleepNeed by viewModel.automaticSleepNeed.collectAsStateWithLifecycle()
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BackupRepository.MIME_TYPE)) { uri ->
@@ -132,6 +135,7 @@ fun SettingsSectionRoute(
         section = section,
         preferences = preferences,
         backupMessage = backupMessage,
+        backupState = backupState,
         widget = widget,
         automaticSleepNeed = automaticSleepNeed,
         actions = SettingsActions(
@@ -158,6 +162,7 @@ fun SettingsSectionRoute(
             onArrangeWidget = viewModel::arrangeWidget,
             onResetWidget = viewModel::resetWidget,
             onWidgetChart = viewModel::setWidgetChart,
+            onBackupReminder = viewModel::setBackupReminder,
             onBackUp = { saveBackup.launch(viewModel.backupFileName()) },
             onRestore = { openBackup.launch(arrayOf(BackupRepository.MIME_TYPE, "text/plain", "application/octet-stream")) },
             onBackupMessageShown = viewModel::backupMessageShown,
@@ -191,6 +196,7 @@ class SettingsActions(
     val onArrangeWidget: (List<PlacedCard>) -> Unit = {},
     val onResetWidget: () -> Unit = {},
     val onWidgetChart: (WidgetChart) -> Unit = {},
+    val onBackupReminder: (Boolean) -> Unit = {},
     val onBackUp: () -> Unit = {},
     val onRestore: () -> Unit = {},
     val onBackupMessageShown: () -> Unit = {},
@@ -210,6 +216,7 @@ fun SettingsSectionScreen(
     widget: List<PlacedCard> = emptyList(),
     automaticSleepNeed: Duration? = null,
     backupMessage: BackupMessage? = null,
+    backupState: BackupState? = null,
     focus: String? = null,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -368,9 +375,18 @@ fun SettingsSectionScreen(
                     tile("backup", flashing) {
                         SettingsItem(
                             title = stringResource(R.string.settings_backup),
-                            summary = stringResource(R.string.settings_backup_summary),
+                            summary = listOfNotNull(stringResource(R.string.settings_backup_summary), backupState?.lastText())
+                                .joinToString("\n"),
                             icon = PacingLabIcons.Download,
                             onClick = actions.onBackUp,
+                        )
+                    }
+                    tile("backup_reminder", flashing) {
+                        SwitchItem(
+                            title = stringResource(R.string.settings_backup_reminder),
+                            summary = stringResource(R.string.settings_backup_reminder_summary),
+                            checked = preferences.backupReminder,
+                            onChange = actions.onBackupReminder,
                         )
                     }
                     tile("restore", flashing) {
@@ -398,7 +414,7 @@ internal val SETTINGS_ON_PAGE: Map<SettingsSection, List<String>> = mapOf(
     SettingsSection.TRAINING to listOf("merge_gap", "strength_in_load", "gym_reminder", "heat"),
     SettingsSection.SLEEP to listOf("sleep_need", "free_days", "morning_reminder", "morning_fallback"),
     SettingsSection.APPEARANCE to listOf("theme", "dark_mode", "depth", "speed", "route_coloring"),
-    SettingsSection.DATA to listOf("data_sources", "session_weather", "backup", "restore"),
+    SettingsSection.DATA to listOf("data_sources", "session_weather", "backup", "backup_reminder", "restore"),
 )
 
 /** One setting on a tile of its own, flashing while it is the one a link asked for. */
@@ -691,6 +707,15 @@ private fun BirthDateItem(date: LocalDate?, onChange: (LocalDate?) -> Unit, modi
             },
         ) { DatePicker(state = state) }
     }
+}
+
+/** When the last backup was made, in words. */
+@Composable
+private fun BackupState.lastText(): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val made = last ?: return stringResource(R.string.settings_backup_none)
+    val date = DateTimeFormatter.ofPattern("d MMMM yyyy", locale).format(made.atZone(ZoneId.systemDefault()))
+    return stringResource(R.string.settings_backup_last, date)
 }
 
 @Composable

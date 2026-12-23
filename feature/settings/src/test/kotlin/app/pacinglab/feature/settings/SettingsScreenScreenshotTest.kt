@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import app.pacinglab.core.data.repository.BackupState
 import app.pacinglab.core.data.repository.DarkMode
 import app.pacinglab.core.data.repository.PlacedCard
 import app.pacinglab.core.data.repository.ThemeChoice
@@ -29,6 +30,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.DayOfWeek
 import java.time.Duration
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -261,6 +263,7 @@ class SettingsScreenScreenshotTest {
                     onBack = {},
                     widget = widget,
                     automaticSleepNeed = AUTOMATIC_NEED,
+                    backupState = BackupState(entries = 84, last = Instant.parse("2026-11-03T12:00:00Z"), changed = true),
                 )
             }
         }

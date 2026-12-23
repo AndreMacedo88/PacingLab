@@ -19,9 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.data.repository.BackupState
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.EffortPicker
 import app.pacinglab.core.designsystem.component.InfoButton
@@ -42,6 +44,7 @@ import app.pacinglab.core.ui.R as UiR
  * @property gym the newest gym session of today or yesterday, while it has no effort rating.
  * @property testDue a reaction test is due, to keep tuning alertness to the athlete.
  * @property valuesMissing no maximal heart rate yet, so load, form and zones cannot be worked out.
+ * @property backup a new backup of the entries is due.
  */
 data class TodoItems(
     val rested: Boolean = false,
@@ -49,8 +52,9 @@ data class TodoItems(
     val gym: GymToRate? = null,
     val testDue: Boolean = false,
     val valuesMissing: Boolean = false,
+    val backup: BackupState? = null,
 ) {
-    val any: Boolean get() = rested || gym != null || testDue || valuesMissing
+    val any: Boolean get() = rested || gym != null || testDue || valuesMissing || backup != null
 }
 
 @Composable
@@ -62,6 +66,7 @@ internal fun TodoCard(
     onRateGym: (Int) -> Unit,
     onTest: () -> Unit,
     onOpenPhysiology: () -> Unit,
+    onOpenBackup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(modifier = modifier.fillMaxWidth(), colors = dashboardCardColors()) {
@@ -92,6 +97,10 @@ internal fun TodoCard(
             if (items.valuesMissing) {
                 divider()
                 Errand(stringResource(R.string.today_set_values_action), stringResource(R.string.today_set_values), onOpenPhysiology)
+            }
+            items.backup?.let { backup ->
+                divider()
+                Errand(stringResource(R.string.todo_backup), backupDetail(backup, today, zoneId), onOpenBackup)
             }
         }
     }
@@ -128,6 +137,17 @@ private fun GymQuestion(gym: GymToRate, today: LocalDate, zoneId: ZoneId) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+@Composable
+private fun backupDetail(backup: BackupState, today: LocalDate, zoneId: ZoneId): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val last = backup.last?.atZone(zoneId)?.toLocalDate()
+        ?: return pluralStringResource(R.plurals.todo_backup_never, backup.entries, backup.entries)
+    val date = remember(locale, last, today) {
+        DateTimeFormatter.ofPattern(if (last.year == today.year) "d MMMM" else "d MMMM yyyy", locale).format(last)
+    }
+    return stringResource(R.string.todo_backup_changed, date)
 }
 
 /** Something to do elsewhere: a line that opens it. */

@@ -69,9 +69,11 @@ import app.pacinglab.feature.metrics.navigation.ReadinessKey
 import app.pacinglab.feature.metrics.navigation.metricsEntries
 import app.pacinglab.feature.performance.navigation.PerformanceKey
 import app.pacinglab.feature.performance.navigation.performanceEntries
+import app.pacinglab.feature.settings.SettingsSection
 import app.pacinglab.feature.settings.navigation.DataSourcesKey
 import app.pacinglab.feature.settings.navigation.PhysiologyKey
 import app.pacinglab.feature.settings.navigation.SettingsKey
+import app.pacinglab.feature.settings.navigation.SettingsSectionKey
 import app.pacinglab.feature.settings.navigation.settingsEntries
 import app.pacinglab.feature.sleep.navigation.SleepKey
 import app.pacinglab.feature.sleep.navigation.sleepEntries
@@ -181,6 +183,7 @@ fun PacingLabApp(modifier: Modifier = Modifier, syncProblems: Flow<SyncProblem> 
                                     TodayDestination.Physiology -> openPhysiology()
                                     TodayDestination.Alertness -> backStack.add(AlertnessKey)
                                     TodayDestination.ReactionTest -> backStack.add(ReactionTestKey)
+                                    TodayDestination.Backup -> backStack.add(SettingsSectionKey(SettingsSection.DATA, "backup"))
                                     is TodayDestination.Tab -> backStack.replaceWith(destination.key())
                                 }
                             },
