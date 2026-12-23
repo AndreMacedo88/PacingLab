@@ -58,7 +58,6 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -178,7 +177,7 @@ class PerformanceRepository @Inject constructor(
 
     private data class Key(val version: WorkoutVersion, val anchors: HeartRateAnchors?)
 
-    private val estimates = ConcurrentHashMap<Key, Cached>()
+    private val estimates = OncePerKey<Key, Cached>()
 
     /** Google Health's daily score and its single runs' values. */
     private class GoogleDays(val daily: List<FitbitDailyVo2Max>, val runs: List<Vo2MaxPoint>)
@@ -250,15 +249,14 @@ class PerformanceRepository @Inject constructor(
         val byDay = runs.kept.mapNotNull { workout ->
             val date = TrainingLoads.dateOf(workout, clock.zone)
             val anchors = timeline.at(date)
-            val key = Key(workout.version, anchors)
-            val cached = estimates[key] ?: run {
+            val cached = estimates.get(Key(workout.version, anchors)) {
                 val streams = workouts.cleanStreams(workout)
                 // Runs before August 2026 came without a speed stream; their GPS track gives the same estimates.
                 val speed = if (streams.speed.size > 0) streams.speed else streams.route.speeds()
                 val estimate = anchors?.let {
                     RunVo2Max.of(streams.heartRate, speed, workout.start.toEpochMilli(), workout.end.toEpochMilli(), it)
                 }
-                Cached(estimate?.value, estimate?.windows ?: 0, estimate?.vdot).also { estimates[key] = it }
+                Cached(estimate?.value, estimate?.windows ?: 0, estimate?.vdot)
             }
             // Heat raises heart rate at a pace, so a warm run's estimate stands for a higher one in the cool.
             val heat = wbgt[workout.id]
@@ -301,7 +299,7 @@ class PerformanceRepository @Inject constructor(
         val google: GoogleDays,
     )
 
-    private val efficiencies = ConcurrentHashMap<Key, Cached>()
+    private val efficiencies = OncePerKey<Key, Cached>()
 
     private val efficiency: Flow<EfficiencyHistory> = combine(runs, trainingLoad.anchors, adjustingHeat) {
             runs,
@@ -314,8 +312,7 @@ class PerformanceRepository @Inject constructor(
             val points = runs.kept.mapNotNull { workout ->
                 val date = TrainingLoads.dateOf(workout, clock.zone)
                 val anchors = timeline.at(date) ?: return@mapNotNull null
-                val key = Key(workout.version, anchors)
-                val cached = efficiencies[key] ?: run {
+                val cached = efficiencies.get(Key(workout.version, anchors)) {
                     val streams = workouts.cleanStreams(workout)
                     val speed = if (streams.speed.size > 0) streams.speed else streams.route.speeds()
                     val estimate = AerobicEfficiency.of(
@@ -325,7 +322,7 @@ class PerformanceRepository @Inject constructor(
                         workout.end.toEpochMilli(),
                         anchors.thresholdHr,
                     )
-                    Cached(estimate?.speedAtReference, estimate?.windows ?: 0).also { efficiencies[key] = it }
+                    Cached(estimate?.speedAtReference, estimate?.windows ?: 0)
                 }
                 cached.value?.let { speed ->
                     val runWbgt = wbgt[workout.id]
@@ -345,7 +342,7 @@ class PerformanceRepository @Inject constructor(
 
     private class RunAnalysis(val efforts: RunEfforts, val decoupling: Double?)
 
-    private val runAnalyses = ConcurrentHashMap<Key, RunAnalysis>()
+    private val runAnalyses = OncePerKey<Key, RunAnalysis>()
 
     private val danielsHistory: Flow<Vo2MaxHistory> = observeVo2Max(Vo2MaxMethod.DANIELS)
 
@@ -363,8 +360,7 @@ class PerformanceRepository @Inject constructor(
             val analysed = runs.map { workout ->
                 val date = TrainingLoads.dateOf(workout, clock.zone)
                 val anchors = timeline.at(date)
-                val key = Key(workout.version, anchors)
-                date to workout.id to (runAnalyses[key] ?: analyse(workout, date, anchors).also { runAnalyses[key] = it })
+                date to workout.id to runAnalyses.get(Key(workout.version, anchors)) { analyse(workout, date, anchors) }
             }
             val efforts = analysed.map { it.second.efforts }
             // Best efforts are what the watch measured; critical speed and decoupling read heart rate as well.

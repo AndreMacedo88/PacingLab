@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import java.time.Clock
 import java.time.LocalDate
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -49,7 +48,7 @@ class SessionKindRepository @Inject constructor(
 
     private class Facts(val kind: SessionKind, val recovery: RepRecovery?)
 
-    private val cache = ConcurrentHashMap<Key, Facts>()
+    private val cache = OncePerKey<Key, Facts>()
 
     private val facts: Flow<Map<TrainingSession, Facts>> = combine(workouts.observeSessions(), trainingLoad.anchors) { sessions, timeline ->
         sessions to timeline
@@ -81,8 +80,7 @@ class SessionKindRepository @Inject constructor(
 
     private suspend fun factsOf(session: TrainingSession, timeline: AnchorTimeline): Facts {
         val anchors = timeline.at(TrainingLoads.dateOf(session.workouts.first(), clock.zone))
-        val key = Key(session.workouts.map { it.version }, anchors)
-        return cache[key] ?: analyze(session, anchors).also { cache[key] = it }
+        return cache.get(Key(session.workouts.map { it.version }, anchors)) { analyze(session, anchors) }
     }
 
     private suspend fun analyze(session: TrainingSession, anchors: HeartRateAnchors?): Facts {
