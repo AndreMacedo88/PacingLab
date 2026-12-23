@@ -2,6 +2,7 @@ package app.pacinglab.core.googlehealth
 
 import app.pacinglab.core.model.DailyVitals
 import org.json.JSONObject
+import java.time.DateTimeException
 import java.time.LocalDate
 
 /** The Google Health API's daily data types that make up [DailyVitals], with how to read each data point. */
@@ -19,7 +20,7 @@ internal enum class DailyType(val id: String, private val field: String) {
     /** The day's values in [point], or null when it holds none of this type. */
     fun read(point: JSONObject): DailyVitals? {
         val value = point.optJSONObject(field) ?: return null
-        val date = value.optJSONObject("date")?.let { LocalDate.of(it.getInt("year"), it.getInt("month"), it.getInt("day")) } ?: return null
+        val date = value.optJSONObject("date")?.civilDate() ?: return null
         return when (this) {
             HRV -> value.number("averageHeartRateVariabilityMilliseconds")?.let { DailyVitals(date, hrvMs = it) }
 
@@ -59,6 +60,13 @@ internal class DailyPage(val days: List<DailyVitals>, val next: String?) {
             return DailyPage(days, json.optString("nextPageToken").takeIf { it.isNotEmpty() })
         }
     }
+}
+
+/** The date in a `{year, month, day}` object; null when it is not a day of the calendar (the API may leave parts at 0). */
+internal fun JSONObject.civilDate(): LocalDate? = try {
+    LocalDate.of(optInt("year"), optInt("month"), optInt("day")).takeIf { it.year > 0 }
+} catch (_: DateTimeException) {
+    null
 }
 
 /** Numbers come as JSON numbers, or as strings for 64-bit integers ("57"). */

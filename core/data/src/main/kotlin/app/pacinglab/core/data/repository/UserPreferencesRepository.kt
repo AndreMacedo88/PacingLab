@@ -125,42 +125,7 @@ data class UserPreferences(
 
 @Singleton
 class UserPreferencesRepository @Inject constructor(private val dataStore: DataStore<Preferences>) {
-    val preferences: Flow<UserPreferences> = dataStore.data.map { values ->
-        UserPreferences(
-            sessionMergeGap = values[SESSION_MERGE_GAP_MINUTES]?.let { Duration.ofMinutes(it.toLong()) }
-                ?: TrainingSessions.DEFAULT_MAX_GAP,
-            theme = values[THEME]?.let { name -> ThemeChoice.entries.firstOrNull { it.name == name } } ?: ThemeChoice.INDIGO,
-            darkMode = values[DARK_MODE]?.let { name -> DarkMode.entries.firstOrNull { it.name == name } } ?: DarkMode.SYSTEM,
-            depth = values[DEPTH]?.let { name -> DepthChoice.entries.firstOrNull { it.name == name } } ?: DepthChoice.CARDS,
-            speedByDefault = values[SPEED_BY_DEFAULT] ?: false,
-            sleepNeed = values[SLEEP_NEED_MINUTES]?.let { Duration.ofMinutes(it.toLong()) },
-            strengthInLoad = values[STRENGTH_IN_LOAD] ?: true,
-            sex = values[SEX]?.let { name -> Sex.entries.firstOrNull { it.name == name } } ?: Sex.MALE,
-            zoneBoundaries = ZoneBoundaries(
-                five = values[FIVE_ZONES]?.let { boundaries(it, 4) },
-                polarized = values[POLARIZED_ZONES]?.let { boundaries(it, 2) },
-            ),
-            birthDate = values[BIRTH_DATE]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
-            morningReminder = values[MORNING_REMINDER] ?: false,
-            morningFallback = values[MORNING_FALLBACK_MINUTES]?.let { LocalTime.ofSecondOfDay(it * 60L) }
-                ?.takeIf { it in MorningQuestion.FALLBACK_RANGE } ?: MorningQuestion.DEFAULT_FALLBACK,
-            gymReminder = values[GYM_REMINDER] ?: false,
-            sessionWeather = values[SESSION_WEATHER] ?: true,
-            weeksInFiveZones = values[WEEKS_IN_FIVE_ZONES] ?: true,
-            freeDays = values[FREE_DAYS]?.mapNotNull { name -> DayOfWeek.entries.firstOrNull { it.name == name } }?.toSet()
-                ?: setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY),
-            heatAdjustment = values[HEAT_ADJUSTMENT] ?: true,
-            widgetChart = values[WIDGET_CHART]?.let { name ->
-                WidgetChart.entries.firstOrNull { it.name == name }
-            } ?: WidgetChart.READINESS,
-            routeColoring = values[ROUTE_COLORING]?.let { name ->
-                RouteColoring.entries.firstOrNull { it.name == name }
-            } ?: RouteColoring.ZONES_FIVE,
-            vo2maxMethod = values[VO2MAX_METHOD]?.let { name ->
-                Vo2MaxMethod.entries.firstOrNull { it.name == name }
-            } ?: Vo2MaxMethod.PACINGLAB,
-        )
-    }
+    val preferences: Flow<UserPreferences> = dataStore.data.map(::read)
 
     suspend fun setSessionMergeGap(gap: Duration) {
         require(!gap.isNegative && gap <= MAX_MERGE_GAP) { "Merge gap must be between 0 and $MAX_MERGE_GAP" }
@@ -200,10 +165,6 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
             boundaries.polarized?.let { polarized -> it[POLARIZED_ZONES] = polarized.joinToString(",") } ?: it.remove(POLARIZED_ZONES)
         }
     }
-
-    /** Stored boundaries read back; null when they no longer make a valid set. */
-    private fun boundaries(stored: String, count: Int): List<Int>? = stored.split(",").mapNotNull { it.toIntOrNull() }
-        .takeIf { it.size == count && it.zipWithNext().all { (a, b) -> b > a } }
 
     suspend fun setSex(sex: Sex) {
         dataStore.edit { it[SEX] = sex.name }
@@ -256,6 +217,48 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
     }
 
     companion object {
+        /** The settings in [values], each at its default where none is stored. */
+        internal fun read(values: Preferences): UserPreferences = UserPreferences(
+            sessionMergeGap = values[SESSION_MERGE_GAP_MINUTES]?.let { Duration.ofMinutes(it.toLong()) }
+                ?.takeIf { it in Duration.ZERO..MAX_MERGE_GAP } ?: TrainingSessions.DEFAULT_MAX_GAP,
+            theme = values[THEME]?.let { name -> ThemeChoice.entries.firstOrNull { it.name == name } } ?: ThemeChoice.INDIGO,
+            darkMode = values[DARK_MODE]?.let { name -> DarkMode.entries.firstOrNull { it.name == name } } ?: DarkMode.SYSTEM,
+            depth = values[DEPTH]?.let { name -> DepthChoice.entries.firstOrNull { it.name == name } } ?: DepthChoice.CARDS,
+            speedByDefault = values[SPEED_BY_DEFAULT] ?: false,
+            sleepNeed = values[SLEEP_NEED_MINUTES]?.let {
+                Duration.ofMinutes(it.toLong())
+            }?.takeIf { it in MIN_SLEEP_NEED..MAX_SLEEP_NEED },
+            strengthInLoad = values[STRENGTH_IN_LOAD] ?: true,
+            sex = values[SEX]?.let { name -> Sex.entries.firstOrNull { it.name == name } } ?: Sex.MALE,
+            zoneBoundaries = ZoneBoundaries(
+                five = values[FIVE_ZONES]?.let { boundaries(it, 4) },
+                polarized = values[POLARIZED_ZONES]?.let { boundaries(it, 2) },
+            ),
+            birthDate = values[BIRTH_DATE]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            morningReminder = values[MORNING_REMINDER] ?: false,
+            morningFallback = values[MORNING_FALLBACK_MINUTES]?.let { LocalTime.ofSecondOfDay(it * 60L) }
+                ?.takeIf { it in MorningQuestion.FALLBACK_RANGE } ?: MorningQuestion.DEFAULT_FALLBACK,
+            gymReminder = values[GYM_REMINDER] ?: false,
+            sessionWeather = values[SESSION_WEATHER] ?: true,
+            weeksInFiveZones = values[WEEKS_IN_FIVE_ZONES] ?: true,
+            freeDays = values[FREE_DAYS]?.mapNotNull { name -> DayOfWeek.entries.firstOrNull { it.name == name } }?.toSet()
+                ?: setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY),
+            heatAdjustment = values[HEAT_ADJUSTMENT] ?: true,
+            widgetChart = values[WIDGET_CHART]?.let { name ->
+                WidgetChart.entries.firstOrNull { it.name == name }
+            } ?: WidgetChart.READINESS,
+            routeColoring = values[ROUTE_COLORING]?.let { name ->
+                RouteColoring.entries.firstOrNull { it.name == name }
+            } ?: RouteColoring.ZONES_FIVE,
+            vo2maxMethod = values[VO2MAX_METHOD]?.let { name ->
+                Vo2MaxMethod.entries.firstOrNull { it.name == name }
+            } ?: Vo2MaxMethod.PACINGLAB,
+        )
+
+        /** Stored boundaries read back; null when they no longer make a valid set. */
+        private fun boundaries(stored: String, count: Int): List<Int>? = stored.split(",").mapNotNull { it.toIntOrNull() }
+            .takeIf { it.size == count && it.zipWithNext().all { (a, b) -> b > a } }
+
         val MAX_MERGE_GAP: Duration = Duration.ofMinutes(60)
         val MIN_SLEEP_NEED: Duration = Duration.ofHours(6)
         val MAX_SLEEP_NEED: Duration = Duration.ofHours(10)

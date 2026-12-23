@@ -65,12 +65,7 @@ data class DashboardLayout(val order: List<String>? = null, val hidden: Set<Stri
 /** Card arrangements of the dashboards, kept in DataStore beside the other preferences. */
 @Singleton
 class DashboardRepository @Inject constructor(private val dataStore: DataStore<Preferences>) {
-    fun layout(dashboard: Dashboard): Flow<DashboardLayout> = dataStore.data.map { values ->
-        DashboardLayout(
-            order = values[orderKey(dashboard)]?.split(SEPARATOR)?.filter { it.isNotEmpty() },
-            hidden = values[hiddenKey(dashboard)],
-        )
-    }.distinctUntilChanged()
+    fun layout(dashboard: Dashboard): Flow<DashboardLayout> = dataStore.data.map { read(it, dashboard) }.distinctUntilChanged()
 
     /** Saves the whole arrangement: every card in order and the ones hidden. */
     suspend fun save(dashboard: Dashboard, cards: List<PlacedCard>) {
@@ -86,11 +81,7 @@ class DashboardRepository @Inject constructor(private val dataStore: DataStore<P
      */
     suspend fun setVisible(dashboard: Dashboard, catalog: List<CardSpec>, id: String, visible: Boolean) {
         dataStore.edit {
-            val layout = DashboardLayout(
-                order = it[orderKey(dashboard)]?.split(SEPARATOR)?.filter(String::isNotEmpty),
-                hidden = it[hiddenKey(dashboard)],
-            )
-            val cards = layout.arrange(catalog).map { card -> if (card.id == id) card.copy(visible = visible) else card }
+            val cards = read(it, dashboard).arrange(catalog).map { card -> if (card.id == id) card.copy(visible = visible) else card }
             it[orderKey(dashboard)] = cards.joinToString(SEPARATOR) { card -> card.id }
             it[hiddenKey(dashboard)] = cards.filterNot { card -> card.visible }.mapTo(HashSet()) { card -> card.id }
         }
@@ -106,6 +97,11 @@ class DashboardRepository @Inject constructor(private val dataStore: DataStore<P
 
     companion object {
         private const val SEPARATOR = ","
+
+        internal fun read(values: Preferences, dashboard: Dashboard) = DashboardLayout(
+            order = values[orderKey(dashboard)]?.split(SEPARATOR)?.filter(String::isNotEmpty),
+            hidden = values[hiddenKey(dashboard)],
+        )
 
         internal fun orderKey(dashboard: Dashboard) = orderKey(dashboard.key)
 

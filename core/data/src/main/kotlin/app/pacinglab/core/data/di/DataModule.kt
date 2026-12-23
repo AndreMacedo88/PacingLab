@@ -1,9 +1,12 @@
 package app.pacinglab.core.data.di
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.pacinglab.core.data.home.HomeAssistantPayload
 import app.pacinglab.core.data.home.HomeAssistantPreferences
@@ -103,6 +106,15 @@ interface DataBindings {
 @Module
 @InstallIn(SingletonComponent::class)
 object DataModule {
+    /**
+     * A settings file that can no longer be read (the phone went off while writing it) is replaced by an empty one.
+     * Every screen reads the settings, so without this the app would crash at each start until its data is cleared.
+     */
+    private val startAfresh = ReplaceFileCorruptionHandler { e ->
+        Log.w("PacingLab", "Settings could not be read; starting from the defaults", e)
+        emptyPreferences()
+    }
+
     @Provides
     @Singleton
     @ApplicationScope
@@ -111,7 +123,7 @@ object DataModule {
     @Provides
     @Singleton
     fun preferences(@ApplicationContext context: Context, @ApplicationScope scope: CoroutineScope): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create(scope = scope, migrations = listOf(DashboardMigration.dataMigration)) {
+        PreferenceDataStoreFactory.create(startAfresh, listOf(DashboardMigration.dataMigration), scope) {
             context.preferencesDataStoreFile("user_preferences")
         }
 
@@ -120,5 +132,5 @@ object DataModule {
     @Singleton
     @HomeAssistantPreferences
     fun homeAssistantPreferences(@ApplicationContext context: Context, @ApplicationScope scope: CoroutineScope): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create(scope = scope) { context.preferencesDataStoreFile("home_assistant") }
+        PreferenceDataStoreFactory.create(startAfresh, scope = scope) { context.preferencesDataStoreFile("home_assistant") }
 }

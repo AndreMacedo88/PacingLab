@@ -21,7 +21,7 @@ data class WorkoutListView(val sort: String? = null, val filters: Set<String> = 
 @Singleton
 class WorkoutListRepository @Inject constructor(private val dataStore: DataStore<Preferences>) {
     val view: Flow<WorkoutListView> = dataStore.data
-        .map { WorkoutListView(it[SORT], it[FILTERS].orEmpty()) }
+        .map(::read)
         .distinctUntilChanged()
 
     suspend fun setSort(sort: String) {
@@ -34,8 +34,10 @@ class WorkoutListRepository @Inject constructor(private val dataStore: DataStore
         }
     }
 
-    private companion object {
-        val SORT = stringPreferencesKey("workouts_sort")
-        val FILTERS = stringSetPreferencesKey("workouts_filters")
+    internal companion object {
+        private val SORT = stringPreferencesKey("workouts_sort")
+        private val FILTERS = stringSetPreferencesKey("workouts_filters")
+
+        fun read(values: Preferences) = WorkoutListView(values[SORT], values[FILTERS].orEmpty())
     }
 }

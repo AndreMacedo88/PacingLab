@@ -23,6 +23,7 @@ import app.pacinglab.core.analytics.recovery.Vitals
 import app.pacinglab.core.analytics.strain.DaytimeStrain
 import app.pacinglab.core.analytics.strain.StrainDay
 import app.pacinglab.core.analytics.strain.StrainLevel
+import app.pacinglab.core.data.reminder.MorningQuestion
 import app.pacinglab.core.data.repository.AlertnessRepository
 import app.pacinglab.core.data.repository.EffortRepository
 import app.pacinglab.core.data.repository.NightRepository
@@ -45,6 +46,7 @@ import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import javax.inject.Inject
@@ -277,7 +279,9 @@ class HomeAssistantPayload @Inject constructor(
         val prefs = preferences.preferences.first()
         val alertnessHistory = alertness.observe().first()
         val toDo = buildList {
-            if (wellness.observeRested().first()[today] == null) add(HomeAssistantReport.TODO_MORNING)
+            // Open by the same rule as on Today: not from midnight, for a night that has not happened yet.
+            val asked = MorningQuestion.isOpen(LocalTime.now(clock), sleep.nights.any { it.date == today }, prefs.morningFallback)
+            if (asked && wellness.observeRested().first()[today] == null) add(HomeAssistantReport.TODO_MORNING)
             if (EffortRepository.toRate(sessions, efforts.observe().first(), today, clock.zone) != null) add(HomeAssistantReport.TODO_GYM)
             if (alertnessHistory.testDue) add(HomeAssistantReport.TODO_TEST)
             if (anchors.at(today) == null) add(HomeAssistantReport.TODO_VALUES)

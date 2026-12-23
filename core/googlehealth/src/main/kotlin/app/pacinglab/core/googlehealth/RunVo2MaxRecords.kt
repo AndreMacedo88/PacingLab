@@ -23,8 +23,8 @@ internal object RunVo2MaxRecords {
 
     private fun read(point: JSONObject): Pair<LocalDate, Double>? {
         val run = point.optJSONObject("runVo2Max") ?: return null
-        val date = run.optJSONObject("sampleTime")?.optJSONObject("civilTime")?.optJSONObject("date") ?: return null
+        val date = run.optJSONObject("sampleTime")?.optJSONObject("civilTime")?.optJSONObject("date")?.civilDate() ?: return null
         val value = (run.opt("runVo2Max") as? Number)?.toDouble()?.takeIf { it.isFinite() } ?: return null
-        return LocalDate.of(date.getInt("year"), date.getInt("month"), date.getInt("day")) to value
+        return date to value
     }
 }

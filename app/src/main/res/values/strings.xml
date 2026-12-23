@@ -41,8 +41,8 @@
     <string name="widget_chart_days">7 days</string>
     <string name="widget_chart_description">%1$s over the last 7 days</string>
     <string name="widget_ready">Ready</string>
-    <string name="widget_moderate">Moderate</string>
-    <string name="widget_low">Low</string>
+    <string name="widget_moderate">Care</string>
+    <string name="widget_low">Easy</string>
     <string name="widget_good">Good</string>
     <string name="widget_fair">Fair</string>
     <string name="widget_poor">Poor</string>

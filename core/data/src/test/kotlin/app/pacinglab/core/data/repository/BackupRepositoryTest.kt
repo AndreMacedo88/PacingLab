@@ -29,6 +29,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEqualTo
+import assertk.assertions.isGreaterThan
 import assertk.assertions.isInstanceOf
 import assertk.assertions.prop
 import kotlinx.coroutines.flow.first
@@ -41,9 +42,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
@@ -206,8 +209,55 @@ class BackupRepositoryTest {
         reason("not json").isEqualTo(BackupFormatException.Reason.NOT_A_BACKUP)
         reason("""{"app": "PacingLab", "format": 1, "mornings": [{"date": "2026-10-21", "rested": 4}, {"date": "yesterday"}]}""")
             .isEqualTo(BackupFormatException.Reason.UNREADABLE_VALUE)
+        reason(
+            """{"app": "PacingLab", "format": 1, "mornings": [{"date": "2026-10-21", "rested": 4}, {"date": "2026-10-22", "rested": 9}]}""",
+        )
+            .isEqualTo(BackupFormatException.Reason.UNREADABLE_VALUE)
         reason("""{"app": "PacingLab", "format": 99}""").isEqualTo(BackupFormatException.Reason.NEWER_VERSION)
 
         assertThat(install.wellness.observeRested().first()).isEqualTo(mapOf(LocalDate.of(2026, 10, 20) to 2))
+    }
+
+    @Test
+    fun `whatever is wrong with a setting, the settings still read after the attempt`() = runTest {
+        val source = Install()
+        with(source.preferences) {
+            setTheme(ThemeChoice.GREEN)
+            setSessionMergeGap(Duration.ofMinutes(10))
+            setSleepNeed(Duration.ofMinutes(480))
+            setZoneBoundaries(ZoneBoundaries(five = listOf(140, 150, 160, 172)))
+            setMorningFallback(LocalTime.of(9, 0))
+            setSpeedByDefault(true)
+            setFreeDays(setOf(DayOfWeek.FRIDAY))
+        }
+        DashboardRepository(source.dataStore).save(Dashboard.TODAY, listOf(PlacedCard("hrv", true), PlacedCard("readiness", false)))
+        WorkoutListRepository(source.dataStore).setSort("LOAD")
+        WorkoutListRepository(source.dataStore).setFilters(setOf("RUNS"))
+        val text = source.backup.export().first
+        val wrong = listOf("string" to "x", "int" to -7, "boolean" to true, "strings" to JSONArray().put("x"), "long" to Long.MAX_VALUE)
+
+        val count = JSONObject(text).getJSONArray("settings").length()
+        assertThat(count).isEqualTo(12)
+        var refused = 0
+        for (i in 0 until count) {
+            for ((type, value) in wrong) {
+                val json = JSONObject(text).put("mornings", JSONArray("[{\"date\": \"2026-10-21\", \"rested\": 4}]"))
+                json.getJSONArray("settings").getJSONObject(i).put("type", type).put("value", value)
+                val install = Install()
+
+                val failed = runCatching { install.backup.restore(json.toString()) }.exceptionOrNull()
+
+                if (failed != null) {
+                    refused++
+                    assertThat(failed).isInstanceOf<BackupFormatException>()
+                    assertThat(install.wellness.observeRested().first()).isEqualTo(emptyMap())
+                    assertThat(install.preferences.preferences.first()).isEqualTo(UserPreferences())
+                }
+                install.preferences.preferences.first()
+                WorkoutListRepository(install.dataStore).view.first()
+                Dashboard.entries.forEach { DashboardRepository(install.dataStore).layout(it).first() }
+            }
+        }
+        assertThat(refused).isGreaterThan(20)
     }
 }

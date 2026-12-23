@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import app.pacinglab.core.data.reminder.GymEffortReminder
@@ -124,12 +125,7 @@ class BackupRepository @Inject constructor(
         backup.efforts.forEach { (workout, effort) -> efforts.set(workout, effort) }
         reactions.save(backup.reactionTests)
         excluded.exclude(backup.excluded)
-        dataStore.edit { prefs ->
-            // A backup made before the screens were reorganised holds no version and the old arrangements.
-            prefs.remove(DashboardMigration.VERSION)
-            backup.settings.forEach { it(prefs) }
-            DashboardMigration.upgrade(prefs)
-        }
+        dataStore.edit(backup::apply)
         return BackupSummary(
             backup.physiology.size,
             backup.tests.size + backup.races.size,
@@ -150,9 +146,17 @@ class BackupRepository @Inject constructor(
         val reactionTests: List<ReactionTest>,
         val excluded: List<String>,
         val settings: List<(MutablePreferences) -> Unit>,
-    )
+    ) {
+        /** Writes the settings into [prefs]. */
+        fun apply(prefs: MutablePreferences) {
+            // A backup made before the screens were reorganised holds no version and the old arrangements.
+            prefs.remove(DashboardMigration.VERSION)
+            settings.forEach { it(prefs) }
+            DashboardMigration.upgrade(prefs)
+        }
+    }
 
-    /** Reads everything first, so that a broken file changes nothing. */
+    /** Reads and checks everything first, so that a broken file changes nothing. */
     private fun parse(text: String): Backup {
         val json = JSONObject(text)
         val format = json.optInt("format")
@@ -191,18 +195,23 @@ class BackupRepository @Inject constructor(
                     falseStarts = it.getInt("falseStarts"),
                 )
             },
-            excluded = json.optJSONArray("excludedWorkouts").let { ids ->
-                if (ids ==
-                    null
-                ) {
-                    emptyList()
-                } else {
-                    (0 until ids.length()).map(ids::getString)
-                }
-            },
+            excluded = json.optJSONArray("excludedWorkouts")?.let { ids -> (0 until ids.length()).map(ids::getString) }.orEmpty(),
             // Backups written before these keys were left out still hold them.
             settings = json.optJSONArray("settings").objects().filter { it.optString("key") !in DEVICE_KEYS }.map(::settingWriter),
-        )
+        ).also(::check)
+    }
+
+    /**
+     * Throws when a value could not be used once stored. The settings are read once from a trial copy by the same
+     * code the screens use: one of the wrong type or with an impossible value would otherwise crash each of them.
+     */
+    private fun check(backup: Backup) {
+        backup.mornings.forEach { (date, rating) -> require(rating in WellnessStore.RANGE) { "Rating $rating on $date" } }
+        backup.efforts.forEach { (workout, effort) -> require(effort in EffortStore.RANGE) { "Effort $effort of $workout" } }
+        val trial = mutablePreferencesOf().also(backup::apply)
+        UserPreferencesRepository.read(trial)
+        WorkoutListRepository.read(trial)
+        Dashboard.entries.forEach { DashboardRepository.read(trial, it) }
     }
 
     private fun PhysiologyEntry.toJson() = JSONObject()

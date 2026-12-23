@@ -7,6 +7,7 @@ import app.pacinglab.core.model.source.SourceAuthorizationException
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
@@ -200,5 +201,17 @@ class GoogleHealthVitalsSourceTest {
                 ),
             ),
         )
+    }
+
+    @Test
+    fun `a day that is not in the calendar is passed over`() {
+        val days = """{"date":{"year":2026,"month":0,"day":0},"vo2Max":50.0}"""
+        val good = """{"date":{"year":2026,"month":10,"day":28},"vo2Max":51.0}"""
+
+        val page = DailyPage.parse("""{"dataPoints":[{"dailyVo2Max":$days},{"dailyVo2Max":$good}]}""", DailyType.VO2MAX)
+
+        assertThat(page.days).containsExactly(DailyVitals(LocalDate.of(2026, 10, 28), vo2max = 51.0))
+        val run = """{"runVo2Max":{"sampleTime":{"civilTime":{"date":{"year":2026,"month":2,"day":30}}},"runVo2Max":50.0}}"""
+        assertThat(RunVo2MaxRecords.parse("""{"dataPoints":[$run]}""").days).isEmpty()
     }
 }

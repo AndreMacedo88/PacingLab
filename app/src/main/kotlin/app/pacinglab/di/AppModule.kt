@@ -23,7 +23,7 @@ import javax.inject.Singleton
 object AppModule {
     /** Injected wherever "now" matters, so tests can fix the time. */
     @Provides
-    fun clock(): Clock = Clock.systemDefaultZone()
+    fun clock(): Clock = PhoneClock
 
     /** One renderer for the whole app, so that its image cache survives navigation. */
     @Provides
