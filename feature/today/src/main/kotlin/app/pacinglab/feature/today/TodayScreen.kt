@@ -123,6 +123,9 @@ sealed interface TodayDestination {
     /** Where a backup is made, in the settings. */
     data object Backup : TodayDestination
 
+    /** Where the weekly backup is set, in the settings. */
+    data object WeeklyBackup : TodayDestination
+
     /** A card's home on another tab, which opens scrolled to the card with the id [focus]. */
     data class Tab(val tab: TodayTab, val focus: String) : TodayDestination
 }
@@ -425,7 +428,9 @@ private fun WideCard(
             onRateGym = { effort -> state.gymToRate?.let { onRateGym(it.workoutIds, effort) } },
             onTest = { onOpen(TodayDestination.ReactionTest) },
             onOpenPhysiology = { onOpen(TodayDestination.Physiology) },
-            onOpenBackup = { onOpen(TodayDestination.Backup) },
+            onOpenBackup = {
+                onOpen(if (state.extras.backup?.weekly?.problem == null) TodayDestination.Backup else TodayDestination.WeeklyBackup)
+            },
         )
 
         TodayCard.READINESS -> SharedBounds(SharedKeys.READINESS) {

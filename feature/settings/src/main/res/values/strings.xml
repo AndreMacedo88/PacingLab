@@ -209,6 +209,14 @@
     <string name="settings_backup_summary">Heart rate values, VO2max tests and races, ratings, reaction tests and settings, saved to a file you choose</string>
     <string name="settings_backup_last">Last backup: %1$s</string>
     <string name="settings_backup_none">No backup made yet</string>
+    <string name="settings_weekly_backup">Back up every week</string>
+    <string name="settings_weekly_backup_summary">Writes the same backup once a week over one file, which you place once, for example in a Google Drive folder</string>
+    <string name="settings_weekly_backup_on">%1$s\nLast saved: %2$s</string>
+    <string name="settings_weekly_backup_file">The file you chose</string>
+    <string name="settings_weekly_backup_not_written">The file could not be written. PacingLab tries again every day.</string>
+    <string name="settings_weekly_backup_no_access">PacingLab may no longer write this file. Choose where to put a new one.</string>
+    <string name="settings_weekly_backup_fewer">Most of your entries are missing on this phone, so the file, which still has them, was left as it is. Restore from it below, or start a new file.</string>
+    <string name="settings_weekly_backup_choose">Choose a new file</string>
     <string name="settings_backup_reminder">Remind me to back up</string>
     <string name="settings_backup_reminder_summary">A line in To do on Today when your entries have changed and there is no backup from the last 30 days</string>
     <string name="settings_restore">Restore from a backup</string>
@@ -216,6 +224,10 @@
     <plurals name="backup_saved">
         <item quantity="one">Backup saved with %1$d entry and your settings</item>
         <item quantity="other">Backup saved with %1$d entries and your settings</item>
+    </plurals>
+    <plurals name="backup_weekly_started">
+        <item quantity="one">Backup saved with %1$d entry and your settings; the next follows in a week</item>
+        <item quantity="other">Backup saved with %1$d entries and your settings; the next follows in a week</item>
     </plurals>
     <plurals name="backup_restored">
         <item quantity="one">Restored %1$d entry and the settings</item>

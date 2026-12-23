@@ -21,6 +21,7 @@ import app.pacinglab.core.data.repository.Sex
 import app.pacinglab.core.data.repository.ThemeChoice
 import app.pacinglab.core.data.repository.UserPreferences
 import app.pacinglab.core.data.repository.UserPreferencesRepository
+import app.pacinglab.core.data.repository.WeeklyBackup
 import app.pacinglab.core.data.repository.WidgetChart
 import app.pacinglab.core.model.RouteColoring
 import app.pacinglab.core.ui.WidgetMeasure
@@ -44,6 +45,9 @@ import javax.inject.Inject
 sealed interface BackupMessage {
     data class Saved(val entries: Int) : BackupMessage
 
+    /** The first of the weekly backups is made. */
+    data class WeeklyStarted(val entries: Int) : BackupMessage
+
     data class Restored(val entries: Int) : BackupMessage
 
     data class Failed(val problem: BackupProblem) : BackupMessage
@@ -55,6 +59,7 @@ enum class BackupProblem { NOT_SAVED, NOT_OPENED, NOT_A_BACKUP, NEWER_VERSION, U
 class SettingsViewModel @Inject constructor(
     private val repository: UserPreferencesRepository,
     private val backupFiles: BackupFiles,
+    private val weeklyBackup: WeeklyBackup,
     backups: BackupRepository,
     private val clock: Clock,
     private val dashboards: DashboardRepository,
@@ -143,9 +148,16 @@ class SettingsViewModel @Inject constructor(
     /** The name the file picker suggests for a backup made today. */
     fun backupFileName(): String = BackupRepository.fileName(LocalDate.now(clock))
 
-    fun backUp(uri: Uri) = launch {
+    fun backUp(uri: Uri) = save { BackupMessage.Saved(backupFiles.save(uri).entries) }
+
+    /** Backs up to the file at [uri] now and every week. */
+    fun startWeeklyBackup(uri: Uri) = save { BackupMessage.WeeklyStarted(weeklyBackup.start(uri).entries) }
+
+    fun stopWeeklyBackup() = launch { weeklyBackup.stop() }
+
+    private fun save(write: suspend () -> BackupMessage) = launch {
         _backupMessage.value = try {
-            BackupMessage.Saved(backupFiles.save(uri).entries)
+            write()
         } catch (_: IOException) {
             BackupMessage.Failed(BackupProblem.NOT_SAVED)
         } catch (_: SecurityException) {
@@ -155,7 +167,10 @@ class SettingsViewModel @Inject constructor(
 
     fun restore(uri: Uri) = launch {
         _backupMessage.value = try {
-            BackupMessage.Restored(backupFiles.restore(uri).entries)
+            val restored = backupFiles.restore(uri)
+            // A weekly backup that stopped because the entries were gone goes on once they are back.
+            launch { weeklyBackup.run() }
+            BackupMessage.Restored(restored.entries)
         } catch (_: IOException) {
             BackupMessage.Failed(BackupProblem.NOT_OPENED)
         } catch (_: SecurityException) {

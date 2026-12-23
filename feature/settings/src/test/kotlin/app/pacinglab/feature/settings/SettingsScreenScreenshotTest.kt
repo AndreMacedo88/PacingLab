@@ -15,6 +15,8 @@ import app.pacinglab.core.data.repository.DarkMode
 import app.pacinglab.core.data.repository.PlacedCard
 import app.pacinglab.core.data.repository.ThemeChoice
 import app.pacinglab.core.data.repository.UserPreferences
+import app.pacinglab.core.data.repository.WeeklyBackupProblem
+import app.pacinglab.core.data.repository.WeeklyBackupState
 import app.pacinglab.core.data.repository.WidgetChart
 import app.pacinglab.core.designsystem.theme.PacingLabTheme
 import app.pacinglab.core.designsystem.theme.ThemePalette
@@ -110,6 +112,25 @@ class SettingsScreenScreenshotTest {
     @Test
     @Config(qualifiers = PHONE)
     fun data() = capture(SettingsSection.DATA)
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun weeklyBackup() = capture(
+        SettingsSection.DATA,
+        weekly = WeeklyBackupState("pacinglab-weekly-backup.json", Instant.parse("2026-11-03T12:00:00Z")),
+    )
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun weeklyBackupStopped() = capture(
+        SettingsSection.DATA,
+        dark = true,
+        weekly = WeeklyBackupState(
+            "pacinglab-weekly-backup.json",
+            Instant.parse("2026-11-03T12:00:00Z"),
+            WeeklyBackupProblem.FEWER_ENTRIES,
+        ),
+    )
 
     @Test
     @Config(qualifiers = PHONE)
@@ -253,6 +274,7 @@ class SettingsScreenScreenshotTest {
         preferences: UserPreferences = this.preferences,
         palette: ThemePalette = ThemePalette.INDIGO,
         dark: Boolean = false,
+        weekly: WeeklyBackupState? = null,
     ) {
         compose.setContent {
             PacingLabTheme(darkTheme = dark, palette = palette) {
@@ -263,7 +285,7 @@ class SettingsScreenScreenshotTest {
                     onBack = {},
                     widget = widget,
                     automaticSleepNeed = AUTOMATIC_NEED,
-                    backupState = BackupState(entries = 84, last = Instant.parse("2026-11-03T12:00:00Z"), changed = true),
+                    backupState = BackupState(entries = 84, last = Instant.parse("2026-11-03T12:00:00Z"), changed = true, weekly = weekly),
                 )
             }
         }

@@ -11,8 +11,10 @@ import javax.inject.Inject
 /** Writes and reads backups in files the athlete picked with the system file picker. */
 class BackupFiles @Inject constructor(@param:ApplicationContext private val context: Context, private val backup: BackupRepository) {
     /** Saves a backup to [uri]; throws [IOException] when the file cannot be written. */
-    suspend fun save(uri: Uri): BackupSummary {
-        val exported = backup.export()
+    suspend fun save(uri: Uri): BackupSummary = write(uri, backup.export())
+
+    /** Writes [exported] to [uri], over what the file held; throws [IOException] when the file cannot be written. */
+    suspend fun write(uri: Uri, exported: ExportedBackup): BackupSummary {
         withContext(Dispatchers.IO) {
             val stream = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open $uri")
             stream.bufferedWriter().use { it.write(exported.text) }

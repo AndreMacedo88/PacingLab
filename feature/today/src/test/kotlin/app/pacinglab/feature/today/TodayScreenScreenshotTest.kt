@@ -38,6 +38,8 @@ import app.pacinglab.core.data.repository.DashboardLayout
 import app.pacinglab.core.data.repository.DayHeartRate
 import app.pacinglab.core.data.repository.PlacedCard
 import app.pacinglab.core.data.repository.Vo2MaxHistory
+import app.pacinglab.core.data.repository.WeeklyBackupProblem
+import app.pacinglab.core.data.repository.WeeklyBackupState
 import app.pacinglab.core.data.strain.StrainHistory
 import app.pacinglab.core.designsystem.component.InfoDialog
 import app.pacinglab.core.designsystem.theme.PacingLabTheme
@@ -338,6 +340,18 @@ class TodayScreenScreenshotTest {
         compose.onNodeWithText("14 entries exist only on this phone").performClick()
 
         assertThat(opened).isEqualTo(TodayDestination.Backup)
+    }
+
+    @Test
+    fun aStoppedWeeklyBackupOpensItsSetting() {
+        var opened: TodayDestination? = null
+        val weekly = WeeklyBackupState("backup.json", Instant.parse("2026-10-01T12:00:00Z"), WeeklyBackupProblem.NO_ACCESS)
+        val state = loaded(nights(40)).run { copy(rested = 4, extras = extras.copy(backup = BackupState(14, weekly.last, false, weekly))) }
+        compose.setContent { PacingLabTheme { TodayScreen(state, onOpen = { opened = it }, zoneId = ZoneOffset.UTC) } }
+
+        compose.onNodeWithText("The weekly backup has stopped").performClick()
+
+        assertThat(opened).isEqualTo(TodayDestination.WeeklyBackup)
     }
 
     @Test

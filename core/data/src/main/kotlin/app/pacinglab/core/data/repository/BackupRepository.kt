@@ -68,8 +68,9 @@ data class ExportedBackup(val text: String, val summary: BackupSummary, val crea
  * @property entries what was entered by hand and exists only on this phone, settings not counted.
  * @property last when the last backup was made (or the one restored here was); null when there is none.
  * @property changed entries were added, changed or removed since then.
+ * @property weekly the weekly backup; null while it is off.
  */
-data class BackupState(val entries: Int, val last: Instant?, val changed: Boolean) {
+data class BackupState(val entries: Int, val last: Instant?, val changed: Boolean, val weekly: WeeklyBackupState? = null) {
     /** Whether it is time to ask for a new backup: not for a handful of first entries, and at most once a month. */
     fun due(now: Instant): Boolean = changed && if (last == null) entries >= FIRST_ENTRIES else now >= last.plus(INTERVAL)
 
@@ -93,8 +94,8 @@ class BackupFormatException(val reason: Reason, cause: Throwable? = null) : Exce
  * merges: an entry in the backup replaces the one of the same day or workout, other entries stay, and
  * every setting in the backup takes its value from it. What describes the installation rather than the
  * athlete ([DEVICE_KEYS]: whether Google Health is connected here, when it was last read, the last
- * reminder and backup) is neither written nor restored, so a restore on another phone or build does not claim a
- * connection that only Google's consent can give.
+ * reminder and backup, the weekly backup's file) is neither written nor restored, so a restore on another phone or
+ * build does not claim a connection that only Google's consent can give.
  */
 @Singleton
 class BackupRepository @Inject constructor(
@@ -131,20 +132,24 @@ class BackupRepository @Inject constructor(
     /** What a backup covers now, and again with every entry. */
     fun observeState(): Flow<BackupState> = combine(
         observeEntries(),
-        dataStore.data.map { it[SAVED_AT] to it[FINGERPRINT] }.distinctUntilChanged(),
-    ) { entries, (savedAt, fingerprint) ->
+        dataStore.data.map { Triple(it[SAVED_AT], it[FINGERPRINT], WeeklyBackup.read(it)) }.distinctUntilChanged(),
+    ) { entries, (savedAt, fingerprint, weekly) ->
         BackupState(
             entries = entries.count,
             last = savedAt?.let(Instant::ofEpochMilli),
             changed = if (fingerprint == null) entries.count > 0 else fingerprint != entries.fingerprint(),
+            weekly = weekly,
         )
     }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
-    /** The state while a new backup is due and the athlete wants to be reminded, null otherwise. */
+    /** The state while a new backup is due and the athlete wants to be reminded, or the weekly one has stopped; null otherwise. */
     fun observeDue(): Flow<BackupState?> = combine(
         observeState(),
         dataStore.data.map { UserPreferencesRepository.read(it).backupReminder }.distinctUntilChanged(),
-    ) { state, wanted -> state.takeIf { wanted && it.due(clock.instant()) } }.distinctUntilChanged()
+    ) { state, wanted ->
+        val now = clock.instant()
+        state.takeIf { it.weekly?.stopped(now) == true || (wanted && it.due(now)) }
+    }.distinctUntilChanged()
 
     private fun observeEntries(): Flow<Entries> = combine(
         combine(
@@ -382,7 +387,7 @@ class BackupRepository @Inject constructor(
         /** Preference keys that belong to this installation, not to the athlete. */
         internal val DEVICE_KEYS: Set<String> =
             GoogleHealthRepository.DEVICE_KEYS + MorningReminder.DEVICE_KEYS + MorningCheck.DEVICE_KEYS + GymEffortReminder.DEVICE_KEYS +
-                setOf(SAVED_AT.name, FINGERPRINT.name)
+                WeeklyBackup.DEVICE_KEYS + setOf(SAVED_AT.name, FINGERPRINT.name)
 
         /** The suggested file name for a backup made on [date]. */
         fun fileName(date: LocalDate): String = "pacinglab-backup-$date.json"

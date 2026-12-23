@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import app.pacinglab.core.data.di.ApplicationScope
 import app.pacinglab.core.data.reminder.MorningCheck
+import app.pacinglab.core.data.repository.WeeklyBackup
 import app.pacinglab.core.data.sync.ProcessAppVisibility
 import app.pacinglab.core.data.sync.SyncScheduler
 import dagger.hilt.android.HiltAndroidApp
@@ -24,6 +25,8 @@ class PacingLabApplication :
 
     @Inject lateinit var morningCheck: MorningCheck
 
+    @Inject lateinit var weeklyBackup: WeeklyBackup
+
     @Inject @ApplicationScope
     lateinit var scope: CoroutineScope
 
@@ -36,5 +39,6 @@ class PacingLabApplication :
         syncScheduler.schedulePeriodic()
         // Alarms do not survive a restart or an update; the morning checks are set again here.
         scope.launch { morningCheck.run() }
+        scope.launch { weeklyBackup.schedule() }
     }
 }

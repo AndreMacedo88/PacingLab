@@ -172,6 +172,7 @@ fun PacingLabApp(modifier: Modifier = Modifier, syncProblems: Flow<SyncProblem> 
                     entryProvider = entryProvider {
                         val openSettings: () -> Unit = { backStack.add(SettingsKey) }
                         val openSession: (String) -> Unit = { backStack.add(SessionKey(it)) }
+                        val openDataSetting: (String) -> Unit = { backStack.add(SettingsSectionKey(SettingsSection.DATA, it)) }
                         val openPhysiology: () -> Unit = { backStack.add(PhysiologyKey) }
                         todayEntries(
                             onOpen = { destination ->
@@ -183,7 +184,8 @@ fun PacingLabApp(modifier: Modifier = Modifier, syncProblems: Flow<SyncProblem> 
                                     TodayDestination.Physiology -> openPhysiology()
                                     TodayDestination.Alertness -> backStack.add(AlertnessKey)
                                     TodayDestination.ReactionTest -> backStack.add(ReactionTestKey)
-                                    TodayDestination.Backup -> backStack.add(SettingsSectionKey(SettingsSection.DATA, "backup"))
+                                    TodayDestination.Backup -> openDataSetting("backup")
+                                    TodayDestination.WeeklyBackup -> openDataSetting("weekly_backup")
                                     is TodayDestination.Tab -> backStack.replaceWith(destination.key())
                                 }
                             },

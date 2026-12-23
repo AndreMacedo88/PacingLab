@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.data.repository.BackupState
+import app.pacinglab.core.data.repository.WeeklyBackupProblem
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.EffortPicker
 import app.pacinglab.core.designsystem.component.InfoButton
@@ -44,7 +45,7 @@ import app.pacinglab.core.ui.R as UiR
  * @property gym the newest gym session of today or yesterday, while it has no effort rating.
  * @property testDue a reaction test is due, to keep tuning alertness to the athlete.
  * @property valuesMissing no maximal heart rate yet, so load, form and zones cannot be worked out.
- * @property backup a new backup of the entries is due.
+ * @property backup a new backup of the entries is due, or the weekly one has stopped.
  */
 data class TodoItems(
     val rested: Boolean = false,
@@ -100,7 +101,12 @@ internal fun TodoCard(
             }
             items.backup?.let { backup ->
                 divider()
-                Errand(stringResource(R.string.todo_backup), backupDetail(backup, today, zoneId), onOpenBackup)
+                val problem = backup.weekly?.problem
+                if (problem == null) {
+                    Errand(stringResource(R.string.todo_backup), backupDetail(backup, today, zoneId), onOpenBackup)
+                } else {
+                    Errand(stringResource(R.string.todo_weekly_backup), stringResource(problem.detail()), onOpenBackup)
+                }
             }
         }
     }
@@ -137,6 +143,12 @@ private fun GymQuestion(gym: GymToRate, today: LocalDate, zoneId: ZoneId) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+private fun WeeklyBackupProblem.detail(): Int = when (this) {
+    WeeklyBackupProblem.NOT_WRITTEN -> R.string.todo_weekly_backup_not_written
+    WeeklyBackupProblem.NO_ACCESS -> R.string.todo_weekly_backup_no_access
+    WeeklyBackupProblem.FEWER_ENTRIES -> R.string.todo_weekly_backup_fewer
 }
 
 @Composable

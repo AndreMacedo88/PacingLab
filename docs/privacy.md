@@ -71,7 +71,10 @@ waits for you in the app. It goes nowhere else.
   Training; they are notifications on your phone, and an answer tapped on one is saved on the phone
   like one given in the app. They send nothing anywhere.
 - Settings > Data and privacy > Back up your entries saves what you entered by hand (heart rate values,
-  tests, races, ratings and settings) to a file you choose; PacingLab never sends it anywhere.
+  tests, races, ratings and settings) to a file you choose. Back up every week, off until you switch it
+  on, writes the same over one file that you place yourself, once a week. PacingLab sends neither file
+  anywhere, but if you put one in a cloud folder such as Google Drive, that app uploads it to your account
+  there. The files are not encrypted.
 - Settings > Data and privacy > Data sources > Home Assistant > Disconnect forgets the server, the token
   and the bedroom values read from it; deleting the token in Home Assistant stops all access at once.
 - Uninstalling PacingLab deletes everything it stored on your phone.

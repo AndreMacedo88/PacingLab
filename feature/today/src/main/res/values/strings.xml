@@ -150,6 +150,10 @@
         <item quantity="one">%1$d entry exists only on this phone</item>
         <item quantity="other">%1$d entries exist only on this phone</item>
     </plurals>
+    <string name="todo_weekly_backup">The weekly backup has stopped</string>
+    <string name="todo_weekly_backup_not_written">Its file could not be written for several days</string>
+    <string name="todo_weekly_backup_no_access">PacingLab may no longer write its file</string>
+    <string name="todo_weekly_backup_fewer">Most entries are missing here, but still in the file</string>
     <string name="todo_test">Reaction test due</string>
     <string name="todo_test_detail">3 minutes; it tunes alertness to you</string>
     <string name="today_section_training">Training</string>

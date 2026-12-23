@@ -71,6 +71,9 @@ import app.pacinglab.core.data.repository.Sex
 import app.pacinglab.core.data.repository.ThemeChoice
 import app.pacinglab.core.data.repository.UserPreferences
 import app.pacinglab.core.data.repository.UserPreferencesRepository
+import app.pacinglab.core.data.repository.WeeklyBackup
+import app.pacinglab.core.data.repository.WeeklyBackupProblem
+import app.pacinglab.core.data.repository.WeeklyBackupState
 import app.pacinglab.core.data.repository.WidgetChart
 import app.pacinglab.core.designsystem.component.ChoiceRow
 import app.pacinglab.core.designsystem.component.DashboardCard
@@ -102,6 +105,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.util.Locale
 
 @Composable
 fun SettingsSectionRoute(
@@ -120,6 +124,9 @@ fun SettingsSectionRoute(
     val automaticSleepNeed by viewModel.automaticSleepNeed.collectAsStateWithLifecycle()
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BackupRepository.MIME_TYPE)) { uri ->
         uri?.let(viewModel::backUp)
+    }
+    val placeWeeklyBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BackupRepository.MIME_TYPE)) { uri ->
+        uri?.let(viewModel::startWeeklyBackup)
     }
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(viewModel::restore) }
     // The reminders need permission to notify; each is switched on only once that is granted.
@@ -164,6 +171,9 @@ fun SettingsSectionRoute(
             onWidgetChart = viewModel::setWidgetChart,
             onBackupReminder = viewModel::setBackupReminder,
             onBackUp = { saveBackup.launch(viewModel.backupFileName()) },
+            onWeeklyBackup = { on ->
+                if (on) placeWeeklyBackup.launch(WeeklyBackup.FILE_NAME_SUGGESTION) else viewModel.stopWeeklyBackup()
+            },
             onRestore = { openBackup.launch(arrayOf(BackupRepository.MIME_TYPE, "text/plain", "application/octet-stream")) },
             onBackupMessageShown = viewModel::backupMessageShown,
         ),
@@ -198,6 +208,7 @@ class SettingsActions(
     val onWidgetChart: (WidgetChart) -> Unit = {},
     val onBackupReminder: (Boolean) -> Unit = {},
     val onBackUp: () -> Unit = {},
+    val onWeeklyBackup: (Boolean) -> Unit = {},
     val onRestore: () -> Unit = {},
     val onBackupMessageShown: () -> Unit = {},
 )
@@ -381,6 +392,7 @@ fun SettingsSectionScreen(
                             onClick = actions.onBackUp,
                         )
                     }
+                    tile("weekly_backup", flashing) { WeeklyBackupItem(backupState?.weekly, actions.onWeeklyBackup) }
                     tile("backup_reminder", flashing) {
                         SwitchItem(
                             title = stringResource(R.string.settings_backup_reminder),
@@ -414,7 +426,7 @@ internal val SETTINGS_ON_PAGE: Map<SettingsSection, List<String>> = mapOf(
     SettingsSection.TRAINING to listOf("merge_gap", "strength_in_load", "gym_reminder", "heat"),
     SettingsSection.SLEEP to listOf("sleep_need", "free_days", "morning_reminder", "morning_fallback"),
     SettingsSection.APPEARANCE to listOf("theme", "dark_mode", "depth", "speed", "route_coloring"),
-    SettingsSection.DATA to listOf("data_sources", "session_weather", "backup", "backup_reminder", "restore"),
+    SettingsSection.DATA to listOf("data_sources", "session_weather", "backup", "weekly_backup", "backup_reminder", "restore"),
 )
 
 /** One setting on a tile of its own, flashing while it is the one a link asked for. */
@@ -714,13 +726,59 @@ private fun BirthDateItem(date: LocalDate?, onChange: (LocalDate?) -> Unit, modi
 private fun BackupState.lastText(): String {
     val locale = LocalConfiguration.current.locales[0]
     val made = last ?: return stringResource(R.string.settings_backup_none)
-    val date = DateTimeFormatter.ofPattern("d MMMM yyyy", locale).format(made.atZone(ZoneId.systemDefault()))
-    return stringResource(R.string.settings_backup_last, date)
+    return stringResource(R.string.settings_backup_last, made.dayText(locale))
+}
+
+private fun Instant.dayText(locale: Locale): String =
+    DateTimeFormatter.ofPattern("d MMMM yyyy", locale).format(atZone(ZoneId.systemDefault()))
+
+/**
+ * The weekly backup: switching it on asks for its file. While it cannot reach the file, what is wrong stands under
+ * it with a button to choose another.
+ */
+@Composable
+private fun WeeklyBackupItem(weekly: WeeklyBackupState?, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val locale = LocalConfiguration.current.locales[0]
+    Column(modifier) {
+        SwitchItem(
+            title = stringResource(R.string.settings_weekly_backup),
+            summary = if (weekly == null) {
+                stringResource(R.string.settings_weekly_backup_summary)
+            } else {
+                stringResource(
+                    R.string.settings_weekly_backup_on,
+                    weekly.file ?: stringResource(R.string.settings_weekly_backup_file),
+                    weekly.last.dayText(locale),
+                )
+            },
+            checked = weekly != null,
+            onChange = onChange,
+        )
+        weekly?.problem?.let { problem ->
+            Text(
+                stringResource(
+                    when (problem) {
+                        WeeklyBackupProblem.NOT_WRITTEN -> R.string.settings_weekly_backup_not_written
+                        WeeklyBackupProblem.NO_ACCESS -> R.string.settings_weekly_backup_no_access
+                        WeeklyBackupProblem.FEWER_ENTRIES -> R.string.settings_weekly_backup_fewer
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            TextButton(onClick = { onChange(true) }, modifier = Modifier.padding(horizontal = 4.dp)) {
+                Text(stringResource(R.string.settings_weekly_backup_choose))
+            }
+        }
+    }
 }
 
 @Composable
 private fun BackupMessage.text(): String = when (this) {
     is BackupMessage.Saved -> pluralStringResource(R.plurals.backup_saved, entries, entries)
+
+    is BackupMessage.WeeklyStarted -> pluralStringResource(R.plurals.backup_weekly_started, entries, entries)
 
     is BackupMessage.Restored -> pluralStringResource(R.plurals.backup_restored, entries, entries)
 

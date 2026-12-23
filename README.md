@@ -41,7 +41,7 @@ Early development, used daily by its author. What works today:
   PacingLab's daily values sent back as sensors for dashboards and automations
 - The mathematics behind each analysis, typeset in the cards' information under "Advanced info"
 - A home-screen widget, reminders to rate the morning and gym sessions, and a backup of everything you
-  entered yourself
+  entered yourself, every week if you like
 
 The [project site](https://andremacedo88.github.io/PacingLab/) has the
 [privacy policy](https://andremacedo88.github.io/PacingLab/privacy.html).
