@@ -1,6 +1,6 @@
 # PacingLab privacy policy
 
-Last updated: 2 November 2026
+Last updated: 23 December 2026
 
 PacingLab is a training analysis app for Android. This policy explains what data it uses and where that
 data goes.
@@ -11,13 +11,13 @@ With your permission, PacingLab reads health and fitness data:
 
 - From Health Connect on your phone: workouts, heart rate, speed, distance, steps, routes, heart rate
   variability, resting heart rate, breathing rate, oxygen saturation, VO2max, weight and sleep.
-- From the Google Health API, only if you connect it in Settings > Data sources and sign in with your
-  Google account: the nightly HRV, oxygen saturation, skin temperature, breathing rate and resting
-  heart rate that the Fitbit app derives from your device, and its daily VO2max (cardio fitness
-  score), read only.
-- From your own Home Assistant server, only if you connect it in Settings > Data sources: the
-  statistics (hourly or five-minute averages) of the bedroom sensors you choose, such as temperature,
-  humidity and CO2, for the nights PacingLab analyses.
+- From the Google Health API, only if you connect it in Settings > Data and privacy > Data sources and
+  sign in with your Google account: the nightly HRV, oxygen saturation, skin temperature, breathing rate
+  and resting heart rate that the Fitbit app derives from your device, the brief awakenings in its sleep
+  records, its daily VO2max (cardio fitness score) and the VO2max it estimates from each run, read only.
+- From your own Home Assistant server, only if you connect it in Settings > Data and privacy > Data
+  sources: the statistics (hourly or five-minute averages) of the bedroom sensors you choose, such as
+  temperature, humidity and CO2, for the nights PacingLab analyses.
 
 PacingLab uses this data only to show you analyses of your own training, recovery and sleep.
 
@@ -38,7 +38,7 @@ including the Limited Use requirements.
 ## Network requests
 
 Besides the Google Health API and your own Home Assistant server when you use them, PacingLab makes
-three kinds of requests, none of which contains health data:
+three kinds of requests. None of them contains a measurement such as heart rate, pace or sleep:
 
 - Map tiles from [OpenFreeMap](https://openfreemap.org) to draw route maps. These requests reveal the
   map area being shown, as any map does.
@@ -46,27 +46,34 @@ three kinds of requests, none of which contains health data:
   allow approximate location. The request contains your approximate position rounded to two decimal
   places (about 1 km) and nothing else. Your location is not stored, apart from the last forecast,
   which is kept on the phone.
-- The weather during a session, from Open-Meteo, when you open a session with a route and unless you
-  switch it off in Settings > Data. The request contains the start of the route rounded to two decimal
-  places (about 1 km) and the session's date, once per session; the result is kept on the phone.
+- The weather during your sessions, from Open-Meteo, because heat changes heart rate and with it the
+  estimates made from it. This is on until you switch it off in Settings > Data and privacy. After each
+  sync PacingLab looks up the runs that have no weather yet, and it looks up any other session when you
+  open it. A request contains a place, which is the start of a route rounded to two decimal places
+  (about 1 km), and a range of dates, so Open-Meteo can tell that someone was near that place on those
+  days. A run without a route uses the start of a route recorded within three hours of it, such as the
+  warm-up before an interval session; without one, nothing is looked up. Runs from the same place share
+  a request. Each session is looked up once and the result is kept on the phone.
 
 If you connect Home Assistant and switch on "Send PacingLab's values" in its settings, PacingLab sends
-a summary of the day (readiness, sleep score and duration, sleep health and debt, HRV, resting heart
-rate, daytime strain, form, fitness, fatigue, VO2max and training status) to your own server after each
-sync, where it appears as sensors. It goes nowhere else.
+a summary of the day to your own server after each sync, where it appears as sensors: readiness, sleep
+score, duration, need, health and debt, HRV, resting heart rate, which nightly values are out of their
+range, alertness, daytime strain, form, fitness, fatigue, the week's load and running distance, VO2max,
+the predicted 5 km time, training status, the last workout (title, time, distance and load) and what
+waits for you in the app. It goes nowhere else.
 
 ## Your control
 
 - You can review or revoke PacingLab's access at any time in Health Connect's settings, and for the
   Google Health API in your Google account's security settings. Location access can be revoked in
-  Android's app settings. Weather for sessions can be switched off in Settings > Data.
+  Android's app settings. Weather for sessions can be switched off in Settings > Data and privacy.
 - The morning and gym reminders are off until you switch them on in Settings > Sleep and Settings >
   Training; they are notifications on your phone, and an answer tapped on one is saved on the phone
   like one given in the app. They send nothing anywhere.
-- Settings > Back up your entries saves what you entered by hand (heart rate values, tests, ratings
-  and settings) to a file you choose; PacingLab never sends it anywhere.
-- Settings > Data sources > Home Assistant > Disconnect forgets the server, the token and the bedroom
-  values read from it; deleting the token in Home Assistant stops all access at once.
+- Settings > Data and privacy > Back up your entries saves what you entered by hand (heart rate values,
+  tests, races, ratings and settings) to a file you choose; PacingLab never sends it anywhere.
+- Settings > Data and privacy > Data sources > Home Assistant > Disconnect forgets the server, the token
+  and the bedroom values read from it; deleting the token in Home Assistant stops all access at once.
 - Uninstalling PacingLab deletes everything it stored on your phone.
 
 ## Contact

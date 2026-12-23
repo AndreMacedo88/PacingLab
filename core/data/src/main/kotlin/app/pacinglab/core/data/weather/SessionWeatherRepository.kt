@@ -53,8 +53,9 @@ interface PastWeatherService {
 
 /**
  * The weather of a session, looked up once from Open-Meteo by the place it started and kept in the
- * database. Only the start of the route is sent, rounded to two decimals (about 1 km), with the date;
- * nothing is looked up for sessions without a route or while the setting is off.
+ * database. Only the start of the route is sent, rounded to two decimals (about 1 km), with the dates;
+ * nothing is looked up without a route of the session's own or, for a run, one nearby in time ([fillRuns]),
+ * or while the setting is off.
  */
 @Singleton
 class SessionWeatherRepository @Inject constructor(

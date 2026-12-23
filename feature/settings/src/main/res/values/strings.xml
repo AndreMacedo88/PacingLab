@@ -286,7 +286,7 @@
     <string name="settings_gym_reminder">Gym effort reminder</string>
     <string name="settings_gym_reminder_summary">A silent notification asks how hard a gym session felt once it has synced, if you have not rated it yet. Answer with one tap on it.</string>
     <string name="settings_session_weather">Weather for sessions</string>
-    <string name="settings_session_weather_summary">Looks up the weather when you open a session: the start of the route, rounded to about a kilometre, and the date go to Open-Meteo</string>
+    <string name="settings_session_weather_summary">Looks up the weather of your runs after each sync, and of other sessions when you open them: the start of the route, rounded to about a kilometre, and the dates go to Open-Meteo</string>
     <string name="home_assistant_title">Home Assistant</string>
     <string name="home_assistant_description">Reads your bedroom sensors for Sleep factors and can send PacingLab\'s values to your own Home Assistant server, nowhere else.</string>
     <string name="home_assistant_set_up">Set up</string>
