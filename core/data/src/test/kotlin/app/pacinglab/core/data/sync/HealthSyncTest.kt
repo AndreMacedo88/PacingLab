@@ -169,6 +169,37 @@ class HealthSyncTest {
     }
 
     @Test
+    fun `after a break longer than tokens last, everything since the last sync is read again, once`() = runTest {
+        source.addWorkout(workout("before", daysAgo = 100))
+        source.addWorkout(workout("last", daysAgo = 62))
+        source.addMeasurement(rhr("r0", daysAgo = 62, bpm = 50.0))
+        syncAt(now.minus(Duration.ofDays(60)))
+
+        val night = sleepSession("night", daysAgo = 44)
+        source.addWorkout(workout("missed", daysAgo = 45))
+        source.addWorkout(workout("newest", daysAgo = 2))
+        source.addMeasurement(rhr("r1", daysAgo = 44, bpm = 48.0))
+        source.addHeartRate(FITBIT, beats(night.start, minutes = 480, bpm = 52))
+        source.addSleep(night)
+        source.deleteWorkoutSilently("last")
+        source.expireAllTokens()
+        val streamsBefore = source.streamReads
+        val outcome = syncAt(now)
+
+        assertThat(outcome.errors).isEmpty()
+        assertThat(stored()).containsExactlyInAnyOrder("before", "missed", "newest")
+        assertThat(source.streamReads - streamsBefore).isEqualTo(2)
+        assertThat(measurements.observeSleep(Instant.EPOCH, now).first().single().heartRate.size).isEqualTo(480)
+        val restingHr = measurements.observeMeasurements(MeasurementKind.RESTING_HEART_RATE, Instant.EPOCH, now).first()
+        assertThat(restingHr.map { it.value }).containsExactly(50.0, 48.0)
+
+        // Tracking has started afresh: the next sync reads nothing again.
+        val reads = source.workoutReads
+        syncAt(now)
+        assertThat(source.workoutReads).isEqualTo(reads)
+    }
+
+    @Test
     fun `measurements arrive through import and changes`() = runTest {
         source.addWorkout(workout("a", daysAgo = 10))
         source.addMeasurement(rhr("r1", daysAgo = 9, bpm = 50.0))
@@ -353,6 +384,10 @@ class HealthSyncTest {
             accuracies = doubleArrayOf(3.0, 3.0, 3.0),
         )
     }
+
+    /** One sync with the clock at [time]. */
+    private suspend fun syncAt(time: Instant): SyncOutcome =
+        HealthSync(source, workouts, measurements, syncState, visibility, Clock.fixed(time, ZoneOffset.UTC)).sync()
 
     private suspend fun stored(): List<String> = workouts.observeAll().first().map { it.sourceRecordId }
 

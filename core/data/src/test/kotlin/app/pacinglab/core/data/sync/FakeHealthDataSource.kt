@@ -28,6 +28,13 @@ class FakeHealthDataSource : HealthDataSource {
     /** readWorkouts fails for windows starting before this instant, once per assignment. */
     var failReadsBefore: Instant? = null
 
+    /** Channels whose token has expired; a fresh token takes a channel out. */
+    private val expiredChannels = mutableSetOf<ChangeChannel>()
+
+    /** How many workouts had their streams read, repeats included. */
+    var streamReads = 0
+        private set
+
     /** Next readChanges call reports an expired token. */
     var expireNextToken = false
 
@@ -107,8 +114,10 @@ class FakeHealthDataSource : HealthDataSource {
             .map { if (routesAvailable) it else it.copy(route = null) }
     }
 
-    override suspend fun readStreams(workouts: List<SourceWorkout>): Map<String, WorkoutStreams> =
-        workouts.associate { it.sourceRecordId to (streams[it.sourceRecordId] ?: WorkoutStreams.EMPTY) }
+    override suspend fun readStreams(workouts: List<SourceWorkout>): Map<String, WorkoutStreams> {
+        streamReads += workouts.size
+        return workouts.associate { it.sourceRecordId to (streams[it.sourceRecordId] ?: WorkoutStreams.EMPTY) }
+    }
 
     override suspend fun readMeasurements(kind: MeasurementKind, from: Instant, to: Instant): List<Measurement> =
         measurements.values.filter { it.kind == kind && it.time >= from && it.time < to }
@@ -130,11 +139,19 @@ class FakeHealthDataSource : HealthDataSource {
 
     override suspend fun readSteps(from: Instant, to: Instant): List<StepCount> = steps.filter { it.end > from && it.start < to }
 
-    override suspend fun changesToken(channel: ChangeChannel): String = log.size.toString()
+    /** Every token given out so far expires, as after a month without a sync. */
+    fun expireAllTokens() {
+        expiredChannels += ChangeChannel.entries
+    }
+
+    override suspend fun changesToken(channel: ChangeChannel): String {
+        expiredChannels -= channel
+        return log.size.toString()
+    }
 
     override suspend fun readChanges(channel: ChangeChannel, token: String): ChangeBatch {
         checkRateLimit()
-        if (expireNextToken) {
+        if (expireNextToken || channel in expiredChannels) {
             expireNextToken = false
             return ChangeBatch(nextToken = token, hasMore = false, tokenExpired = true)
         }
