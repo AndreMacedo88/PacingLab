@@ -34,6 +34,7 @@ import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.component.dashboardCardColors
 import app.pacinglab.core.designsystem.component.heroBorder
+import app.pacinglab.core.designsystem.component.restedWord
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.StatusColors
@@ -48,6 +49,7 @@ import app.pacinglab.core.ui.R as UiR
  *
  * @param history readiness on each of the last days, oldest first, ending with [readiness].
  * @param days weekday initials of [history].
+ * @param rested the athlete's own answer this morning, 1 to 5, shown beside the score and never part of it.
  */
 @Composable
 internal fun ReadinessCard(
@@ -57,6 +59,7 @@ internal fun ReadinessCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
     hero: Boolean = false,
+    rested: Int? = null,
 ) {
     Card(
         onClick = onClick,
@@ -77,6 +80,7 @@ internal fun ReadinessCard(
             val level = readiness.level
             if (score != null && level != null) {
                 Score(score, level, hero = hero)
+                rested?.let { Felt(it) }
                 if (readiness.provisional) {
                     Text(
                         text = pluralStringResource(
@@ -126,6 +130,16 @@ private fun Score(score: Int, level: ReadinessLevel, modifier: Modifier = Modifi
             modifier = Modifier.fillMaxWidth(),
         )
     }
+}
+
+/** The morning's own answer, so that a score and a feeling that disagree are seen together. */
+@Composable
+private fun Felt(rating: Int, modifier: Modifier = Modifier) {
+    Text(
+        stringResource(R.string.readiness_felt, restedWord(rating), rating),
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = modifier,
+    )
 }
 
 /** The last week's scores on the bands of the three levels, coloured by the level each falls in. */

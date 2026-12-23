@@ -30,6 +30,9 @@ enum class ReadinessLevel {
  * ([Readiness.recentHrv]), so that good nights after a poor spell show as recovery at once instead of after
  * the poor nights have left the week. Values are given back in milliseconds.
  *
+ * Above the normal range the score stays where the range ends: a high HRV follows good adaptation but also
+ * heavy fatigue (Bellenger 2016), so it is no sign of being extra ready.
+ *
  * @property baselineNights nights in the baseline, the recent seven days not included.
  *
  * @property recentMs the weighted average of the last seven nights.
@@ -119,7 +122,8 @@ data class Readiness(
         const val FIRST_SCORE_NIGHTS = PROVISIONAL_NIGHTS + RECENT_DAYS
 
         /**
-         * Points the HRV part moves for each standard deviation the recent average lies from the baseline.
+         * Points the HRV part moves for each standard deviation the recent average lies from the baseline, up to
+         * the upper edge of the normal range, where it stops rising.
          * A lasting change of one standard deviation moves it as far as the former sum of a 7-day term and a
          * last-night term did.
          */
@@ -221,7 +225,7 @@ data class Readiness(
                 normalHighMs = exp(mean + sd / 2),
                 standing = standing(position, -SMALLEST_WORTHWHILE_SD, SMALLEST_WORTHWHILE_SD),
                 baselineNights = baseline.size,
-                score = clampScore(70 + HRV_POINTS_PER_SD * position),
+                score = clampScore(70 + HRV_POINTS_PER_SD * position.coerceAtMost(SMALLEST_WORTHWHILE_SD)),
             )
         }
 

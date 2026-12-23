@@ -112,6 +112,19 @@ class ReadinessTest {
     }
 
     @Test
+    fun `HRV above its normal range earns no more than its upper edge`() {
+        val ordinary = usualNights(40, last = today.minusDays(7))
+        fun week(hrv: Double) = (0L..6L).map { night(today.minusDays(it), hrv = hrv) }
+
+        val high = Readiness.of(ordinary + week(75.0), null, today).hrv!!
+        val veryHigh = Readiness.of(ordinary + week(110.0), null, today).hrv!!
+
+        assertThat(high.standing).isEqualTo(Standing.ABOVE)
+        assertThat(high.score).isEqualTo(85)
+        assertThat(veryHigh.score).isEqualTo(85)
+    }
+
+    @Test
     fun `good nights after a poor spell count more than the poor ones`() {
         val ordinary = usualNights(40, last = today.minusDays(7))
         val week = listOf(40.0, 40.0, 60.0, 60.0, 60.0, 60.0, 60.0)

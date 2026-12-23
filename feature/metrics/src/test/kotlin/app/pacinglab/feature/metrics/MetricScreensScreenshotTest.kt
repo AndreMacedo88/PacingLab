@@ -116,7 +116,7 @@ class MetricScreensScreenshotTest {
         }
         capture {
             ReadinessScreen(
-                ReadinessState(nights, SleepScore.all(nights), form.associateBy { it.date }, today),
+                ReadinessState(nights, SleepScore.all(nights), form.associateBy { it.date }, today, rested = mapOf(today to 4)),
                 onBack = {},
             )
         }

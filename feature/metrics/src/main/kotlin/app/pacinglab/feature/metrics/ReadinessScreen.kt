@@ -44,6 +44,7 @@ import app.pacinglab.core.analytics.recovery.SleepScore
 import app.pacinglab.core.analytics.recovery.Standing
 import app.pacinglab.core.data.repository.NightRepository
 import app.pacinglab.core.data.repository.TrainingLoadRepository
+import app.pacinglab.core.data.repository.WellnessRepository
 import app.pacinglab.core.designsystem.chart.ChartLevel
 import app.pacinglab.core.designsystem.chart.HistoryChart
 import app.pacinglab.core.designsystem.component.RangePill
@@ -51,6 +52,7 @@ import app.pacinglab.core.designsystem.component.SharedBounds
 import app.pacinglab.core.designsystem.component.SharedKeys
 import app.pacinglab.core.designsystem.component.Span
 import app.pacinglab.core.designsystem.component.StatusPill
+import app.pacinglab.core.designsystem.component.restedWord
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.StatusColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
@@ -67,20 +69,34 @@ import javax.inject.Inject
 import kotlin.math.roundToInt
 import app.pacinglab.core.ui.R as UiR
 
-/** Everything readiness is computed from; the page works out each day of the period itself. */
+/**
+ * Everything readiness is computed from; the page works out each day of the period itself.
+ *
+ * @property rested the athlete's morning answers, 1 to 5, shown beside the score and never part of it.
+ */
 data class ReadinessState(
     val nights: List<Night>,
     val scores: Map<LocalDate, SleepScore>,
     val form: Map<LocalDate, FormDay>,
     val today: LocalDate,
+    val rested: Map<LocalDate, Int> = emptyMap(),
 ) {
     fun on(date: LocalDate): Readiness = Readiness.of(nights, form[date], date, scores)
 }
 
 @HiltViewModel
-class ReadinessViewModel @Inject constructor(nights: NightRepository, trainingLoad: TrainingLoadRepository, clock: Clock) : ViewModel() {
-    val state: StateFlow<ReadinessState?> = combine(nights.observeSleep(), trainingLoad.observeFitness()) { sleep, form ->
-        ReadinessState(sleep.nights, sleep.scores, form.associateBy { it.date }, LocalDate.now(clock))
+class ReadinessViewModel @Inject constructor(
+    nights: NightRepository,
+    trainingLoad: TrainingLoadRepository,
+    wellness: WellnessRepository,
+    clock: Clock,
+) : ViewModel() {
+    val state: StateFlow<ReadinessState?> = combine(
+        nights.observeSleep(),
+        trainingLoad.observeFitness(),
+        wellness.observeRested(),
+    ) { sleep, form, rested ->
+        ReadinessState(sleep.nights, sleep.scores, form.associateBy { it.date }, LocalDate.now(clock), rested)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     private companion object {
@@ -135,7 +151,9 @@ fun ReadinessScreen(state: ReadinessState?, onBack: () -> Unit, modifier: Modifi
                     end = it.end.toEpochDay()
                 }, locale = locale)
             }
-            item(key = "readout") { ReadinessReadout(shown?.let { days[it] }, state.today, locale) }
+            item(key = "readout") {
+                ReadinessReadout(shown?.let { days[it] }, state.today, locale, shown?.let { state.rested[days[it].date] })
+            }
             item(key = "chart") {
                 HistoryChart(
                     values = scores,
@@ -172,7 +190,7 @@ private fun levels() = listOf(
 )
 
 @Composable
-private fun ReadinessReadout(readiness: Readiness?, today: LocalDate, locale: Locale, modifier: Modifier = Modifier) {
+private fun ReadinessReadout(readiness: Readiness?, today: LocalDate, locale: Locale, rested: Int?, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val score = readiness?.score
         val level = readiness?.level
@@ -186,6 +204,9 @@ private fun ReadinessReadout(readiness: Readiness?, today: LocalDate, locale: Lo
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        rested?.let {
+            Text(stringResource(R.string.readiness_detail_felt, restedWord(it), it), style = MaterialTheme.typography.bodyMedium)
         }
         when {
             readiness?.score == null -> Text(stringResource(R.string.readiness_none), style = MaterialTheme.typography.bodySmall)

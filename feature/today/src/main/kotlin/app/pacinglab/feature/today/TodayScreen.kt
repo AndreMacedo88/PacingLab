@@ -430,6 +430,7 @@ private fun WideCard(
                 state.days(locale),
                 onClick = { onOpen(TodayDestination.Readiness) },
                 hero = true,
+                rested = state.rested,
             )
         }
 
