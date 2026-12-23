@@ -92,6 +92,8 @@ data class WorkoutSummary(
  *
  * @property routePending the route could not be read yet and should be fetched again.
  * @property recordingMethod how the workout was captured, as declared by the recording app.
+ * @property revision how often the workout and its streams have been written, counted by the store. Heart
+ *   rate or a route that arrives later rewrites them without changing [lastModified], the source's own time.
  */
 data class Workout(
     val id: String,
@@ -111,4 +113,11 @@ data class Workout(
     val segments: List<Segment>,
     val routePending: Boolean = false,
     val recordingMethod: RecordingMethod = RecordingMethod.UNKNOWN,
-)
+    val revision: Long = 0,
+) {
+    /** What a result worked out from this workout's streams has to be remembered under. */
+    val version: WorkoutVersion get() = WorkoutVersion(id, lastModified, revision)
+}
+
+/** One state of a stored workout and its streams; it changes whenever either is written again. */
+data class WorkoutVersion(val workoutId: String, val lastModified: Instant, val revision: Long)

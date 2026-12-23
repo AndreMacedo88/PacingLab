@@ -13,6 +13,7 @@ import app.pacinglab.core.model.HeartRateAnchors
 import app.pacinglab.core.model.HeartRateSeries
 import app.pacinglab.core.model.SessionKind
 import app.pacinglab.core.model.Sport
+import app.pacinglab.core.model.WorkoutVersion
 import app.pacinglab.core.model.ZoneModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -45,7 +45,7 @@ class SessionKindRepository @Inject constructor(
     private val excluded: ExcludedWorkoutRepository,
     private val clock: Clock,
 ) {
-    private data class Key(val parts: List<Pair<String, Instant>>, val anchors: HeartRateAnchors?)
+    private data class Key(val parts: List<WorkoutVersion>, val anchors: HeartRateAnchors?)
 
     private class Facts(val kind: SessionKind, val recovery: RepRecovery?)
 
@@ -81,7 +81,7 @@ class SessionKindRepository @Inject constructor(
 
     private suspend fun factsOf(session: TrainingSession, timeline: AnchorTimeline): Facts {
         val anchors = timeline.at(TrainingLoads.dateOf(session.workouts.first(), clock.zone))
-        val key = Key(session.workouts.map { it.id to it.lastModified }, anchors)
+        val key = Key(session.workouts.map { it.version }, anchors)
         return cache[key] ?: analyze(session, anchors).also { cache[key] = it }
     }
 

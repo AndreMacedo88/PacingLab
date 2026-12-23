@@ -378,6 +378,28 @@ class MigrationTest {
         assertThat(left).isEqualTo(setOf("hc:1"))
     }
 
+    @Test
+    fun `version 16 races survive the upgrade and workouts then count their revisions`() = runTest {
+        val file = databaseFile()
+        createFromSchema(file, version = 16)
+        insertWorkout(file, extraColumns = ", route_pending, recording_method", extraValues = ", 0, 'ACTIVE'")
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL("INSERT INTO race_results (epoch_day, meters, seconds) VALUES (20750, 5000.0, 1250.0)")
+        }
+
+        val database = Room.databaseBuilder(context, PacingLabDatabase::class.java, file.path).setDriver(AndroidSQLiteDriver()).build()
+        val workouts = WorkoutStore(database)
+        val before = workouts.get("hc:1")!!
+        workouts.save(before, workouts.streams("hc:1"))
+        val after = workouts.get("hc:1")!!
+        val raced = RaceResultStore(database).observe().first()
+        database.close()
+
+        assertThat(before.revision).isEqualTo(0)
+        assertThat(after).isEqualTo(before.copy(revision = 1))
+        assertThat(raced).isEqualTo(listOf(RaceResult(LocalDate.ofEpochDay(20750), 5_000.0, 1_250.0)))
+    }
+
     private fun databaseFile(): File = context.getDatabasePath("migration-test.db").apply {
         parentFile?.mkdirs()
         delete()

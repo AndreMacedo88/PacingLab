@@ -51,7 +51,7 @@ import app.pacinglab.core.database.entity.WorkoutStreamEntity
         ExcludedWorkoutEntity::class,
         RaceResultEntity::class,
     ],
-    version = 16,
+    version = 17,
     exportSchema = true,
     autoMigrations = [
         // 2: workouts.route_pending
@@ -84,6 +84,8 @@ import app.pacinglab.core.database.entity.WorkoutStreamEntity
         AutoMigration(from = 14, to = 15),
         // 16: daily_vitals.run_vo2max (Google Health), race_results (VDOT)
         AutoMigration(from = 15, to = 16),
+        // 17: workouts.revision
+        AutoMigration(from = 16, to = 17),
     ],
 )
 abstract class PacingLabDatabase : RoomDatabase() {

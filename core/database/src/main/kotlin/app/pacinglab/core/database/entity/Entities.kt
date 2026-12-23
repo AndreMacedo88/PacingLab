@@ -30,6 +30,8 @@ class WorkoutEntity(
     @ColumnInfo(name = "segments", typeAffinity = ColumnInfo.BLOB) val segments: ByteArray,
     @ColumnInfo(name = "route_pending", defaultValue = "0") val routePending: Boolean,
     @ColumnInfo(name = "recording_method", defaultValue = "UNKNOWN") val recordingMethod: String,
+    /** Set by the queries that write a workout, never by the caller. */
+    @ColumnInfo(name = "revision", defaultValue = "0") val revision: Long = 0,
 )
 
 /** One encoded stream (see StreamCodec) per workout and channel. */

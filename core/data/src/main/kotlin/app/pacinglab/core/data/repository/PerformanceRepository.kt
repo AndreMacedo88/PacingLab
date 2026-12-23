@@ -45,6 +45,7 @@ import app.pacinglab.core.model.MeasurementKind
 import app.pacinglab.core.model.RaceResult
 import app.pacinglab.core.model.Sport
 import app.pacinglab.core.model.Workout
+import app.pacinglab.core.model.WorkoutVersion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -175,7 +176,7 @@ class PerformanceRepository @Inject constructor(
 
     private class Cached(val value: Double?, val windows: Int, val vdot: Double? = null)
 
-    private data class Key(val workoutId: String, val lastModified: Instant, val anchors: HeartRateAnchors?)
+    private data class Key(val version: WorkoutVersion, val anchors: HeartRateAnchors?)
 
     private val estimates = ConcurrentHashMap<Key, Cached>()
 
@@ -249,7 +250,7 @@ class PerformanceRepository @Inject constructor(
         val byDay = runs.kept.mapNotNull { workout ->
             val date = TrainingLoads.dateOf(workout, clock.zone)
             val anchors = timeline.at(date)
-            val key = Key(workout.id, workout.lastModified, anchors)
+            val key = Key(workout.version, anchors)
             val cached = estimates[key] ?: run {
                 val streams = workouts.cleanStreams(workout)
                 // Runs before August 2026 came without a speed stream; their GPS track gives the same estimates.
@@ -313,7 +314,7 @@ class PerformanceRepository @Inject constructor(
             val points = runs.kept.mapNotNull { workout ->
                 val date = TrainingLoads.dateOf(workout, clock.zone)
                 val anchors = timeline.at(date) ?: return@mapNotNull null
-                val key = Key(workout.id, workout.lastModified, anchors)
+                val key = Key(workout.version, anchors)
                 val cached = efficiencies[key] ?: run {
                     val streams = workouts.cleanStreams(workout)
                     val speed = if (streams.speed.size > 0) streams.speed else streams.route.speeds()
@@ -362,7 +363,7 @@ class PerformanceRepository @Inject constructor(
             val analysed = runs.map { workout ->
                 val date = TrainingLoads.dateOf(workout, clock.zone)
                 val anchors = timeline.at(date)
-                val key = Key(workout.id, workout.lastModified, anchors)
+                val key = Key(workout.version, anchors)
                 date to workout.id to (runAnalyses[key] ?: analyse(workout, date, anchors).also { runAnalyses[key] = it })
             }
             val efforts = analysed.map { it.second.efforts }

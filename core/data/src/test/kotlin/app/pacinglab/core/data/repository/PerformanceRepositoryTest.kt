@@ -171,6 +171,19 @@ class PerformanceRepositoryTest {
     }
 
     @Test
+    fun `streams that arrive after the run replace the estimate worked out without them`() = runTest {
+        val start = Instant.parse("2026-10-20T16:00:00Z")
+        saveSteadyRun("run", start, bpm = 150)
+        val first = repository.observeVo2Max(Vo2MaxMethod.PACINGLAB).first().points.single().value
+
+        saveSteadyRun("run", start, bpm = 160)
+        val second = repository.observeVo2Max(Vo2MaxMethod.PACINGLAB).first().points.single().value
+
+        assertThat(first).isCloseTo(3.5 + 48.0 / (100.0 / 140), 1e-6)
+        assertThat(second).isCloseTo(3.5 + 48.0 / (110.0 / 140), 1e-6)
+    }
+
+    @Test
     fun `the screens show the chosen method while predictions keep to Daniels`() = runTest {
         saveSteadyRun("run", Instant.parse("2026-10-20T16:00:00Z"))
         saveFitbit("fitbit-1", Instant.parse("2026-10-20T16:31:00Z"), 55.2)
@@ -205,8 +218,8 @@ class PerformanceRepositoryTest {
     private suspend fun saveFitbit(id: String, time: Instant, value: Double) =
         measurements.saveMeasurements(listOf(Measurement(id, MeasurementKind.VO2_MAX, time, cest, value, "com.fitbit.FitbitMobile")))
 
-    /** Twenty minutes at 4.0 m/s and 160 bpm, one sample a second. */
-    private suspend fun saveSteadyRun(id: String, start: Instant) {
+    /** Twenty minutes at 4.0 m/s and [bpm], one sample a second. */
+    private suspend fun saveSteadyRun(id: String, start: Instant, bpm: Int = 160) {
         val n = 20 * 60
         val times = LongArray(n) { start.toEpochMilli() + it * 1_000L }
         workouts.save(
@@ -223,12 +236,12 @@ class PerformanceRepositoryTest {
                 zoneOffset = cest,
                 lastModified = start,
                 sport = Sport.RUN,
-                summary = WorkoutSummary(n * 1_000L, 4_800.0, 160, 160, hasRoute = false, hasSpeed = true),
+                summary = WorkoutSummary(n * 1_000L, 4_800.0, bpm, bpm, hasRoute = false, hasSpeed = true),
                 laps = emptyList(),
                 segments = emptyList(),
                 recordingMethod = RecordingMethod.ACTIVE,
             ),
-            WorkoutStreams(HeartRateSeries(times, IntArray(n) { 160 }), SampleSeries(times, DoubleArray(n) { 4.0 }), Route.EMPTY, null),
+            WorkoutStreams(HeartRateSeries(times, IntArray(n) { bpm }), SampleSeries(times, DoubleArray(n) { 4.0 }), Route.EMPTY, null),
         )
     }
 }

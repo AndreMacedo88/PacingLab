@@ -146,6 +146,34 @@ class TrainingLoadRepositoryTest {
     }
 
     @Test
+    fun `heart rate that arrives after the workout replaces the load worked out without it`() = runTest {
+        physiology.save(PhysiologyEntry(today.minusDays(30), maxHr = 186, restingHr = 57))
+        val run = workout("run", start = "2026-10-20T16:31:00Z", minutes = 30)
+        workouts.save(run, WorkoutStreams.EMPTY.copy(heartRate = heartRate(run.start, 5, 165)))
+        val partial = repository.observeWorkoutLoads().first().single().scores!!
+
+        // The source's own time of change stays the same: only the heart rate records are new.
+        save(run, bpm = 165)
+        val complete = repository.observeWorkoutLoads().first().single().scores
+
+        val anchors = HeartRateAnchors(maxHr = 186, thresholdHr = 167, restingHr = 57)
+        assertThat(partial).isEqualTo(HeartRateLoad.of(heartRate(run.start, 5, 165), anchors))
+        assertThat(complete).isEqualTo(HeartRateLoad.of(heartRate(run.start, 30, 165), anchors))
+    }
+
+    @Test
+    fun `a peak in heart rate that arrives late raises the estimated maximum`() = runTest {
+        save(workout("a", start = "2026-10-10T16:00:00Z", minutes = 30), bpm = 180)
+        val late = workout("b", start = "2026-10-12T16:00:00Z", minutes = 30)
+        save(late, bpm = 178)
+        assertThat(repository.estimatedMax.first()?.bpm).isEqualTo(180)
+
+        save(late, bpm = 182)
+
+        assertThat(repository.estimatedMax.first()?.bpm).isEqualTo(182)
+    }
+
+    @Test
     fun `without heart rate values there is no load`() = runTest {
         save(workout("run", start = "2026-10-20T16:31:00Z", minutes = 30), bpm = 165)
 

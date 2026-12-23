@@ -80,7 +80,7 @@ class StoresTest {
 
         workouts.save(workout, streams)
 
-        assertThat(workouts.get("hc:a")).isEqualTo(workout)
+        assertThat(workouts.get("hc:a")).isEqualTo(workout.copy(revision = 1))
         val loaded = workouts.streams("hc:a")
         assertThat(loaded.heartRate).isEqualTo(streams.heartRate)
         assertThat(loaded.speed).isEqualTo(streams.speed)
@@ -97,6 +97,18 @@ class StoresTest {
         workouts.save(workout, WorkoutStreams.EMPTY)
 
         assertThat(workouts.streams("hc:a").heartRate.isEmpty()).isEqualTo(true)
+    }
+
+    @Test
+    fun `every write counts a workout's revision up, whatever revision it is handed`() = runTest {
+        val workout = workout("hc:a", minutesFromStart = 0)
+        workouts.save(workout, WorkoutStreams.EMPTY)
+        workouts.save(workout("hc:b", minutesFromStart = 60), WorkoutStreams.EMPTY)
+        workouts.save(workout, WorkoutStreams.EMPTY.copy(heartRate = HeartRateSeries.of(1L to 100)))
+
+        assertThat(workouts.get("hc:a")!!.revision).isEqualTo(2)
+        assertThat(workouts.get("hc:b")!!.revision).isEqualTo(1)
+        assertThat(workouts.get("hc:a")!!.lastModified).isEqualTo(workout.lastModified)
     }
 
     @Test

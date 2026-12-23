@@ -25,6 +25,7 @@ import javax.inject.Singleton
 class WorkoutStore @Inject constructor(database: PacingLabDatabase) {
     private val dao = database.workoutDao()
 
+    /** Stores [workout] with [streams] in place of what was there, and counts its revision up. */
     suspend fun save(workout: Workout, streams: WorkoutStreams) {
         val encoded = buildList {
             if (!streams.heartRate.isEmpty()) {
@@ -150,6 +151,7 @@ class WorkoutStore @Inject constructor(database: PacingLabDatabase) {
         segments = StreamCodec.decodeSegments(segments),
         routePending = routePending,
         recordingMethod = RecordingMethod.entries.firstOrNull { it.name == recordingMethod } ?: RecordingMethod.UNKNOWN,
+        revision = revision,
     )
 
     private companion object {

@@ -24,6 +24,7 @@ import app.pacinglab.core.database.store.WorkoutStore
 import app.pacinglab.core.model.HeartRateAnchors
 import app.pacinglab.core.model.Sport
 import app.pacinglab.core.model.Workout
+import app.pacinglab.core.model.WorkoutVersion
 import app.pacinglab.core.model.ZoneModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,7 +36,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -55,12 +55,7 @@ class TrainingLoadRepository @Inject constructor(
 ) {
     private class Cached(val scores: LoadScores?, val intensity: ZoneDistribution?, val zones: ZoneDistribution? = null)
 
-    private data class CacheKey(
-        val workoutId: String,
-        val lastModified: Instant,
-        val anchors: HeartRateAnchors?,
-        val weighting: BanisterWeighting,
-    )
+    private data class CacheKey(val version: WorkoutVersion, val anchors: HeartRateAnchors?, val weighting: BanisterWeighting)
 
     /** Scores survive recomposition and syncs; a workout is only recalculated when it or its anchors change. */
     private val cache = ConcurrentHashMap<CacheKey, Cached>()
@@ -68,7 +63,7 @@ class TrainingLoadRepository @Inject constructor(
     private class Peak(val bpm: Double?)
 
     /** Sustained peaks by workout and version, so that a sync only decodes what changed. */
-    private val peaks = ConcurrentHashMap<Pair<String, Instant>, Peak>()
+    private val peaks = ConcurrentHashMap<WorkoutVersion, Peak>()
 
     /**
      * Every workout with the ids of those the athlete left out of the estimates. Duplicates go first, so
@@ -83,7 +78,7 @@ class TrainingLoadRepository @Inject constructor(
         .mapLatest { (all, left) ->
             val counted = TrainingSessions.removeDuplicates(all.filter(TrainingLoads::counts)).filter { it.id !in left }
             val found = counted.mapNotNull { workout ->
-                val key = workout.id to workout.lastModified
+                val key = workout.version
                 val peak = peaks[key] ?: Peak(MaxHeartRateEstimate.sustainedPeak(workouts.heartRate(workout.id))).also { peaks[key] = it }
                 peak.bpm?.let { HeartRatePeak(workout.id, TrainingLoads.dateOf(workout, clock.zone), it) }
             }
@@ -95,7 +90,7 @@ class TrainingLoadRepository @Inject constructor(
     private class Effort(val bpm: Double?)
 
     /** Threshold efforts by workout and version, like [peaks]. */
-    private val efforts = ConcurrentHashMap<Pair<String, Instant>, Effort>()
+    private val efforts = ConcurrentHashMap<WorkoutVersion, Effort>()
 
     /** The hardest continuous half hour of every run long enough to hold one. */
     private val thresholdEfforts: Flow<List<ThresholdEffort>> = estimating
@@ -105,7 +100,7 @@ class TrainingLoadRepository @Inject constructor(
                     Duration.between(it.start, it.end).seconds >= ThresholdHeartRateEstimate.EFFORT_SECONDS
             }
             TrainingSessions.removeDuplicates(runs).filter { it.id !in left }.mapNotNull { workout ->
-                val key = workout.id to workout.lastModified
+                val key = workout.version
                 val effort = efforts[key] ?: Effort(thresholdEffort(workout)).also { efforts[key] = it }
                 effort.bpm?.let { ThresholdEffort(workout.id, TrainingLoads.dateOf(workout, clock.zone), it) }
             }
@@ -181,7 +176,7 @@ class TrainingLoadRepository @Inject constructor(
         return TrainingSessions.removeDuplicates(counted).sortedBy { it.start }.map { workout ->
             val date = TrainingLoads.dateOf(workout, clock.zone)
             val anchors = inputs.timeline.at(date)
-            val key = CacheKey(workout.id, workout.lastModified, anchors, inputs.weighting)
+            val key = CacheKey(workout.version, anchors, inputs.weighting)
             val cached = cache[key] ?: score(workout, anchors, inputs.weighting).also { cache[key] = it }
             val millis = Duration.between(workout.start, workout.end).toMillis()
             val effort = inputs.efforts[workout.id]?.takeIf { workout.sport == Sport.STRENGTH }

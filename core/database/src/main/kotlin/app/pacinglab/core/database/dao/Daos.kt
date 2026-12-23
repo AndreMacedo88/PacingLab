@@ -32,10 +32,18 @@ abstract class WorkoutDao {
     @Query("DELETE FROM workout_streams WHERE workout_id = :workoutId")
     protected abstract suspend fun deleteStreams(workoutId: String)
 
-    /** Stores a workout and replaces all of its streams atomically. */
+    @Query("SELECT revision FROM workouts WHERE id = :id")
+    protected abstract suspend fun revision(id: String): Long?
+
+    @Query("UPDATE workouts SET revision = :revision WHERE id = :id")
+    protected abstract suspend fun setRevision(id: String, revision: Long)
+
+    /** Stores a workout and replaces all of its streams atomically, one revision on from the stored one. */
     @Transaction
     open suspend fun replace(workout: WorkoutEntity, streams: List<WorkoutStreamEntity>) {
+        val next = (revision(workout.id) ?: 0) + 1
         upsertWorkout(workout)
+        setRevision(workout.id, next)
         deleteStreams(workout.id)
         if (streams.isNotEmpty()) upsertStreams(streams)
     }
