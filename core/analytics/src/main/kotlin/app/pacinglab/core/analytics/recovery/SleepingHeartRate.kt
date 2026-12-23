@@ -25,14 +25,20 @@ data class SleepingHeartRate(val average: Double, val lowest: Double, val curve:
         fun of(series: HeartRateSeries): SleepingHeartRate? {
             if (series.isEmpty()) return null
             val start = series.times.first()
-            val buckets = (0 until series.size)
-                .groupBy { (series.times[it] - start) / BUCKET_MILLIS }
-                .filterValues { it.size >= MIN_SAMPLES }
-                .toSortedMap()
-            if (buckets.size < MIN_BUCKETS) return null
-            val raw = buckets.map { (bucket, indices) ->
-                Instant.ofEpochMilli(start + bucket * BUCKET_MILLIS + BUCKET_MILLIS / 2) to indices.map { series.bpm[it] }.average()
+            val raw = mutableListOf<Pair<Instant, Double>>()
+            var from = 0
+            while (from < series.size) {
+                val bucket = (series.times[from] - start) / BUCKET_MILLIS
+                val bucketEnd = start + (bucket + 1) * BUCKET_MILLIS
+                var to = from
+                var sum = 0
+                while (to < series.size && series.times[to] < bucketEnd) sum += series.bpm[to++]
+                if (to - from >= MIN_SAMPLES) {
+                    raw += Instant.ofEpochMilli(bucketEnd - BUCKET_MILLIS / 2) to sum.toDouble() / (to - from)
+                }
+                from = to
             }
+            if (raw.size < MIN_BUCKETS) return null
             val curve = raw.indices.map { i ->
                 val neighbours = raw.subList(maxOf(0, i - 1), minOf(raw.size, i + 2)).map { it.second }.sorted()
                 raw[i].first to neighbours[neighbours.size / 2]

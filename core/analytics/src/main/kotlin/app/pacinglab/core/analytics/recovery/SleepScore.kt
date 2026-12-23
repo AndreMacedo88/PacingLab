@@ -124,7 +124,7 @@ data class SleepScore(val score: Int, val duration: Double, val continuity: Doub
         const val AWAKE_WORST_MINUTES = 50.0
 
         internal val MINUTE = Duration.ofMinutes(1).toMillis().toDouble()
-        private const val NEED_WINDOW_DAYS = 30L
+        internal const val NEED_WINDOW_DAYS = 30L
     }
 }
 

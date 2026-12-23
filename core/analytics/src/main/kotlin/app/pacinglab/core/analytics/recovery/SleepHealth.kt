@@ -64,6 +64,8 @@ data class SleepHealth(val score: Int, val nights: Int, val usualMidpointMinute:
         const val TIMING_FROM = 2 * 60
         const val TIMING_TO = 4 * 60
 
+        /** Nights that can reach into the 48 hours up to noon of the later morning. */
+        private const val PAIR_NIGHTS = 3L
         private const val DAY_MINUTES = 24 * 60
         private const val MINUTE_MILLIS = 60_000L
         private const val DAY_MILLIS = DAY_MINUTES * MINUTE_MILLIS
@@ -72,7 +74,9 @@ data class SleepHealth(val score: Int, val nights: Int, val usualMidpointMinute:
         fun all(nights: List<Night>, needs: Map<LocalDate, Long>): Map<LocalDate, SleepHealth> {
             val sorted = nights.sortedBy { it.date }
             val agreement = pairAgreements(sorted)
-            return sorted.mapNotNull { night -> of(sorted, needs, night.date, agreement)?.let { night.date to it } }.toMap()
+            return sorted.withRecent(WINDOW_DAYS) { night, recent ->
+                of(recent, needs, night.date, agreement)?.let { night.date to it }
+            }.filterNotNull().toMap()
         }
 
         /** Sleep health over the [WINDOW_DAYS] up to [date]; null with fewer than [MIN_NIGHTS] nights. */
@@ -128,10 +132,10 @@ data class SleepHealth(val score: Int, val nights: Int, val usualMidpointMinute:
          */
         private fun pairAgreements(sorted: List<Night>): Map<LocalDate, Double> {
             val byDate = sorted.associateBy { it.date }
-            return sorted.mapNotNull { later ->
-                val earlier = byDate[later.date.minusDays(1)] ?: return@mapNotNull null
+            return sorted.withRecent(PAIR_NIGHTS) { later, recent ->
+                val earlier = byDate[later.date.minusDays(1)] ?: return@withRecent null
                 val from = later.date.minusDays(2).atTime(LocalTime.NOON).atZone(earlier.zone).toInstant().toEpochMilli()
-                val spans = sorted
+                val spans = recent
                     .filter { it.end.toEpochMilli() > from && it.start.toEpochMilli() < from + 2 * DAY_MILLIS }
                     .flatMap { it.asleepSpans() }
                 val asleep = BooleanArray(2 * DAY_MINUTES)
@@ -142,7 +146,7 @@ data class SleepHealth(val score: Int, val nights: Int, val usualMidpointMinute:
                 }
                 val same = (0 until DAY_MINUTES).count { asleep[it] == asleep[it + DAY_MINUTES] }
                 later.date to same.toDouble() / DAY_MINUTES
-            }.toMap()
+            }.filterNotNull().toMap()
         }
 
         /** Minutes between [minute] and the timing window, 0 inside it. */

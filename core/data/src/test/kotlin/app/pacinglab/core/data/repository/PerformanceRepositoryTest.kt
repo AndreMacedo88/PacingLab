@@ -9,6 +9,7 @@ import app.pacinglab.core.analytics.performance.RaceDistance
 import app.pacinglab.core.analytics.performance.RacePredictions
 import app.pacinglab.core.analytics.performance.Vo2MaxSource
 import app.pacinglab.core.data.testPreferences
+import app.pacinglab.core.data.testScope
 import app.pacinglab.core.data.weather.PastWeatherService
 import app.pacinglab.core.data.weather.SessionWeatherRepository
 import app.pacinglab.core.database.PacingLabDatabase
@@ -84,7 +85,7 @@ class PerformanceRepositoryTest {
             TrainingLoadRepository(
                 workouts,
                 physiology,
-                NightRepository(measurements, DailyVitalsStore(database), preferences, clock),
+                NightRepository(measurements, DailyVitalsStore(database), preferences, testScope(), clock),
                 preferences,
                 EffortRepository(EffortStore(database)),
                 excluded,

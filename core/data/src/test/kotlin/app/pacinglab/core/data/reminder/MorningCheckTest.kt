@@ -9,6 +9,7 @@ import app.pacinglab.core.data.sync.AppVisibility
 import app.pacinglab.core.data.sync.FakeHealthDataSource
 import app.pacinglab.core.data.testDataStore
 import app.pacinglab.core.data.testPreferences
+import app.pacinglab.core.data.testScope
 import app.pacinglab.core.database.PacingLabDatabase
 import app.pacinglab.core.database.store.DailyVitalsStore
 import app.pacinglab.core.database.store.MeasurementStore
@@ -57,7 +58,7 @@ class MorningCheckTest {
 
     private fun reminder(at: String) = MorningReminder(
         preferences,
-        NightRepository(measurements, DailyVitalsStore(database), preferences, clock(at)),
+        NightRepository(measurements, DailyVitalsStore(database), preferences, testScope(), clock(at)),
         WellnessRepository(WellnessStore(database)),
         object : AppVisibility {
             override val isForeground = false

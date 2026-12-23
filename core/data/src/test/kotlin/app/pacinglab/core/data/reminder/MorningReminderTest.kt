@@ -8,6 +8,7 @@ import app.pacinglab.core.data.repository.WellnessRepository
 import app.pacinglab.core.data.sync.AppVisibility
 import app.pacinglab.core.data.testDataStore
 import app.pacinglab.core.data.testPreferences
+import app.pacinglab.core.data.testScope
 import app.pacinglab.core.database.PacingLabDatabase
 import app.pacinglab.core.database.store.DailyVitalsStore
 import app.pacinglab.core.database.store.MeasurementStore
@@ -47,7 +48,7 @@ class MorningReminderTest {
     private fun reminder(at: String) = Clock.fixed(Instant.parse("${today}T$at:00Z"), ZoneOffset.UTC).let { clock ->
         MorningReminder(
             preferences,
-            NightRepository(measurements, DailyVitalsStore(database), preferences, clock),
+            NightRepository(measurements, DailyVitalsStore(database), preferences, testScope(), clock),
             wellness,
             visibility,
             dataStore,

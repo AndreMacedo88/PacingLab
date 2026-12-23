@@ -87,6 +87,9 @@ interface MeasurementDao {
     @Query("SELECT * FROM measurements WHERE kind = :kind AND time_ms BETWEEN :fromMs AND :toMs ORDER BY time_ms")
     fun observe(kind: String, fromMs: Long, toMs: Long): Flow<List<MeasurementEntity>>
 
+    @Query("SELECT * FROM measurements WHERE kind = :kind ORDER BY time_ms")
+    suspend fun all(kind: String): List<MeasurementEntity>
+
     @Query("DELETE FROM measurements WHERE source_record_id IN (:recordIds)")
     suspend fun delete(recordIds: List<String>): Int
 }
@@ -101,6 +104,9 @@ interface SleepDao {
 
     @Query("SELECT * FROM sleep_sessions WHERE end_ms >= :fromMs AND start_ms <= :toMs ORDER BY start_ms")
     suspend fun overlapping(fromMs: Long, toMs: Long): List<SleepSessionEntity>
+
+    @Query("SELECT * FROM sleep_sessions ORDER BY start_ms")
+    suspend fun all(): List<SleepSessionEntity>
 
     @Query("UPDATE sleep_sessions SET heart_rate = :heartRate WHERE source_record_id = :recordId")
     suspend fun updateHeartRate(recordId: String, heartRate: ByteArray?)
@@ -219,6 +225,9 @@ abstract class PhysiologyDao {
 abstract class DailyVitalsDao {
     @Query("SELECT * FROM daily_vitals ORDER BY epoch_day")
     abstract fun observeAll(): Flow<List<DailyVitalsEntity>>
+
+    @Query("SELECT * FROM daily_vitals ORDER BY epoch_day")
+    abstract suspend fun all(): List<DailyVitalsEntity>
 
     @Query("SELECT * FROM daily_vitals WHERE epoch_day IN (:epochDays)")
     abstract suspend fun get(epochDays: List<Long>): List<DailyVitalsEntity>

@@ -21,3 +21,6 @@ fun testDataStore(migrations: List<DataMigration<Preferences>> = emptyList()): D
 
 /** Preferences backed by a fresh file in a temporary directory, with every value at its default. */
 fun testPreferences(dataStore: DataStore<Preferences> = testDataStore()): UserPreferencesRepository = UserPreferencesRepository(dataStore)
+
+/** Stands in for the application's scope, on real threads like the app's. */
+fun testScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

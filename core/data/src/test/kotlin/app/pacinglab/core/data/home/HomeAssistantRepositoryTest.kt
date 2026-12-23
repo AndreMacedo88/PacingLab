@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.pacinglab.core.data.repository.NightRepository
 import app.pacinglab.core.data.testDataStore
 import app.pacinglab.core.data.testPreferences
+import app.pacinglab.core.data.testScope
 import app.pacinglab.core.database.PacingLabDatabase
 import app.pacinglab.core.database.store.DailyVitalsStore
 import app.pacinglab.core.database.store.MeasurementStore
@@ -116,7 +117,7 @@ class HomeAssistantRepositoryTest {
             .build()
         measurements = MeasurementStore(database)
         climate = NightClimateStore(database)
-        val nights = NightRepository(measurements, DailyVitalsStore(database), testPreferences(), clock)
+        val nights = NightRepository(measurements, DailyVitalsStore(database), testPreferences(), testScope(), clock)
         repository = HomeAssistantRepository(source, testDataStore(), box, climate, nights, { """{"readiness": 72}""" }, clock)
     }
 

@@ -32,6 +32,7 @@ import app.pacinglab.core.database.entity.SyncStateEntity
 import app.pacinglab.core.database.entity.WellnessEntity
 import app.pacinglab.core.database.entity.WorkoutEntity
 import app.pacinglab.core.database.entity.WorkoutStreamEntity
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @Database(
     entities = [
@@ -116,6 +117,12 @@ abstract class PacingLabDatabase : RoomDatabase() {
     abstract fun excludedWorkoutDao(): ExcludedWorkoutDao
 
     abstract fun raceResultDao(): RaceResultDao
+
+    /**
+     * Goes up after every write to the tables nights are built from (sleep_sessions, measurements and daily_vitals).
+     * The stores that write them count here, so that a shared result can say which writes it includes.
+     */
+    internal val nightWrites = MutableStateFlow(0L)
 
     companion object {
         const val FILE_NAME = "pacinglab.db"

@@ -45,7 +45,9 @@ data class SleepDebt(val millis: Long, val nights: Int) {
         /** The debt on every morning from the first with enough nights; [needs] by morning. */
         fun all(nights: List<Night>, needs: Map<LocalDate, Long>): Map<LocalDate, SleepDebt> {
             val sorted = nights.sortedBy { it.date }
-            return sorted.mapNotNull { night -> of(sorted, needs, night.date)?.let { night.date to it } }.toMap()
+            return sorted.withRecent(WINDOW_DAYS.toLong()) { night, recent ->
+                of(recent, needs, night.date)?.let { night.date to it }
+            }.filterNotNull().toMap()
         }
 
         /** The debt going into [date]; null with fewer than [MIN_NIGHTS] nights in the two weeks. */

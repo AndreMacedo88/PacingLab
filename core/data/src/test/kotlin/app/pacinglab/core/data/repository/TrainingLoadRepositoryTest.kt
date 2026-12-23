@@ -6,6 +6,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import app.pacinglab.core.analytics.load.HeartRateLoad
 import app.pacinglab.core.data.testPreferences
+import app.pacinglab.core.data.testScope
 import app.pacinglab.core.database.PacingLabDatabase
 import app.pacinglab.core.database.store.DailyVitalsStore
 import app.pacinglab.core.database.store.EffortStore
@@ -72,7 +73,7 @@ class TrainingLoadRepositoryTest {
             TrainingLoadRepository(
                 workouts,
                 physiology,
-                NightRepository(measurements, DailyVitalsStore(database), preferences, clock),
+                NightRepository(measurements, DailyVitalsStore(database), preferences, testScope(), clock),
                 preferences,
                 EffortRepository(EffortStore(database)),
                 excluded,

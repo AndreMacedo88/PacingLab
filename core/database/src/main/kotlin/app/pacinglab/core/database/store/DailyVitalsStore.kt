@@ -13,10 +13,13 @@ import javax.inject.Singleton
 
 /** Persists the watch app's nightly values from the Google Health API, one row per morning. */
 @Singleton
-class DailyVitalsStore @Inject constructor(database: PacingLabDatabase) {
+class DailyVitalsStore @Inject constructor(private val database: PacingLabDatabase) {
     private val dao = database.dailyVitalsDao()
 
     fun observe(): Flow<List<DailyVitals>> = dao.observeAll().map { rows -> rows.map { it.toDomain() } }
+
+    /** Every morning stored now. */
+    suspend fun all(): List<DailyVitals> = dao.all().map { it.toDomain() }
 
     /** The newest date stored, or null when nothing is. */
     suspend fun latest(): LocalDate? = dao.latest()?.let(LocalDate::ofEpochDay)
@@ -33,11 +36,13 @@ class DailyVitalsStore @Inject constructor(database: PacingLabDatabase) {
     /** Saves [vitals]; a value missing from an entry keeps the one stored for that date. */
     suspend fun merge(vitals: List<DailyVitals>) {
         if (vitals.isEmpty()) return
-        dao.merge(vitals.map { it.toEntity() }) { new, old -> new.toDomain().orElse(old.toDomain()).toEntity() }
+        database.writingNights {
+            dao.merge(vitals.map { it.toEntity() }) { new, old -> new.toDomain().orElse(old.toDomain()).toEntity() }
+        }
     }
 
     /** Removes everything, for when the athlete disconnects the source. */
-    suspend fun clear() = dao.clear()
+    suspend fun clear() = database.writingNights { dao.clear() }
 }
 
 private fun DailyVitalsEntity.toDomain() = DailyVitals(

@@ -126,6 +126,8 @@ object Nights {
         zone: ZoneId,
     ): List<Night> {
         val hrvByTime = hrv.sortedBy { it.time }
+        val restingByTime = restingHr.sortedBy { it.time }
+        val breathingByTime = respiratoryRate.sortedBy { it.time }
         return sleeps
             .map { it to asleep(it) }
             .filter { (_, asleep) -> asleep >= MIN_NIGHT.toMillis() }
@@ -137,7 +139,7 @@ object Nights {
                     .filter { it.end > start && it.start < end }
                     .map { it.copy(start = maxOf(it.start, start), end = minOf(it.end, end)) }
                 // HRV and the nightly values belong to the whole record, as the watch app reports them.
-                val hrvValues = hrvByTime.filter { it.time >= sleep.start && it.time <= sleep.end }.map { it.value }
+                val hrvValues = hrvByTime.during(sleep.start, sleep.end).map { it.value }
                 val covered = hrvValues.size * HRV_WINDOW_MILLIS >= MIN_HRV_COVERAGE * asleep
                 Night(
                     date = date,
@@ -147,8 +149,8 @@ object Nights {
                     stageMillis = stageTotals(stages),
                     hrvMs = if (covered) median(hrvValues, MIN_HRV_SAMPLES) else null,
                     hrvPartial = hrvValues.isNotEmpty() && !covered,
-                    restingHr = nearestToEnd(restingHr, sleep.end),
-                    respiratoryRate = nearestToEnd(respiratoryRate, sleep.end),
+                    restingHr = nearestToEnd(restingByTime, sleep.end),
+                    respiratoryRate = nearestToEnd(breathingByTime, sleep.end),
                     continuity = continuity(stages),
                     zone = sleep.zoneOffset ?: zone,
                     stages = stages,
@@ -218,10 +220,19 @@ object Nights {
     private fun stageTotals(stages: List<SleepStage>): Map<SleepStageType, Long> =
         stages.groupBy { it.type }.mapValues { (_, list) -> list.sumOf { Duration.between(it.start, it.end).toMillis() } }
 
-    private fun nearestToEnd(values: List<Measurement>, end: Instant): Double? = values
-        .filter { Duration.between(it.time, end).abs() <= NIGHT_VALUE_TOLERANCE }
+    /** The value closest to [end] in [byTime], which is in time order. */
+    private fun nearestToEnd(byTime: List<Measurement>, end: Instant): Double? = byTime
+        .during(end - NIGHT_VALUE_TOLERANCE, end + NIGHT_VALUE_TOLERANCE)
         .minByOrNull { Duration.between(it.time, end).abs() }
         ?.value
+
+    /** The part of a list in time order that lies from [from] to [to], both included. */
+    private fun List<Measurement>.during(from: Instant, to: Instant): List<Measurement> {
+        // The search never finds an exact match, so it returns where the first later value would go.
+        val first = -binarySearch { if (it.time < from) -1 else 1 } - 1
+        val end = -binarySearch { if (it.time <= to) -1 else 1 } - 1
+        return subList(first, maxOf(first, end))
+    }
 
     /** The median of [values], or null with fewer than [minimum] of them. */
     fun median(values: List<Double>, minimum: Int = 1): Double? {
