@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
@@ -62,18 +61,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import app.pacinglab.core.designsystem.R
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
-import app.pacinglab.core.designsystem.theme.LocalDepth
-import app.pacinglab.core.designsystem.theme.bevel
-import app.pacinglab.core.designsystem.theme.bevelOver
-import app.pacinglab.core.designsystem.theme.raised
-import app.pacinglab.core.designsystem.theme.rim
-import app.pacinglab.core.designsystem.theme.sunken
+import app.pacinglab.core.designsystem.theme.LocalLook
 import kotlinx.coroutines.launch
 
 /**
- * A dialog with the slots of Material's AlertDialog, and its size. With physical controls it is a slab: its edge lit
- * from the top left (a dialog's window ends at its edge, so a shadow under it would be cut off) and its actions keys
- * ([DialogButton]); flat, it is Material's dialog.
+ * A dialog with the slots of Material's AlertDialog, and its size. Its edge is the design theme's (a dialog's window
+ * ends at its edge, so a shadow under it would be cut off) and its actions are keys ([DialogButton]); in Tactile's flat
+ * look it is Material's dialog.
  */
 @Composable
 fun SlabDialog(
@@ -84,7 +78,7 @@ fun SlabDialog(
     title: @Composable (() -> Unit)? = null,
     text: @Composable (() -> Unit)? = null,
 ) {
-    if (LocalDepth.current.controls) {
+    if (LocalLook.current.controls) {
         PhysicalDialog(onDismissRequest, confirmButton, modifier, dismissButton, title, text)
     } else {
         AlertDialog(
@@ -144,7 +138,7 @@ fun SlabDatePickerDialog(
     dismissButton: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (LocalDepth.current.controls) {
+    if (LocalLook.current.controls) {
         PhysicalDatePickerDialog(onDismissRequest, confirmButton, modifier, dismissButton, content)
     } else {
         DatePickerDialog(
@@ -198,7 +192,7 @@ fun DialogButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     when {
-        !LocalDepth.current.controls -> TextButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
+        !LocalLook.current.controls -> TextButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
         main -> TonalKeyButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
         else -> OutlinedKeyButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
     }
@@ -218,15 +212,15 @@ private fun DialogButtons(confirmButton: @Composable () -> Unit, dismissButton: 
 }
 
 /**
- * The panel of a physical dialog: [color] cut to [shape], and over what it holds the light along its edge, so that
- * nothing drawn inside covers it. Keys on it take the dialog's key colour ([app.pacinglab.core.designsystem.theme.Depth.onDialog]).
+ * The panel of a dialog: [color] cut to [shape], and over what it holds the look's edge, so that nothing drawn inside
+ * covers it. What stands on it is drawn for a dialog's surface ([app.pacinglab.core.designsystem.theme.Look.onDialog]).
  */
 @Composable
 internal fun DialogSlab(shape: Shape, color: Color, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val depth = LocalDepth.current
+    val look = LocalLook.current
     Box(modifier.clip(shape).background(color)) {
-        CompositionLocalProvider(LocalDepth provides depth.onDialog()) { content() }
-        Box(Modifier.matchParentSize().bevel(shape, depth, DIALOG_HEIGHT).rim(shape, depth))
+        CompositionLocalProvider(LocalLook provides look.onDialog()) { content() }
+        Box(Modifier.matchParentSize().then(look.dialogEdge(shape)))
     }
 }
 
@@ -242,9 +236,8 @@ fun SlabMenu(
     offset: DpOffset = DpOffset(0.dp, 0.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val depth = LocalDepth.current
-    // Material paints the menu's background inside the modifier it is given, so the light goes over its content.
-    val edge = if (depth.controls) Modifier.bevelOver(MenuDefaults.shape, depth, MENU_HEIGHT).rim(MenuDefaults.shape, depth) else Modifier
+    // Material paints the menu's background inside the modifier it is given, so the edge goes over its content.
+    val edge = LocalLook.current.menuEdge(MenuDefaults.shape)
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -266,7 +259,7 @@ fun SlabBottomSheet(
     sheetState: SheetState = rememberModalBottomSheetState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (LocalDepth.current.controls) {
+    if (LocalLook.current.controls) {
         PhysicalSheet(onDismissRequest, sheetState, modifier, content)
     } else {
         ModalBottomSheet(onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState, content = content)
@@ -281,7 +274,7 @@ private fun PhysicalSheet(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val depth = LocalDepth.current
+    val look = LocalLook.current
     val shape = BottomSheetDefaults.ExpandedShape
     val scope = rememberCoroutineScope()
     val insets = BottomSheetDefaults.windowInsets
@@ -295,7 +288,7 @@ private fun PhysicalSheet(
         // Material moves the sheet into place inside the modifier it is given, so light given there stays where the
         // sheet lies before it moves, across the screen's top. It goes on a column that fills the sheet instead, with
         // the window insets inside it.
-        Column(Modifier.fillMaxWidth().bevelOver(shape, depth, DIALOG_HEIGHT).rim(shape, depth).windowInsetsPadding(insets)) {
+        Column(Modifier.fillMaxWidth().then(look.sheetEdge(shape)).windowInsetsPadding(insets)) {
             SheetGroove(
                 onDismiss = {
                     scope.launch { sheetState.hide() }.invokeOnCompletion { if (!sheetState.isVisible) onDismissRequest() }
@@ -313,7 +306,6 @@ private fun PhysicalSheet(
  */
 @Composable
 private fun SheetGroove(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    val depth = LocalDepth.current
     val description = stringResource(R.string.sheet_handle)
     val dismissLabel = stringResource(R.string.sheet_dismiss)
     Box(
@@ -327,9 +319,7 @@ private fun SheetGroove(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
             .size(width = 36.dp, height = 6.dp)
-            .clip(CircleShape)
-            .background(depth.trough)
-            .sunken(CircleShape, depth, 1.5.dp),
+            .then(LocalLook.current.sheetHandle()),
     )
 }
 
@@ -342,7 +332,7 @@ fun SlabSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier
 /** A snackbar: Material's, standing up as a slab when controls are physical. */
 @Composable
 fun SlabSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
-    if (LocalDepth.current.controls) {
+    if (LocalLook.current.controls) {
         SnackbarSlab(data, modifier)
     } else {
         Snackbar(snackbarData = data, modifier = modifier)
@@ -352,16 +342,11 @@ fun SlabSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
 /** Material's snackbar for [data], laid out as Material lays it out, its slab lit along the edge and standing up. */
 @Composable
 private fun SnackbarSlab(data: SnackbarData, modifier: Modifier = Modifier) {
-    val depth = LocalDepth.current
     val shape = SnackbarDefaults.shape
     val action = data.visuals.actionLabel
     Snackbar(
-        // Material keeps 12 dp around a snackbar; the light belongs on the slab inside them.
-        modifier = modifier
-            .padding(12.dp)
-            .raised(shape, depth, SNACKBAR_HEIGHT)
-            // Its colours are the inverse of the page's, so its edge takes a light and a shade of its own.
-            .bevelOver(shape, SNACKBAR_LIGHT, SNACKBAR_SHADE, SNACKBAR_BEVEL),
+        // Material keeps 12 dp around a snackbar; the look draws on the slab inside them.
+        modifier = modifier.padding(12.dp).then(LocalLook.current.snackbar(shape)),
         action = action?.let {
             {
                 TextButton(
@@ -383,12 +368,5 @@ private fun SnackbarSlab(data: SnackbarData, modifier: Modifier = Modifier) {
     ) { Text(data.visuals.message) }
 }
 
-/** How high a dialog stands from the page, in the light along its edge. */
-private val DIALOG_HEIGHT = 6.dp
-private val MENU_HEIGHT = 4.dp
-private val SNACKBAR_HEIGHT = 6.dp
-private val SNACKBAR_BEVEL = 3.dp
-private val SNACKBAR_LIGHT = Color.White.copy(alpha = 0.28f)
-private val SNACKBAR_SHADE = Color.Black.copy(alpha = 0.35f)
 private val DATE_PICKER_WIDTH = 360.dp
 private val DATE_PICKER_HEIGHT = 568.dp

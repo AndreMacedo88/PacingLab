@@ -1,11 +1,9 @@
 package app.pacinglab.core.designsystem.theme
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 
 /**
  * Colours for chart marks. Series take the categorical slots in fixed order (blue, orange, aqua), which
@@ -95,4 +93,4 @@ object StatusColors {
 /** Chart colours for the current theme. */
 @Composable
 @ReadOnlyComposable
-fun chartColors(): ChartColors = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) ChartColors.Dark else ChartColors.Light
+fun chartColors(): ChartColors = if (isDark()) ChartColors.Dark else ChartColors.Light

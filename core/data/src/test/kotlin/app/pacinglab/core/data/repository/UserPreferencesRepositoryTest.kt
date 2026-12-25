@@ -1,5 +1,7 @@
 package app.pacinglab.core.data.repository
 
+import androidx.datastore.preferences.core.preferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import app.pacinglab.core.data.testPreferences
 import assertk.assertFailure
 import assertk.assertThat
@@ -20,7 +22,7 @@ class UserPreferencesRepositoryTest {
     fun `changed preferences are read back`() = runTest {
         val repository = testPreferences()
 
-        repository.setTheme(ThemeChoice.GREEN)
+        repository.setPalette(PaletteChoice.GREEN)
         repository.setDarkMode(DarkMode.DARK)
         repository.setSpeedByDefault(true)
         repository.setSleepNeed(Duration.ofMinutes(510))
@@ -30,13 +32,45 @@ class UserPreferencesRepositoryTest {
         assertThat(repository.preferences.first()).isEqualTo(
             UserPreferences(
                 sessionMergeGap = Duration.ofMinutes(10),
-                theme = ThemeChoice.GREEN,
+                palettes = mapOf(DesignChoice.TACTILE to PaletteChoice.GREEN),
                 darkMode = DarkMode.DARK,
                 speedByDefault = true,
                 sleepNeed = Duration.ofMinutes(510),
                 strengthInLoad = false,
             ),
         )
+    }
+
+    @Test
+    fun `each design theme keeps its own colour`() = runTest {
+        val repository = testPreferences()
+        repository.setPalette(PaletteChoice.AMBER)
+
+        repository.setDesign(DesignChoice.GLASS)
+        assertThat(repository.preferences.first().palette).isEqualTo(PaletteChoice.GLASS_AURORA)
+        repository.setPalette(PaletteChoice.GLASS_FJORD)
+        assertThat(repository.preferences.first().palette).isEqualTo(PaletteChoice.GLASS_FJORD)
+
+        repository.setDesign(DesignChoice.TACTILE)
+        assertThat(repository.preferences.first().palette).isEqualTo(PaletteChoice.AMBER)
+        assertThat(repository.preferences.first().paletteOf(DesignChoice.GLASS)).isEqualTo(PaletteChoice.GLASS_FJORD)
+    }
+
+    @Test
+    fun `a colour stored before there were design themes stays Tactile's`() {
+        val stored = preferencesOf(stringPreferencesKey("theme") to "AMBER")
+
+        val read = UserPreferencesRepository.read(stored)
+
+        assertThat(read.design).isEqualTo(DesignChoice.TACTILE)
+        assertThat(read.palette).isEqualTo(PaletteChoice.AMBER)
+    }
+
+    @Test
+    fun `a design theme never takes another one's colour`() {
+        val stored = preferencesOf(stringPreferencesKey("design") to "SWISS", stringPreferencesKey("theme_swiss") to "AMBER")
+
+        assertThat(UserPreferencesRepository.read(stored).palette).isEqualTo(PaletteChoice.SWISS_RED)
     }
 
     @Test

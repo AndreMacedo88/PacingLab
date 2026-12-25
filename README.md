@@ -39,6 +39,7 @@ Early development, used daily by its author. What works today:
   an experimental marker of stress and other loads on the body
 - Optional link to your own Home Assistant: bedroom temperature, humidity and CO2 as sleep factors, and
   PacingLab's daily values sent back as sensors for dashboards and automations
+- Seven design themes, each with its own colours, light and dark
 - The mathematics behind each analysis, typeset in the cards' information under "Advanced info"
 - A home-screen widget, reminders to rate the morning and gym sessions, and a backup of everything you
   entered yourself, every week if you like
@@ -100,7 +101,7 @@ app/                  Application, navigation, app-level wiring
 build-logic/          Gradle convention plugins shared by all modules
 core/model/           Domain types (plain Kotlin, no Android)
 core/analytics/       Training science: zones, load, intervals, HRV (plain Kotlin, no Android)
-core/designsystem/    Theme, icons and shared UI components
+core/designsystem/    Design themes, icons and shared UI components
 core/ui/              Composables and texts that several features share
 core/maps/            Route maps, still and interactive
 core/database/        The local database (Room)

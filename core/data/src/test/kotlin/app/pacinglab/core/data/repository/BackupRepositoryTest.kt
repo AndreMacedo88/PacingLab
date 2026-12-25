@@ -121,7 +121,7 @@ class BackupRepositoryTest {
         debug.excluded.exclude(listOf("hc:social-run"))
         val race = RaceResult(LocalDate.of(2026, 10, 4), 5_000.0, 1_262.5)
         debug.races.save(listOf(race))
-        debug.preferences.setTheme(ThemeChoice.GREEN)
+        debug.preferences.setPalette(PaletteChoice.GREEN)
         debug.preferences.setSleepNeed(Duration.ofMinutes(480))
         debug.preferences.setZoneBoundaries(ZoneBoundaries(five = listOf(140, 150, 160, 172)))
         DashboardRepository(debug.dataStore).save(Dashboard.TODAY, listOf(PlacedCard("hrv", true), PlacedCard("readiness", false)))
@@ -150,7 +150,7 @@ class BackupRepositoryTest {
     @Test
     fun `the state of this installation stays out of the backup and out of a restore`() = runTest {
         val phone = Install()
-        phone.preferences.setTheme(ThemeChoice.GREEN)
+        phone.preferences.setPalette(PaletteChoice.GREEN)
         phone.dataStore.edit {
             it[booleanPreferencesKey("google_health_connected")] = true
             it[longPreferencesKey("google_health_last_sync")] = 1L
@@ -258,7 +258,7 @@ class BackupRepositoryTest {
 
         val monthLater = install.backupAt(clock.instant().plus(Duration.ofDays(30)))
         assertThat(monthLater.observeDue().first()).isNull()
-        install.preferences.setTheme(ThemeChoice.GREEN)
+        install.preferences.setPalette(PaletteChoice.GREEN)
         assertThat(monthLater.observeDue().first()).isNull()
         // The same number of entries, one of them changed.
         install.wellness.setRested(day, 5)
@@ -297,7 +297,7 @@ class BackupRepositoryTest {
     fun `whatever is wrong with a setting, the settings still read after the attempt`() = runTest {
         val source = Install()
         with(source.preferences) {
-            setTheme(ThemeChoice.GREEN)
+            setPalette(PaletteChoice.GREEN)
             setSessionMergeGap(Duration.ofMinutes(10))
             setSleepNeed(Duration.ofMinutes(480))
             setZoneBoundaries(ZoneBoundaries(five = listOf(140, 150, 160, 172)))

@@ -4,25 +4,24 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,12 +31,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,7 +45,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -56,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,9 +63,10 @@ import app.pacinglab.core.data.repository.BackupRepository
 import app.pacinglab.core.data.repository.BackupState
 import app.pacinglab.core.data.repository.DarkMode
 import app.pacinglab.core.data.repository.DepthChoice
+import app.pacinglab.core.data.repository.DesignChoice
+import app.pacinglab.core.data.repository.PaletteChoice
 import app.pacinglab.core.data.repository.PlacedCard
 import app.pacinglab.core.data.repository.Sex
-import app.pacinglab.core.data.repository.ThemeChoice
 import app.pacinglab.core.data.repository.UserPreferences
 import app.pacinglab.core.data.repository.UserPreferencesRepository
 import app.pacinglab.core.data.repository.WeeklyBackup
@@ -76,24 +74,25 @@ import app.pacinglab.core.data.repository.WeeklyBackupProblem
 import app.pacinglab.core.data.repository.WeeklyBackupState
 import app.pacinglab.core.data.repository.WidgetChart
 import app.pacinglab.core.designsystem.component.ChoiceRow
+import app.pacinglab.core.designsystem.component.ColourSwatch
 import app.pacinglab.core.designsystem.component.DashboardCard
 import app.pacinglab.core.designsystem.component.DashboardEditor
 import app.pacinglab.core.designsystem.component.DashboardEntry
 import app.pacinglab.core.designsystem.component.DialogButton
 import app.pacinglab.core.designsystem.component.LatchChip
+import app.pacinglab.core.designsystem.component.LookPicture
+import app.pacinglab.core.designsystem.component.PageScaffold
+import app.pacinglab.core.designsystem.component.PageTopBar
 import app.pacinglab.core.designsystem.component.SlabDatePickerDialog
 import app.pacinglab.core.designsystem.component.SlabSnackbarHost
 import app.pacinglab.core.designsystem.component.label
-import app.pacinglab.core.designsystem.component.physicalControls
+import app.pacinglab.core.designsystem.component.pagePadding
 import app.pacinglab.core.designsystem.component.rememberFocusedCard
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
-import app.pacinglab.core.designsystem.theme.LocalDepth
+import app.pacinglab.core.designsystem.theme.Physicality
 import app.pacinglab.core.designsystem.theme.ThemePalette
-import app.pacinglab.core.designsystem.theme.raised
-import app.pacinglab.core.designsystem.theme.rim
-import app.pacinglab.core.designsystem.theme.sunken
-import app.pacinglab.core.designsystem.theme.swatch
+import app.pacinglab.core.designsystem.theme.isDark
 import app.pacinglab.core.model.RouteColoring
 import app.pacinglab.core.ui.WidgetMeasure
 import java.time.DayOfWeek
@@ -146,7 +145,8 @@ fun SettingsSectionRoute(
         widget = widget,
         automaticSleepNeed = automaticSleepNeed,
         actions = SettingsActions(
-            onTheme = viewModel::setTheme,
+            onDesign = viewModel::setDesign,
+            onPalette = viewModel::setPalette,
             onDarkMode = viewModel::setDarkMode,
             onDepth = viewModel::setDepth,
             onStrengthInLoad = viewModel::setStrengthInLoad,
@@ -187,7 +187,8 @@ fun SettingsSectionRoute(
 
 /** What the settings change; one bundle so that the screen keeps a short parameter list. */
 class SettingsActions(
-    val onTheme: (ThemeChoice) -> Unit = {},
+    val onDesign: (DesignChoice) -> Unit = {},
+    val onPalette: (PaletteChoice) -> Unit = {},
     val onDarkMode: (DarkMode) -> Unit = {},
     val onDepth: (DepthChoice) -> Unit = {},
     val onStrengthInLoad: (Boolean) -> Unit = {},
@@ -232,7 +233,10 @@ fun SettingsSectionScreen(
 ) {
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
-    val flashing = rememberFocusedCard(focus, listState, ready = true) { id -> SETTINGS_ON_PAGE[section]?.indexOf(id)?.takeIf { it >= 0 } }
+    val shown = SETTINGS_ON_PAGE[section].orEmpty().filter { it != "depth" || preferences.design == DesignChoice.TACTILE }
+    // Depth is Tactile's: with another theme a link to it leads to the choice of theme.
+    val target = if (focus == "depth" && focus !in shown) "theme" else focus
+    val flashing = rememberFocusedCard(target, listState, ready = true) { id -> shown.indexOf(id).takeIf { it >= 0 } }
     val messageText = backupMessage?.text()
     LaunchedEffect(backupMessage) {
         if (messageText != null) {
@@ -240,11 +244,11 @@ fun SettingsSectionScreen(
             actions.onBackupMessageShown()
         }
     }
-    Scaffold(
+    PageScaffold(
         modifier = modifier,
         snackbarHost = { SlabSnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
+            PageTopBar(
                 title = { Text(stringResource(section.title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(PacingLabIcons.ArrowBack), stringResource(R.string.navigate_back)) }
@@ -254,13 +258,13 @@ fun SettingsSectionScreen(
     ) { padding ->
         if (section == SettingsSection.WIDGET) {
             WidgetMeasures(widget, preferences.widgetChart, actions, Modifier.fillMaxSize().padding(padding))
-            return@Scaffold
+            return@PageScaffold
         }
         // Each setting on a tile of its own, as the cards elsewhere, so that one ends visibly where the next begins.
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            contentPadding = pagePadding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (section) {
@@ -344,9 +348,13 @@ fun SettingsSectionScreen(
                 }
 
                 SettingsSection.APPEARANCE -> {
-                    tile("theme", flashing) { ThemeRow(preferences.theme, actions.onTheme) }
+                    tile("theme", flashing) { DesignItem(preferences, actions.onDesign) }
+                    tile("colour", flashing) { PaletteItem(preferences.design, preferences.palette, actions.onPalette) }
                     tile("dark_mode", flashing) { DarkModeRow(preferences.darkMode, actions.onDarkMode) }
-                    tile("depth", flashing) { DepthRow(preferences.depth, actions.onDepth) }
+                    // The other themes have one depth, which is part of what they are.
+                    if (preferences.design == DesignChoice.TACTILE) {
+                        tile("depth", flashing) { DepthRow(preferences.depth, actions.onDepth) }
+                    }
                     tile("speed", flashing) {
                         SwitchItem(
                             title = stringResource(R.string.settings_speed_by_default),
@@ -425,7 +433,7 @@ internal val SETTINGS_ON_PAGE: Map<SettingsSection, List<String>> = mapOf(
     SettingsSection.PROFILE to listOf("sex", "birth_date", "physiology"),
     SettingsSection.TRAINING to listOf("merge_gap", "strength_in_load", "gym_reminder", "heat"),
     SettingsSection.SLEEP to listOf("sleep_need", "free_days", "morning_reminder", "morning_fallback"),
-    SettingsSection.APPEARANCE to listOf("theme", "dark_mode", "depth", "speed", "route_coloring"),
+    SettingsSection.APPEARANCE to listOf("theme", "colour", "dark_mode", "depth", "speed", "route_coloring"),
     SettingsSection.DATA to listOf("data_sources", "session_weather", "backup", "weekly_backup", "backup_reminder", "restore"),
 )
 
@@ -566,70 +574,91 @@ private fun FreeDaysItem(days: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Uni
     }
 }
 
+/**
+ * The design themes as small screens, each in the colour it has or would get, and what the chosen one is like in a
+ * sentence.
+ */
 @Composable
-private fun ThemeRow(selected: ThemeChoice, onSelect: (ThemeChoice) -> Unit, modifier: Modifier = Modifier) {
+private fun DesignItem(preferences: UserPreferences, onSelect: (DesignChoice) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.bodyLarge)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            ThemeChoice.entries.forEach { choice ->
+        Text(stringResource(R.string.settings_design), style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (row in DesignChoice.entries.chunked(DESIGNS_PER_ROW)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (design in row) DesignPicture(design, preferences, onSelect, Modifier.weight(1f))
+                    repeat(DESIGNS_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        Text(
+            stringResource(preferences.design.description()),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun DesignPicture(
+    design: DesignChoice,
+    preferences: UserPreferences,
+    onSelect: (DesignChoice) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val chosen = design == preferences.design
+    Column(
+        modifier = modifier.selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(design) }),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        LookPicture(
+            palette = ThemePalette.valueOf(preferences.paletteOf(design).name),
+            dark = isDark(),
+            physicality = Physicality.valueOf(preferences.depth.name),
+            chosen = chosen,
+            modifier = Modifier.fillMaxWidth().height(DESIGN_PICTURE_HEIGHT),
+        )
+        ChoiceName(stringResource(design.label()), chosen)
+    }
+}
+
+/** The colours of the chosen design theme. */
+@Composable
+private fun PaletteItem(design: DesignChoice, selected: PaletteChoice, onSelect: (PaletteChoice) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.settings_palette), style = MaterialTheme.typography.bodyLarge)
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
+            for (choice in design.palettes) {
                 val chosen = choice == selected
+                val palette = ThemePalette.valueOf(choice.name)
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(choice) }),
+                    modifier = Modifier
+                        .widthIn(max = 96.dp)
+                        .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(choice) }),
                 ) {
-                    val swatch = ThemePalette.valueOf(choice.name).swatch()
-                    if (physicalControls()) SwatchKey(swatch, chosen) else Swatch(swatch, chosen)
-                    Text(
-                        text = stringResource(choice.label()),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (chosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    ColourSwatch(palette.swatch, chosen, second = palette.secondSwatch)
+                    ChoiceName(stringResource(choice.label()), chosen)
                 }
             }
         }
     }
 }
 
-/** A palette's swatch: a disc in its colour, ringed when chosen. */
 @Composable
-private fun Swatch(color: Color, chosen: Boolean, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(48.dp)
-            .border(
-                if (chosen) 3.dp else 1.dp,
-                if (chosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
-                CircleShape,
-            )
-            .padding(5.dp)
-            .background(color, CircleShape),
+private fun ChoiceName(name: String, chosen: Boolean, modifier: Modifier = Modifier) {
+    Text(
+        text = name,
+        modifier = modifier,
+        style = MaterialTheme.typography.labelMedium,
+        color = if (chosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
     )
 }
 
-/** A palette's swatch as a round key in its colour: standing up, or pressed in and ringed when chosen. */
-@Composable
-private fun SwatchKey(color: Color, chosen: Boolean, modifier: Modifier = Modifier) {
-    val depth = LocalDepth.current
-    Box(
-        modifier
-            .size(48.dp)
-            .then(if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-            .padding(5.dp),
-    ) {
-        Box(
-            Modifier
-                .matchParentSize()
-                .raised(CircleShape, depth, if (chosen) 0.dp else SWATCH_HEIGHT)
-                .clip(CircleShape)
-                .background(color)
-                .sunken(CircleShape, depth, if (chosen) SWATCH_HEIGHT else 0.dp, coloured = true)
-                .then(if (chosen) Modifier else Modifier.rim(CircleShape, depth)),
-        )
-    }
-}
-
-private val SWATCH_HEIGHT = 3.dp
+private const val DESIGNS_PER_ROW = 4
+private val DESIGN_PICTURE_HEIGHT = 128.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -793,11 +822,50 @@ private fun BackupMessage.text(): String = when (this) {
     )
 }
 
-private fun ThemeChoice.label(): Int = when (this) {
-    ThemeChoice.INDIGO -> R.string.theme_indigo
-    ThemeChoice.AMBER -> R.string.theme_amber
-    ThemeChoice.GREEN -> R.string.theme_green
-    ThemeChoice.BLUE -> R.string.theme_blue
+private fun DesignChoice.label(): Int = when (this) {
+    DesignChoice.TACTILE -> R.string.design_tactile
+    DesignChoice.SWISS -> R.string.design_swiss
+    DesignChoice.BRUTAL -> R.string.design_brutal
+    DesignChoice.GLASS -> R.string.design_glass
+    DesignChoice.CONSOLE -> R.string.design_console
+    DesignChoice.AERO -> R.string.design_aero
+    DesignChoice.RISO -> R.string.design_riso
+}
+
+private fun DesignChoice.description(): Int = when (this) {
+    DesignChoice.TACTILE -> R.string.design_tactile_description
+    DesignChoice.SWISS -> R.string.design_swiss_description
+    DesignChoice.BRUTAL -> R.string.design_brutal_description
+    DesignChoice.GLASS -> R.string.design_glass_description
+    DesignChoice.CONSOLE -> R.string.design_console_description
+    DesignChoice.AERO -> R.string.design_aero_description
+    DesignChoice.RISO -> R.string.design_riso_description
+}
+
+private fun PaletteChoice.label(): Int = when (this) {
+    PaletteChoice.INDIGO -> R.string.palette_indigo
+    PaletteChoice.AMBER -> R.string.palette_amber
+    PaletteChoice.GREEN -> R.string.palette_green
+    PaletteChoice.BLUE -> R.string.palette_blue
+    PaletteChoice.SWISS_RED -> R.string.palette_swiss_red
+    PaletteChoice.SWISS_COBALT -> R.string.palette_swiss_cobalt
+    PaletteChoice.SWISS_MUNICH -> R.string.palette_swiss_munich
+    PaletteChoice.SWISS_INK -> R.string.palette_swiss_ink
+    PaletteChoice.BRUTAL_LEMON -> R.string.palette_brutal_lemon
+    PaletteChoice.BRUTAL_MINT -> R.string.palette_brutal_mint
+    PaletteChoice.BRUTAL_CORAL -> R.string.palette_brutal_coral
+    PaletteChoice.GLASS_AURORA -> R.string.palette_glass_aurora
+    PaletteChoice.GLASS_FJORD -> R.string.palette_glass_fjord
+    PaletteChoice.GLASS_DUSK -> R.string.palette_glass_dusk
+    PaletteChoice.CONSOLE_AMBER -> R.string.palette_console_amber
+    PaletteChoice.CONSOLE_PHOSPHOR -> R.string.palette_console_phosphor
+    PaletteChoice.CONSOLE_ICE -> R.string.palette_console_ice
+    PaletteChoice.AERO_SKY -> R.string.palette_aero_sky
+    PaletteChoice.AERO_LAGOON -> R.string.palette_aero_lagoon
+    PaletteChoice.AERO_SUNRISE -> R.string.palette_aero_sunrise
+    PaletteChoice.RISO_BLUE_PINK -> R.string.palette_riso_blue_pink
+    PaletteChoice.RISO_GREEN_ORANGE -> R.string.palette_riso_green_orange
+    PaletteChoice.RISO_PRUSSIAN_VERMILION -> R.string.palette_riso_prussian_vermilion
 }
 
 private fun Sex.label(): Int = when (this) {

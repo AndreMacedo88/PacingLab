@@ -1,12 +1,10 @@
 package app.pacinglab.core.designsystem.component
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.R
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.LocalLook
 import app.pacinglab.core.designsystem.theme.StatusColors
 import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.model.RangeStanding
@@ -31,10 +30,11 @@ import app.pacinglab.core.model.RangeStanding
  */
 @Composable
 fun StatusPill(text: String, color: Color, @DrawableRes icon: Int, modifier: Modifier = Modifier) {
+    val look = LocalLook.current
     Row(
         modifier = modifier
-            .background(color.copy(alpha = TINT_ALPHA), RoundedCornerShape(50))
-            .padding(start = 6.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
+            .then(look.pill(color))
+            .padding(start = look.pillStart, end = look.pillEnd, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -75,5 +75,3 @@ fun RangePill(standing: RangeStanding?, modifier: Modifier = Modifier) {
         )
     }
 }
-
-private const val TINT_ALPHA = 0.22f

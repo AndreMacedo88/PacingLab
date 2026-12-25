@@ -1,10 +1,8 @@
 package app.pacinglab.core.designsystem.theme
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 
 /**
  * Colours for heart rate zones: a cool-to-hot ramp (blue, green, amber, orange, deep red), the
@@ -38,4 +36,4 @@ object ZoneColors {
 /** Zone colours for the current theme. */
 @Composable
 @ReadOnlyComposable
-fun zoneColors(zoneCount: Int): List<Color> = ZoneColors.of(zoneCount, dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f)
+fun zoneColors(zoneCount: Int): List<Color> = ZoneColors.of(zoneCount, dark = isDark())

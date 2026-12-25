@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -36,7 +33,7 @@ import app.pacinglab.core.analytics.recovery.RecoveryDay
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.Span
 import app.pacinglab.core.designsystem.component.SpanButtons
-import app.pacinglab.core.designsystem.component.dashboardCardColors
+import app.pacinglab.core.designsystem.component.ThemedCard
 import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import java.time.DayOfWeek
@@ -67,7 +64,7 @@ internal fun RecoveryCard(
     val shown = days.filter { it.date >= first }
     val colors = chartColors()
     val latest = days.last()
-    Card(modifier = modifier.fillMaxWidth(), colors = dashboardCardColors()) {
+    ThemedCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

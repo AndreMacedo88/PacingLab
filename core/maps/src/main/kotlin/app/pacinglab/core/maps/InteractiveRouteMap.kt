@@ -7,7 +7,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -15,6 +14,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.pacinglab.core.designsystem.theme.isDark
 import app.pacinglab.core.model.Route
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -47,7 +47,7 @@ import java.util.Locale
 fun InteractiveRouteMap(routes: List<Route>, shade: RouteShade, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val dark = isDark()
     val plain = MaterialTheme.colorScheme.primary
     val unknown = MaterialTheme.colorScheme.outline
     val casing = MaterialTheme.colorScheme.surface

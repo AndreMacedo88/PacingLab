@@ -14,14 +14,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.designsystem.component.PageScaffold
+import app.pacinglab.core.designsystem.component.PageTopBar
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.PacingLabTheme
 
@@ -44,10 +44,11 @@ class PrivacyPolicyActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PrivacyPolicyScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
-    Scaffold(
+    PageScaffold(
         modifier = modifier,
+        loose = true,
         topBar = {
-            TopAppBar(
+            PageTopBar(
                 title = { Text(stringResource(R.string.privacy_title)) },
                 navigationIcon = {
                     IconButton(onClick = onClose) {

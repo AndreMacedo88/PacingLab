@@ -3,7 +3,6 @@ package app.pacinglab.feature.metrics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,9 +14,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,11 +40,14 @@ import app.pacinglab.core.analytics.recovery.NightlyRange
 import app.pacinglab.core.data.repository.NightRepository
 import app.pacinglab.core.designsystem.chart.HistoryChart
 import app.pacinglab.core.designsystem.component.AdvancedInfo
+import app.pacinglab.core.designsystem.component.PageScaffold
+import app.pacinglab.core.designsystem.component.PageTopBar
 import app.pacinglab.core.designsystem.component.RangePill
 import app.pacinglab.core.designsystem.component.SharedBounds
 import app.pacinglab.core.designsystem.component.SharedKeys
 import app.pacinglab.core.designsystem.component.Span
 import app.pacinglab.core.designsystem.component.StatusPill
+import app.pacinglab.core.designsystem.component.pagePadding
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
@@ -111,10 +111,11 @@ fun NightlyMetricScreen(
     initialSpan: Span = Span.WEEK,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    Scaffold(
+    PageScaffold(
         modifier = modifier,
+        loose = true,
         topBar = {
-            TopAppBar(
+            PageTopBar(
                 title = { Text(stringResource(metric.title())) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(PacingLabIcons.ArrowBack), stringResource(R.string.navigate_back)) }
@@ -124,7 +125,7 @@ fun NightlyMetricScreen(
     ) { padding ->
         if (state == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            return@Scaffold
+            return@PageScaffold
         }
         var span by rememberSaveable { mutableIntStateOf(PERIOD_SPANS.indexOf(initialSpan)) }
         var end by rememberSaveable { mutableLongStateOf(state.today.toEpochDay()) }
@@ -140,7 +141,7 @@ fun NightlyMetricScreen(
         val shown = selected ?: values.indexOfLast { it != null }.takeIf { it >= 0 }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = pagePadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "period") {

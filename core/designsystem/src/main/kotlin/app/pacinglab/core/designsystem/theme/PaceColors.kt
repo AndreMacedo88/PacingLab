@@ -1,10 +1,8 @@
 package app.pacinglab.core.designsystem.theme
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 
 /**
  * Seven steps of one violet hue (OKLCH hue 300) for pace on a map, slowest first. Violet stays clear of
@@ -25,4 +23,4 @@ object PaceColors {
 /** Pace colours for the current theme. */
 @Composable
 @ReadOnlyComposable
-fun paceColors(): List<Color> = PaceColors.of(dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f)
+fun paceColors(): List<Color> = PaceColors.of(dark = isDark())

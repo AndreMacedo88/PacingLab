@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +24,7 @@ import app.pacinglab.core.analytics.recovery.VitalSign
 import app.pacinglab.core.analytics.recovery.Vitals
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.RangePill
-import app.pacinglab.core.designsystem.component.dashboardCardColors
+import app.pacinglab.core.designsystem.component.ThemedCard
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.StatusColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
@@ -155,7 +154,7 @@ private fun TodayWideCard(
     advanced: String? = null,
     content: @Composable () -> Unit,
 ) {
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = dashboardCardColors()) {
+    ThemedCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

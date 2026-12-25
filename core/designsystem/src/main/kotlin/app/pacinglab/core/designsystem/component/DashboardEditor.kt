@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,8 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.R
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
-import app.pacinglab.core.designsystem.theme.LocalDepth
-import app.pacinglab.core.designsystem.theme.raised
+import app.pacinglab.core.designsystem.theme.CardKind
+import app.pacinglab.core.designsystem.theme.LocalLook
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -55,7 +54,7 @@ fun DashboardEditor(
     onChange: (List<DashboardEntry>) -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(16.dp),
+    contentPadding: PaddingValues = pagePadding(),
     hint: String = stringResource(R.string.dashboard_edit_hint),
     header: (@Composable () -> Unit)? = null,
 ) {
@@ -92,18 +91,12 @@ fun DashboardEditor(
         items(items, key = { it.id }) { entry ->
             ReorderableItem(reorderState, key = entry.id) { dragging ->
                 val index = items.indexOf(entry)
-                // With physical controls the card being moved is lifted off the list and set down again.
-                val depth = LocalDepth.current
+                // The card being moved is lifted off the list and set down again.
                 val lift by animateDpAsState(if (dragging) DRAG_LIFT else 0.dp, label = "lift")
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (dragging) {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        },
-                    ),
-                    modifier = Modifier.fillMaxWidth().raised(CardDefaults.shape, depth, lift).semantics {
+                ThemedCard(
+                    kind = if (dragging) CardKind.LIFTED else CardKind.TILE,
+                    sidePadding = 4.dp,
+                    modifier = Modifier.fillMaxWidth().then(LocalLook.current.lifted(CardDefaults.shape, lift)).semantics {
                         customActions = listOf(
                             CustomAccessibilityAction(moveUp) { move(index, index - 1).let { true } },
                             CustomAccessibilityAction(moveDown) { move(index, index + 1).let { true } },

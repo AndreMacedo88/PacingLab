@@ -3,7 +3,6 @@ package app.pacinglab.feature.metrics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,10 +14,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,8 +44,11 @@ import app.pacinglab.core.designsystem.component.AdvancedInfo
 import app.pacinglab.core.designsystem.component.DialogButton
 import app.pacinglab.core.designsystem.component.InfoText
 import app.pacinglab.core.designsystem.component.KeyButton
+import app.pacinglab.core.designsystem.component.PageScaffold
+import app.pacinglab.core.designsystem.component.PageTopBar
 import app.pacinglab.core.designsystem.component.SlabDialog
 import app.pacinglab.core.designsystem.component.Span
+import app.pacinglab.core.designsystem.component.pagePadding
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.StatusColors
 import app.pacinglab.core.designsystem.theme.chartColors
@@ -105,10 +105,11 @@ fun AlertnessScreen(
     zoneId: ZoneId = ZoneId.systemDefault(),
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    Scaffold(
+    PageScaffold(
         modifier = modifier,
+        loose = true,
         topBar = {
-            TopAppBar(
+            PageTopBar(
                 title = { Text(stringResource(UiR.string.alertness_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(PacingLabIcons.ArrowBack), stringResource(R.string.navigate_back)) }
@@ -118,7 +119,7 @@ fun AlertnessScreen(
     ) { padding ->
         if (state == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            return@Scaffold
+            return@PageScaffold
         }
         val period = Period(Span.MONTH, state.today)
         var selected by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -126,7 +127,7 @@ fun AlertnessScreen(
         var deleting by remember { mutableStateOf<ScoredTest?>(null) }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = pagePadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "day") {

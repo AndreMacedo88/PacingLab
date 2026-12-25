@@ -14,19 +14,31 @@ import org.gradle.kotlin.dsl.withType
  *
  * Reference images live in src/test/screenshots and are committed. Record them with
  * `./gradlew recordRoborazziDebug` and check against them with `./gradlew verifyRoborazziDebug`.
+ *
+ * To see every screen in another look, record with `-Ppacinglab.palette=SWISS_RED` (any ThemePalette) or
+ * `-Ppacinglab.physicality=FLAT` (or CONTROLS): those images go to build/looks and never touch the references.
  */
 class AndroidScreenshotConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         apply(plugin = "io.github.takahirom.roborazzi")
+        val palette = providers.gradleProperty("pacinglab.palette").orNull
+        val physicality = providers.gradleProperty("pacinglab.physicality").orNull
+        val look = listOfNotNull(palette, physicality).joinToString("-")
         extensions.configure<RoborazziExtension> {
-            outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
+            outputDir.set(
+                if (look.isEmpty()) {
+                    layout.projectDirectory.dir("src/test/screenshots")
+                } else {
+                    layout.buildDirectory.dir("looks/$look").get()
+                },
+            )
         }
         tasks.withType<Test>().configureEach {
             systemProperty("robolectric.graphicsMode", "NATIVE")
             systemProperty("robolectric.pixelCopyRenderMode", "hardware")
-            // -Ppacinglab.physicality=FLAT or CONTROLS renders every screenshot in that look (see PacingLabTheme);
-            // the references are in the default, CARDS.
-            systemProperty("pacinglab.physicality", providers.gradleProperty("pacinglab.physicality").getOrElse("CARDS"))
+            // Read by PacingLabTheme; the references are in the app's defaults.
+            systemProperty("pacinglab.physicality", physicality ?: "CARDS")
+            systemProperty("pacinglab.palette", palette ?: "INDIGO")
             // Tall screenshots (the sleep screen is 10,800 px high) are held several times over while
             // Roborazzi compares them, which outgrows the default 512 MB heap.
             maxHeapSize = "1g"

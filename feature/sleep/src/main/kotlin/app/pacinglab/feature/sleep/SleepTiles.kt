@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,8 +26,8 @@ import app.pacinglab.core.designsystem.chart.Sparkline
 import app.pacinglab.core.designsystem.chart.weekdayInitials
 import app.pacinglab.core.designsystem.component.CardActions
 import app.pacinglab.core.designsystem.component.DashboardCard
-import app.pacinglab.core.designsystem.component.dashboardCardColors
-import app.pacinglab.core.designsystem.component.heroBorder
+import app.pacinglab.core.designsystem.component.ThemedCard
+import app.pacinglab.core.designsystem.component.cardKind
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.StatusColors
@@ -161,7 +159,7 @@ private fun Tile(
     hero: Boolean = false,
     chart: @Composable () -> Unit,
 ) {
-    Card(modifier = modifier.fillMaxHeight(), colors = dashboardCardColors(hero), border = heroBorder(hero)) {
+    ThemedCard(modifier = modifier.fillMaxHeight(), kind = cardKind(hero), sidePadding = 14.dp) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.headlineSmall.tabularNumbers())

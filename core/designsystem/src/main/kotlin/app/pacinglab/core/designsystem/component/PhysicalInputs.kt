@@ -1,6 +1,5 @@
 package app.pacinglab.core.designsystem.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -25,18 +24,15 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -46,10 +42,8 @@ import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,12 +51,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -70,17 +62,16 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
-import app.pacinglab.core.designsystem.theme.LocalDepth
-import app.pacinglab.core.designsystem.theme.sunken
-import app.pacinglab.core.designsystem.theme.well
+import app.pacinglab.core.designsystem.theme.KeyRole
+import app.pacinglab.core.designsystem.theme.KeyState
+import app.pacinglab.core.designsystem.theme.LocalLook
 
-// More physical controls, each falling back to the Material component it stands for when the look is flat: a chip
-// that latches, the tabs of a session's parts, the floating action of a page and a text field pressed into the surface.
+// More of the app's own controls, each falling back to the Material component it stands for in Tactile's flat look: a
+// chip that latches, the tabs of a session's parts, the floating action of a page, a text field and a progress bar.
 
 /**
  * A chip that is on or off, such as a filter or a free day: a small key that stays pressed in, coloured and heavier,
@@ -99,7 +90,7 @@ fun LatchChip(
     checkMark: Boolean = false,
     role: Role = Role.Checkbox,
 ) {
-    if (LocalDepth.current.controls) {
+    if (LocalLook.current.controls) {
         PhysicalLatchChip(selected, onClick, label, enabled, checkMark, role, modifier)
     } else {
         FilterChip(
@@ -127,12 +118,11 @@ private fun PhysicalLatchChip(
     role: Role,
     modifier: Modifier = Modifier,
 ) {
-    val depth = LocalDepth.current
-    val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val check = checkMark && selected
+    val state = KeyState(KeyRole.CHIP, chosen = selected, pressed = pressed, enabled = enabled)
     Box(
         modifier
             .minimumInteractiveComponentSize()
@@ -142,32 +132,15 @@ private fun PhysicalLatchChip(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Key(
-            down = selected || pressed || !enabled,
-            face = when {
-                !enabled -> colors.onSurface.copy(alpha = DISABLED_FACE)
-                selected -> colors.secondaryContainer
-                else -> depth.key
-            },
-            shape = CHIP_SHAPE,
-            travel = CHIP_TRAVEL,
-            coloured = selected && enabled,
-            modifier = Modifier.height(CHIP_HEIGHT),
-        ) {
-            val ink = when {
-                !enabled -> colors.onSurface.copy(alpha = DISABLED_INK)
-                selected -> colors.onSecondaryContainer
-                else -> colors.onSurfaceVariant
-            }
+        Key(state, modifier = Modifier.height(CHIP_HEIGHT)) {
             Row(Modifier.padding(start = if (check) 8.dp else 16.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (check) {
-                    Icon(painterResource(PacingLabIcons.Check), contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(PacingLabIcons.Check), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-                    color = ink,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = LocalLook.current.keyWeight(state)),
                     maxLines = 1,
                 )
             }
@@ -182,7 +155,7 @@ private fun PhysicalLatchChip(
  */
 @Composable
 fun ScrollableTabs(count: Int, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, tab: @Composable (Int) -> Unit) {
-    if (LocalDepth.current.controls) {
+    if (LocalLook.current.controls) {
         ScrollableKeyTabs(count, selected, onSelect, modifier, tab)
     } else {
         SecondaryScrollableTabRow(selectedTabIndex = selected, modifier = modifier, edgePadding = 8.dp) {
@@ -201,17 +174,17 @@ private fun ScrollableKeyTabs(
     modifier: Modifier = Modifier,
     tab: @Composable (Int) -> Unit,
 ) {
-    val depth = LocalDepth.current
+    val look = LocalLook.current
     val haptics = LocalHapticFeedback.current
     Row(
         modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .then(look.tabStrip())
             .horizontalScroll(rememberScrollState())
             .height(SCROLL_TABS_HEIGHT)
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(look.keyGap(8.dp)),
     ) {
         for (i in 0 until count) {
             val on = i == selected
@@ -224,10 +197,9 @@ private fun ScrollableKeyTabs(
             LaunchedEffect(on, size) {
                 if (on && size != IntSize.Zero) showing.bringIntoView(Rect(-margin, 0f, size.width + margin, size.height.toFloat()))
             }
+            val state = KeyState(KeyRole.PART, chosen = on, pressed = pressed, index = i, count = count)
             Key(
-                down = on || pressed,
-                face = if (on) latched(depth.bar) else depth.bar,
-                shape = KEY_SHAPE,
+                state,
                 modifier = Modifier
                     .bringIntoViewRequester(showing)
                     .onSizeChanged { size = it }
@@ -238,13 +210,8 @@ private fun ScrollableKeyTabs(
                         onSelect(i)
                     },
             ) {
-                val ink = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                CompositionLocalProvider(LocalContentColor provides ink) {
-                    ProvideTextStyle(
-                        MaterialTheme.typography.titleSmall.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                    ) {
-                        Box(Modifier.padding(horizontal = 12.dp)) { tab(i) }
-                    }
+                ProvideTextStyle(MaterialTheme.typography.titleSmall.copy(fontWeight = look.keyWeight(state))) {
+                    Box(Modifier.padding(horizontal = 12.dp)) { tab(i) }
                 }
             }
         }
@@ -257,7 +224,7 @@ private fun ScrollableKeyTabs(
  */
 @Composable
 fun FloatingKeyButton(onClick: () -> Unit, icon: @Composable () -> Unit, text: @Composable () -> Unit, modifier: Modifier = Modifier) {
-    if (LocalDepth.current.controls) {
+    if (LocalLook.current.controls) {
         FloatingKey(onClick, icon, text, modifier)
     } else {
         ExtendedFloatingActionButton(onClick = onClick, icon = icon, text = text, modifier = modifier)
@@ -266,27 +233,18 @@ fun FloatingKeyButton(onClick: () -> Unit, icon: @Composable () -> Unit, text: @
 
 @Composable
 private fun FloatingKey(onClick: () -> Unit, icon: @Composable () -> Unit, text: @Composable () -> Unit, modifier: Modifier = Modifier) {
-    val face = FloatingActionButtonDefaults.containerColor
-    val ink = contentColorFor(face)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Box(modifier.clickable(interaction, indication = null, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         Key(
-            down = pressed,
-            face = face,
-            shape = FLOATING_SHAPE,
-            travel = FLOATING_TRAVEL,
-            faceBrush = Brush.verticalGradient(listOf(lerp(face, Color.White, CONVEX), face)),
-            coloured = true,
+            KeyState(KeyRole.FLOATING, pressed = pressed),
             modifier = Modifier.height(FLOATING_HEIGHT).defaultMinSize(minWidth = FLOATING_MIN_WIDTH),
         ) {
-            CompositionLocalProvider(LocalContentColor provides ink) {
-                ProvideTextStyle(MaterialTheme.typography.labelLarge) {
-                    Row(Modifier.padding(start = 16.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        icon()
-                        Spacer(Modifier.width(12.dp))
-                        text()
-                    }
+            ProvideTextStyle(MaterialTheme.typography.labelLarge) {
+                Row(Modifier.padding(start = 16.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    icon()
+                    Spacer(Modifier.width(12.dp))
+                    text()
                 }
             }
         }
@@ -312,7 +270,7 @@ fun WellTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
-    if (LocalDepth.current.controls) {
+    if (LocalLook.current.controls) {
         Well(
             value,
             onValueChange,
@@ -357,7 +315,7 @@ private fun Well(
     visualTransformation: VisualTransformation,
     modifier: Modifier = Modifier,
 ) {
-    val depth = LocalDepth.current
+    val look = LocalLook.current
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -404,7 +362,7 @@ private fun Well(
                         focused -> colors.primary
                         else -> null
                     }
-                    Box(Modifier.fillMaxSize().well(WELL_SHAPE, depth, edge))
+                    Box(Modifier.fillMaxSize().then(look.field(WELL_SHAPE, edge)))
                 },
             )
         },
@@ -417,7 +375,7 @@ private fun Well(
  */
 @Composable
 fun IconKey(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
-    if (LocalDepth.current.controls) {
+    if (LocalLook.current.controls) {
         RoundKey(onClick, enabled, modifier, content)
     } else {
         IconButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
@@ -426,8 +384,6 @@ fun IconKey(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean
 
 @Composable
 private fun RoundKey(onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val depth = LocalDepth.current
-    val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Box(
@@ -436,26 +392,14 @@ private fun RoundKey(onClick: () -> Unit, enabled: Boolean, modifier: Modifier =
             .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Key(
-            down = pressed || !enabled,
-            face = if (enabled) depth.key else colors.onSurface.copy(alpha = DISABLED_FACE),
-            shape = CircleShape,
-            travel = ICON_KEY_TRAVEL,
-            modifier = Modifier.size(ICON_KEY),
-        ) {
-            CompositionLocalProvider(
-                LocalContentColor provides if (enabled) colors.onSurfaceVariant else colors.onSurface.copy(alpha = DISABLED_INK),
-            ) {
-                content()
-            }
-        }
+        Key(KeyState(KeyRole.STEP, pressed = pressed, enabled = enabled), modifier = Modifier.size(ICON_KEY)) { content() }
     }
 }
 
 /**
- * How far something has got, such as an import or the nights still needed before a value is shown: with physical
- * controls a groove filling with the palette's colour, without the [progress] a stretch running along it while the
- * end is not known. With a flat look, Material's linear progress indicator, with its stop mark when [stopMark].
+ * How far something has got, such as an import or the nights still needed before a value is shown: a track filling
+ * with the palette's colour, without the [progress] a stretch running along it while the end is not known. With a
+ * flat look, Material's linear progress indicator, with its stop mark when [stopMark].
  */
 @Composable
 fun ProgressGroove(
@@ -464,7 +408,7 @@ fun ProgressGroove(
     stopMark: Boolean = false,
     trackColor: Color = ProgressIndicatorDefaults.linearTrackColor,
 ) {
-    if (LocalDepth.current.controls) {
+    if (LocalLook.current.controls) {
         FillingGroove(progress, modifier)
     } else {
         when {
@@ -477,37 +421,31 @@ fun ProgressGroove(
 
 @Composable
 private fun FillingGroove(progress: (() -> Float)?, modifier: Modifier = Modifier) {
-    val depth = LocalDepth.current
-    val fill = MaterialTheme.colorScheme.primary
-    Box(modifier.height(PROGRESS_GROOVE).clip(CircleShape).background(depth.trough)) {
+    val look = LocalLook.current
+    val fill = look.accent
+    val cap = if (look.roundBars) ProgressIndicatorDefaults.LinearStrokeCap else StrokeCap.Butt
+    Box(modifier.height(PROGRESS_GROOVE).then(look.progressTrack())) {
         if (progress == null) {
-            LinearProgressIndicator(Modifier.fillMaxSize(), color = fill, trackColor = Color.Transparent, gapSize = 0.dp)
+            LinearProgressIndicator(Modifier.fillMaxSize(), color = fill, trackColor = Color.Transparent, strokeCap = cap, gapSize = 0.dp)
         } else {
             LinearProgressIndicator(
                 progress = progress,
                 modifier = Modifier.fillMaxSize(),
                 color = fill,
                 trackColor = Color.Transparent,
+                strokeCap = cap,
                 gapSize = 0.dp,
                 drawStopIndicator = {},
             )
         }
-        // The shade of the groove's edge falls over the fill too, so that it lies in the groove.
-        Box(Modifier.matchParentSize().sunken(CircleShape, depth, PROGRESS_DEPTH, coloured = true))
+        Box(Modifier.matchParentSize().then(look.progressOver()))
     }
 }
 
-private val CHIP_TRAVEL = 3.dp
 private val ICON_KEY = 40.dp
-private val ICON_KEY_TRAVEL = 2.5.dp
 private val PROGRESS_GROOVE = 8.dp
-private val PROGRESS_DEPTH = 2.dp
 private val SCROLL_TABS_HEIGHT = 56.dp
 private val SCROLL_TAB_MIN_WIDTH = 90.dp
-private val FLOATING_SHAPE = RoundedCornerShape(16.dp)
 private val FLOATING_HEIGHT = 56.dp
 private val FLOATING_MIN_WIDTH = 80.dp
-private val FLOATING_TRAVEL = 6.dp
 private val WELL_SHAPE = RoundedCornerShape(12.dp)
-private const val DISABLED_FACE = 0.12f
-private const val DISABLED_INK = 0.38f

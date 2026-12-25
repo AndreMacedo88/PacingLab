@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,20 +12,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,11 +47,15 @@ import app.pacinglab.core.analytics.load.EffortLoad
 import app.pacinglab.core.data.weather.SessionWeatherState
 import app.pacinglab.core.designsystem.component.LatchChip
 import app.pacinglab.core.designsystem.component.PageCard
+import app.pacinglab.core.designsystem.component.PageScaffold
+import app.pacinglab.core.designsystem.component.PageTopBar
 import app.pacinglab.core.designsystem.component.ScrollableTabs
 import app.pacinglab.core.designsystem.component.SectionHeading
 import app.pacinglab.core.designsystem.component.label
+import app.pacinglab.core.designsystem.component.pagePadding
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.LocalLook
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.core.maps.InteractiveRouteMap
 import app.pacinglab.core.maps.RouteLegend
@@ -124,11 +123,12 @@ fun SessionScreen(
     val opening = maxOf(initialScope, (state as? SessionUiState.Loaded)?.focus ?: 0)
     val index = (if (selected >= 0) selected else opening).coerceIn(0, maxOf(0, scopes.lastIndex))
     val title = (state as? SessionUiState.Loaded)?.session?.title() ?: stringResource(R.string.session_title)
-    Scaffold(
+    PageScaffold(
         modifier = modifier,
+        loose = true,
         topBar = {
             Column {
-                TopAppBar(
+                PageTopBar(
                     title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
@@ -190,7 +190,7 @@ private fun ScopeTabs(scopes: List<DetailScope>, selected: Int, onSelect: (Int) 
                     time.format(scope.end.atZone(zone)),
                 ),
                 style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LocalLook.current.partDetailInk(chosen = index == selected),
             )
         }
     }
@@ -216,7 +216,7 @@ private fun ScopeContent(
 ) {
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = pagePadding(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "when") { When(scope, locale, zoneId) }
@@ -387,7 +387,7 @@ private fun RouteMapDialog(routes: List<Route>, shades: RouteShades, coloring: R
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column {
-                TopAppBar(
+                PageTopBar(
                     title = { Text(stringResource(R.string.map_title)) },
                     navigationIcon = {
                         IconButton(onClick = onDismiss) {

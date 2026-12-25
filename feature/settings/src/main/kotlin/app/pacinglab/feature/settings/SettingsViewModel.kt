@@ -14,11 +14,12 @@ import app.pacinglab.core.data.repository.DarkMode
 import app.pacinglab.core.data.repository.Dashboard
 import app.pacinglab.core.data.repository.DashboardRepository
 import app.pacinglab.core.data.repository.DepthChoice
+import app.pacinglab.core.data.repository.DesignChoice
 import app.pacinglab.core.data.repository.HomeScreenWidget
 import app.pacinglab.core.data.repository.NightRepository
+import app.pacinglab.core.data.repository.PaletteChoice
 import app.pacinglab.core.data.repository.PlacedCard
 import app.pacinglab.core.data.repository.Sex
-import app.pacinglab.core.data.repository.ThemeChoice
 import app.pacinglab.core.data.repository.UserPreferences
 import app.pacinglab.core.data.repository.UserPreferencesRepository
 import app.pacinglab.core.data.repository.WeeklyBackup
@@ -90,7 +91,9 @@ class SettingsViewModel @Inject constructor(
     private val _backupMessage = MutableStateFlow<BackupMessage?>(null)
     val backupMessage: StateFlow<BackupMessage?> = _backupMessage.asStateFlow()
 
-    fun setTheme(theme: ThemeChoice) = launch { repository.setTheme(theme) }
+    fun setDesign(design: DesignChoice) = launch { repository.setDesign(design) }
+
+    fun setPalette(palette: PaletteChoice) = launch { repository.setPalette(palette) }
 
     fun setDarkMode(mode: DarkMode) = launch { repository.setDarkMode(mode) }
 

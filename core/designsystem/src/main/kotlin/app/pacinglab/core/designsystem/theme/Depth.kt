@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
@@ -25,7 +24,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
 /**
- * How physical the app looks. Everything physical is lit from the top left: what can be pressed stands up from
+ * How physical Tactile looks. Everything physical is lit from the top left: what can be pressed stands up from
  * what it sits on, what is chosen stays pressed in, and a track that something slides in is pressed into the
  * surface. Charts, figures, pills and text always stay flat, so that nothing that carries a value changes.
  */
@@ -41,7 +40,7 @@ enum class Physicality {
 }
 
 /**
- * The colours of the physical look, worked out from the palette so that every palette and both themes get the
+ * The colours of Tactile's light, worked out from the palette so that every palette and both themes get the
  * same light. The dark shadow takes the page's own hue (a grey shadow looks dirty on a tinted page); in the dark
  * theme the light shadow is faint and a thin rim of light along the top left edge carries most of the shape.
  *
@@ -60,7 +59,7 @@ enum class Physicality {
  *   theme, the darkest surface in the dark one.
  */
 @Immutable
-class Depth internal constructor(
+internal class Depth(
     val physicality: Physicality,
     val shadowDark: Color,
     val shadowLight: Color,
@@ -85,7 +84,7 @@ class Depth internal constructor(
     fun onDialog(): Depth =
         Depth(physicality, shadowDark, shadowLight, rim, groove, trough, dialogKey, knobOff, bar, card, lit, dialogKey, well)
 
-    internal companion object {
+    companion object {
         val Flat = Depth(
             Physicality.FLAT,
             Color.Transparent,
@@ -140,14 +139,11 @@ class Depth internal constructor(
     }
 }
 
-/** The physical look in use; flat outside [PacingLabTheme]. */
-val LocalDepth = staticCompositionLocalOf { Depth.Flat }
-
 /**
  * Lifted [height] off what it sits on: a soft dark shadow below right and a light one above left. Goes before the
  * clip and the background. Nothing is drawn under half a dp, so an animated height can settle at zero.
  */
-fun Modifier.raised(shape: Shape, depth: Depth, height: Dp): Modifier = if (height < 0.5.dp || !depth.controls) {
+internal fun Modifier.raised(shape: Shape, depth: Depth, height: Dp): Modifier = if (height < 0.5.dp || !depth.controls) {
     this
 } else {
     this
@@ -159,7 +155,9 @@ fun Modifier.raised(shape: Shape, depth: Depth, height: Dp): Modifier = if (heig
  * Pressed [height] into the surface: the same light, falling inside. Goes after the background. A [coloured] face
  * (an accent track, a filled button) takes only the dark inner shadow: the light one would wash it out.
  */
-fun Modifier.sunken(shape: Shape, depth: Depth, height: Dp, coloured: Boolean = false): Modifier = if (height < 0.5.dp || !depth.controls) {
+internal fun Modifier.sunken(shape: Shape, depth: Depth, height: Dp, coloured: Boolean = false): Modifier = if (height < 0.5.dp ||
+    !depth.controls
+) {
     this
 } else {
     val dark = innerShadow(shape, Shadow(radius = height * 1.5f, color = depth.shadowDark, offset = DpOffset(height * 0.5f, height * 0.6f)))
@@ -178,7 +176,7 @@ fun Modifier.sunken(shape: Shape, depth: Depth, height: Dp, coloured: Boolean = 
  * bevelled edge of a raised slab. For a surface whose shadow would have nowhere to fall, such as a dialog, whose
  * window ends at its edge. Goes after the background.
  */
-fun Modifier.bevel(shape: Shape, depth: Depth, height: Dp): Modifier = if (height < 0.5.dp || !depth.controls) {
+internal fun Modifier.bevel(shape: Shape, depth: Depth, height: Dp): Modifier = if (height < 0.5.dp || !depth.controls) {
     this
 } else {
     this
@@ -190,11 +188,11 @@ fun Modifier.bevel(shape: Shape, depth: Depth, height: Dp): Modifier = if (heigh
  * The light of [bevel], drawn over what the element holds rather than under it: for a surface that paints its own
  * background inside the modifier it is given, such as a menu, a bottom sheet or a snackbar.
  */
-fun Modifier.bevelOver(shape: Shape, depth: Depth, height: Dp): Modifier =
+internal fun Modifier.bevelOver(shape: Shape, depth: Depth, height: Dp): Modifier =
     if (!depth.controls) this else bevelOver(shape, depth.shadowLight, depth.shadowDark, height)
 
 /** [bevelOver] with the light and the shade given, for a surface in other colours than the page's, such as a snackbar. */
-fun Modifier.bevelOver(shape: Shape, light: Color, dark: Color, height: Dp): Modifier =
+internal fun Modifier.bevelOver(shape: Shape, light: Color, dark: Color, height: Dp): Modifier =
     if (height < 0.5.dp) this else this then BevelOverElement(shape, light, dark, height)
 
 private data class BevelOverElement(val shape: Shape, val light: Color, val dark: Color, val height: Dp) :
@@ -253,7 +251,7 @@ private class BevelOverNode(var shape: Shape, var light: Color, var dark: Color,
  * A well pressed into the surface, such as a text field: its floor in [Depth.well] with the light falling inside, and
  * an [edge] when it should stand out (typing, an error). Goes before what the well holds.
  */
-fun Modifier.well(shape: Shape, depth: Depth, edge: Color? = null): Modifier = if (!depth.controls) {
+internal fun Modifier.well(shape: Shape, depth: Depth, edge: Color? = null): Modifier = if (!depth.controls) {
     this
 } else {
     clip(shape)
@@ -266,7 +264,7 @@ fun Modifier.well(shape: Shape, depth: Depth, edge: Color? = null): Modifier = i
  * A hairline of light along the top left edge, fading out towards the bottom right: the edge of something raised
  * catching the light. It keeps a raised shape readable in the dark theme, where shadows on a dark page barely show.
  */
-fun Modifier.rim(shape: Shape, depth: Depth): Modifier = if (!depth.controls) {
+internal fun Modifier.rim(shape: Shape, depth: Depth): Modifier = if (!depth.controls) {
     this
 } else {
     border(RIM_WIDTH, Brush.linearGradient(0f to depth.rim, RIM_FADE to Color.Transparent), shape)

@@ -4,14 +4,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,9 +35,11 @@ import app.pacinglab.core.designsystem.component.DashboardCard
 import app.pacinglab.core.designsystem.component.DashboardEditor
 import app.pacinglab.core.designsystem.component.DashboardEntry
 import app.pacinglab.core.designsystem.component.DashboardScaffold
-import app.pacinglab.core.designsystem.component.dashboardCardColors
-import app.pacinglab.core.designsystem.component.heroBorder
+import app.pacinglab.core.designsystem.component.ThemedCard
+import app.pacinglab.core.designsystem.component.pagePadding
 import app.pacinglab.core.designsystem.component.rememberFocusedCard
+import app.pacinglab.core.designsystem.theme.CardKind
+import app.pacinglab.core.designsystem.theme.LocalLook
 import app.pacinglab.core.ui.EmptyTile
 import app.pacinglab.core.ui.HeartRateTodayCard
 import app.pacinglab.core.ui.NightlyTile
@@ -143,7 +143,7 @@ fun BodyScreen(
             is BodyUiState.Loaded -> LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = pagePadding(),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 items(shown, key = { it.id }) { card ->
@@ -200,12 +200,12 @@ private fun VitalsHero(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val labels = weekdayInitials((NightlyTileData.DAYS - 1 downTo 0).map { today.minusDays(it.toLong()) }, locale)
-    Card(modifier = modifier.fillMaxWidth(), colors = dashboardCardColors(hero = true), border = heroBorder()) {
+    ThemedCard(modifier = modifier.fillMaxWidth(), kind = CardKind.HERO, sidePadding = 12.dp) {
         Column(
             modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.padding(horizontal = 4.dp)) {
+            Column(Modifier.padding(horizontal = if (LocalLook.current.hasSides(CardKind.HERO)) 4.dp else 0.dp)) {
                 CardHeader(
                     title = stringResource(UiR.string.vitals_title),
                     info = stringResource(UiR.string.vitals_info),
@@ -243,7 +243,7 @@ internal fun BodyCard(
     advanced: String? = null,
     content: @Composable () -> Unit,
 ) {
-    Card(modifier = modifier.fillMaxWidth(), colors = dashboardCardColors()) {
+    ThemedCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

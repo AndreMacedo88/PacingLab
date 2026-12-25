@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
             }
             PacingLabTheme(
                 darkTheme = dark,
-                palette = ThemePalette.valueOf(settings.theme.name),
+                palette = ThemePalette.valueOf(settings.palette.name),
                 physicality = Physicality.valueOf(settings.depth.name),
             ) {
                 CompositionLocalProvider(LocalMapSnapshots provides mapSnapshots) {

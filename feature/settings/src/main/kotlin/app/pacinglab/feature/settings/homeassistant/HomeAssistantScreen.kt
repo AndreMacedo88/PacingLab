@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,16 +21,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,10 +58,13 @@ import app.pacinglab.core.data.home.HomeAssistantStatus
 import app.pacinglab.core.designsystem.component.DialogButton
 import app.pacinglab.core.designsystem.component.KeyButton
 import app.pacinglab.core.designsystem.component.OutlinedKeyButton
+import app.pacinglab.core.designsystem.component.PageScaffold
+import app.pacinglab.core.designsystem.component.PageTopBar
 import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.component.SlabDialog
 import app.pacinglab.core.designsystem.component.ToggleSwitch
 import app.pacinglab.core.designsystem.component.WellTextField
+import app.pacinglab.core.designsystem.component.pagePadding
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.model.home.HomeSensor
 import app.pacinglab.feature.settings.R
@@ -113,10 +112,11 @@ fun HomeAssistantScreen(
     onHideYaml: () -> Unit = {},
 ) {
     var picking by rememberSaveable { mutableStateOf<ClimateRole?>(null) }
-    Scaffold(
+    PageScaffold(
         modifier = modifier,
+        loose = true,
         topBar = {
-            TopAppBar(
+            PageTopBar(
                 title = { Text(stringResource(R.string.home_assistant_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -128,7 +128,7 @@ fun HomeAssistantScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = pagePadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item { ConnectionCard(state, zoneId, onConnect) }

@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -37,6 +36,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.pacinglab.core.designsystem.theme.LocalLook
+import app.pacinglab.core.designsystem.theme.isDark
 import app.pacinglab.core.model.Route
 
 /**
@@ -57,7 +58,7 @@ fun RouteMap(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(LocalLook.current.mapShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .semantics {
                 this.contentDescription = contentDescription
@@ -67,7 +68,7 @@ fun RouteMap(
         val frame = remember(routes, maxWidth, maxHeight) { MapFrame.fit(routes, maxWidth.value, maxHeight.value, PADDING_DP) }
             ?: return@BoxWithConstraints
         val density = LocalDensity.current.density
-        val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+        val dark = isDark()
         val snapshots = LocalMapSnapshots.current
         val basemap by produceState<ImageBitmap?>(null, frame, density, dark, snapshots) {
             value = snapshots?.snapshot(frame, density, dark)

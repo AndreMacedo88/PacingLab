@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarData
@@ -20,6 +19,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.CardKind
 import app.pacinglab.core.designsystem.theme.PacingLabTheme
 import app.pacinglab.core.designsystem.theme.Physicality
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -51,7 +51,7 @@ class PhysicalScreenshotTest {
                         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             ChoiceRow(count = 2, selected = 0, onSelect = {}) { Text(listOf("List", "Calendar")[it]) }
                             DashboardCard {
-                                Card(colors = dashboardCardColors(hero = true), border = heroBorder()) {
+                                ThemedCard(kind = CardKind.HERO) {
                                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                         Text("A card", style = MaterialTheme.typography.titleMedium)
                                         SpanButtons(listOf(Span.WEEK, Span.MONTH, Span.THREE_MONTHS, Span.YEAR), Span.MONTH, onSelect = {})

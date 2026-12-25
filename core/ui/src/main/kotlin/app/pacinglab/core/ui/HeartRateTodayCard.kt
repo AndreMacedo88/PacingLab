@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +17,8 @@ import app.pacinglab.core.designsystem.chart.HeartRateChart
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.SharedBounds
 import app.pacinglab.core.designsystem.component.SharedKeys
+import app.pacinglab.core.designsystem.component.ThemedCard
+import app.pacinglab.core.designsystem.theme.CardKind
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.core.model.HeartRateSeries
 import app.pacinglab.core.model.ZoneSet
@@ -48,11 +48,7 @@ fun HeartRateTodayCard(
     val latest = day?.let { Instant.ofEpochMilli(it.times.last()) to it.bpm.last() }
     // The card grows into the day's page when it opens.
     SharedBounds(SharedKeys.HEART_RATE_DAY, modifier) {
-        Card(
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
+        ThemedCard(modifier = Modifier.fillMaxWidth(), kind = CardKind.TILE, onClick = onClick) {
             Column(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),

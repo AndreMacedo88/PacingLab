@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,9 +29,10 @@ import app.pacinglab.core.analytics.recovery.Standing
 import app.pacinglab.core.designsystem.chart.ChartLevel
 import app.pacinglab.core.designsystem.chart.LevelSparkline
 import app.pacinglab.core.designsystem.component.CardHeader
+import app.pacinglab.core.designsystem.component.Meter
 import app.pacinglab.core.designsystem.component.ProgressGroove
-import app.pacinglab.core.designsystem.component.dashboardCardColors
-import app.pacinglab.core.designsystem.component.heroBorder
+import app.pacinglab.core.designsystem.component.ThemedCard
+import app.pacinglab.core.designsystem.component.cardKind
 import app.pacinglab.core.designsystem.component.restedWord
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
@@ -61,12 +60,7 @@ internal fun ReadinessCard(
     hero: Boolean = false,
     rested: Int? = null,
 ) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        colors = dashboardCardColors(hero),
-        border = heroBorder(hero),
-    ) {
+    ThemedCard(modifier = modifier.fillMaxWidth(), kind = cardKind(hero), onClick = onClick) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -122,13 +116,7 @@ private fun Score(score: Int, level: ReadinessLevel, modifier: Modifier = Modifi
                 Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
             }
         }
-        LinearProgressIndicator(
-            progress = { score / 100f },
-            color = color,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            drawStopIndicator = {},
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Meter(fraction = score / 100f, color = color)
     }
 }
 

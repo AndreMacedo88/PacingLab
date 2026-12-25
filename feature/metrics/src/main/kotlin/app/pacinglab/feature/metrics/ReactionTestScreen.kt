@@ -23,9 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +61,8 @@ import app.pacinglab.core.analytics.alertness.ReactionTestRun.State
 import app.pacinglab.core.data.repository.AlertnessRepository
 import app.pacinglab.core.designsystem.component.KeyButton
 import app.pacinglab.core.designsystem.component.OutlinedKeyButton
+import app.pacinglab.core.designsystem.component.PageScaffold
+import app.pacinglab.core.designsystem.component.PageTopBar
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.PacingLabTheme
 import app.pacinglab.core.designsystem.theme.Physicality
@@ -195,10 +195,11 @@ private fun TestPhases(
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         if (phase is TestPhase.Running) phase = TestPhase.Stopped
     }
-    Scaffold(
+    PageScaffold(
         modifier = modifier,
+        loose = true,
         topBar = {
-            TopAppBar(
+            PageTopBar(
                 title = { Text(stringResource(R.string.reaction_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(painterResource(PacingLabIcons.ArrowBack), stringResource(R.string.navigate_back)) }

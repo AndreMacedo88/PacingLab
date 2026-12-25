@@ -229,7 +229,11 @@ object SearchIndex {
             "time",
             "wake",
         ),
-        setting(SettingsR.string.settings_theme, SettingsSection.APPEARANCE, "theme", "colour", "color", "palette"),
+        setting(
+            SettingsR.string.settings_design, SettingsSection.APPEARANCE, "theme",
+            "look", "style", "design", "appearance", "tactile", "swiss", "brutal", "glass", "console", "aero", "riso",
+        ),
+        setting(SettingsR.string.settings_palette, SettingsSection.APPEARANCE, "colour", "color", "palette", "accent"),
         setting(SettingsR.string.settings_dark_mode, SettingsSection.APPEARANCE, "dark_mode", "dark", "light", "night mode"),
         setting(SettingsR.string.settings_depth, SettingsSection.APPEARANCE, "depth", "neumorphism", "shadows", "physical", "3d", "flat"),
         setting(SettingsR.string.settings_speed_by_default, SettingsSection.APPEARANCE, "speed", "km/h", "pace"),

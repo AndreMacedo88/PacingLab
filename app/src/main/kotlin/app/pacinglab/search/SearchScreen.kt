@@ -36,8 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import app.pacinglab.R
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
-import app.pacinglab.core.designsystem.theme.LocalDepth
-import app.pacinglab.core.designsystem.theme.well
+import app.pacinglab.core.designsystem.theme.LocalLook
 import kotlinx.serialization.Serializable
 import java.text.Normalizer
 import java.util.Locale
@@ -83,7 +82,7 @@ fun SearchScreen(
             .map { it.second }
     }
     val open: (Shown) -> Unit = { onOpen(it.entry.target) }
-    val depth = LocalDepth.current
+    val look = LocalLook.current
     val typing = remember { MutableInteractionSource() }
     val focused by typing.collectIsFocusedAsState()
     SearchBar(
@@ -93,14 +92,14 @@ fun SearchScreen(
                 onSearch = { results.firstOrNull()?.let(open) },
                 expanded = true,
                 onExpandedChange = { if (!it) onBack() },
-                // With physical controls the field is a well in the search bar, outlined while typing.
+                // With the app's own controls the field is one of its text fields in the search bar, outlined while typing.
                 modifier = Modifier
                     .focusRequester(focus)
-                    .then(if (depth.controls) Modifier.padding(horizontal = 8.dp, vertical = 4.dp) else Modifier)
-                    .well(CircleShape, depth, MaterialTheme.colorScheme.primary.takeIf { focused }),
+                    .then(if (look.controls) Modifier.padding(horizontal = 8.dp, vertical = 4.dp) else Modifier)
+                    .then(look.field(look.badge(CircleShape), MaterialTheme.colorScheme.primary.takeIf { focused })),
                 interactionSource = typing,
-                // Material paints the field's own container over what lies under it; the well is the container here.
-                colors = if (depth.controls) {
+                // Material paints the field's own container over what lies under it; the look's field is the container here.
+                colors = if (look.controls) {
                     SearchBarDefaults.inputFieldColors(
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,

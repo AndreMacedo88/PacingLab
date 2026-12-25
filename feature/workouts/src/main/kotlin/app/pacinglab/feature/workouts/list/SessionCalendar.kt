@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,13 +45,12 @@ import app.pacinglab.core.analytics.load.CalendarDay
 import app.pacinglab.core.designsystem.chart.weekdayInitials
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.IconKey
-import app.pacinglab.core.designsystem.component.dashboardCardColors
+import app.pacinglab.core.designsystem.component.ThemedCard
 import app.pacinglab.core.designsystem.component.zoneName
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
-import app.pacinglab.core.designsystem.theme.LocalDepth
+import app.pacinglab.core.designsystem.theme.LocalLook
 import app.pacinglab.core.designsystem.theme.tabularNumbers
-import app.pacinglab.core.designsystem.theme.well
 import app.pacinglab.core.designsystem.theme.zoneColors
 import app.pacinglab.core.model.ZoneModel
 import app.pacinglab.feature.workouts.R
@@ -89,7 +87,7 @@ internal fun SessionCalendar(
     val maxLoad = days.filterKeys { it > today.minusMonths(6) }.values.maxOfOrNull { it.load }?.takeIf { it > 0 } ?: 1.0
     val zones = zoneColors(3)
     val none = MaterialTheme.colorScheme.outline
-    Card(modifier = modifier.fillMaxWidth(), colors = dashboardCardColors()) {
+    ThemedCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -187,6 +185,7 @@ private fun DayCell(
     modifier: Modifier = Modifier,
 ) {
     val number = if (inMonth) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outlineVariant
+    val shape = LocalLook.current.badge(DAY_SHAPE)
     Box(
         modifier = modifier
             .aspectRatio(1f)
@@ -194,10 +193,10 @@ private fun DayCell(
                 contentDescription = description
                 selected = isSelected
             }
-            // The chosen day is pressed in as well as outlined, when controls are physical.
-            .then(if (isSelected) Modifier.well(DAY_SHAPE, LocalDepth.current) else Modifier)
-            .then(if (isSelected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, DAY_SHAPE) else Modifier)
-            .then(if (onClick != null) Modifier.clip(DAY_SHAPE).clickable(onClick = onClick) else Modifier),
+            // The chosen day is outlined, on the surface the design theme gives a chosen day.
+            .then(if (isSelected) LocalLook.current.chosenDay(shape) else Modifier)
+            .then(if (isSelected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
+            .then(if (onClick != null) Modifier.clip(shape).clickable(onClick = onClick) else Modifier),
     ) {
         if (load != null && share != null) {
             Canvas(Modifier.fillMaxSize()) {

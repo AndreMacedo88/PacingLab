@@ -22,12 +22,46 @@ import java.time.Period
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** The accent colours the app wears. */
-enum class ThemeChoice {
-    INDIGO,
-    AMBER,
-    GREEN,
-    BLUE,
+/** The design themes, each a complete look with colours of its own; mirrors the design system's DesignTheme. */
+enum class DesignChoice {
+    TACTILE,
+    SWISS,
+    BRUTAL,
+    GLASS,
+    CONSOLE,
+    AERO,
+    RISO,
+    ;
+
+    /** Its colours, in the order the settings offer them. */
+    val palettes: List<PaletteChoice> get() = PaletteChoice.entries.filter { it.design == this }
+}
+
+/** The colours of each design theme, its default first; mirrors the design system's ThemePalette. */
+enum class PaletteChoice(val design: DesignChoice) {
+    INDIGO(DesignChoice.TACTILE),
+    AMBER(DesignChoice.TACTILE),
+    GREEN(DesignChoice.TACTILE),
+    BLUE(DesignChoice.TACTILE),
+    SWISS_RED(DesignChoice.SWISS),
+    SWISS_COBALT(DesignChoice.SWISS),
+    SWISS_MUNICH(DesignChoice.SWISS),
+    SWISS_INK(DesignChoice.SWISS),
+    BRUTAL_LEMON(DesignChoice.BRUTAL),
+    BRUTAL_MINT(DesignChoice.BRUTAL),
+    BRUTAL_CORAL(DesignChoice.BRUTAL),
+    GLASS_AURORA(DesignChoice.GLASS),
+    GLASS_FJORD(DesignChoice.GLASS),
+    GLASS_DUSK(DesignChoice.GLASS),
+    CONSOLE_AMBER(DesignChoice.CONSOLE),
+    CONSOLE_PHOSPHOR(DesignChoice.CONSOLE),
+    CONSOLE_ICE(DesignChoice.CONSOLE),
+    AERO_SKY(DesignChoice.AERO),
+    AERO_LAGOON(DesignChoice.AERO),
+    AERO_SUNRISE(DesignChoice.AERO),
+    RISO_BLUE_PINK(DesignChoice.RISO),
+    RISO_GREEN_ORANGE(DesignChoice.RISO),
+    RISO_PRUSSIAN_VERMILION(DesignChoice.RISO),
 }
 
 /** Sets the heart rate weighting of training load: Banister fitted TRIMP to blood lactate separately by sex. */
@@ -36,7 +70,7 @@ enum class Sex(val weighting: BanisterWeighting) {
     FEMALE(BanisterWeighting.FEMALE),
 }
 
-/** How physical controls and cards look; mirrors the design system's Physicality. Controls and cards by default. */
+/** How physical controls and cards look in the Tactile theme; mirrors the design system's Physicality. Controls and cards by default. */
 enum class DepthChoice {
     FLAT,
     CONTROLS,
@@ -80,6 +114,7 @@ enum class Vo2MaxMethod {
  * App preferences that are not physiology (those have effective dates and live elsewhere).
  *
  * @property sessionMergeGap workouts closer together than this, with the same sport, form one training session.
+ * @property palettes the colour chosen in each design theme, for those where one was; [paletteOf] reads it.
  * @property speedByDefault running speed shows as km/h rather than pace when a session opens.
  * @property sleepNeed a fixed sleep need; null lets PacingLab work it out from the athlete's nights.
  * @property strengthInLoad gym sessions count towards training load, fitness and fatigue.
@@ -100,7 +135,8 @@ enum class Vo2MaxMethod {
  */
 data class UserPreferences(
     val sessionMergeGap: Duration = TrainingSessions.DEFAULT_MAX_GAP,
-    val theme: ThemeChoice = ThemeChoice.INDIGO,
+    val design: DesignChoice = DesignChoice.TACTILE,
+    val palettes: Map<DesignChoice, PaletteChoice> = emptyMap(),
     val darkMode: DarkMode = DarkMode.SYSTEM,
     val depth: DepthChoice = DepthChoice.CARDS,
     val speedByDefault: Boolean = false,
@@ -121,6 +157,12 @@ data class UserPreferences(
     val routeColoring: RouteColoring = RouteColoring.ZONES_FIVE,
     val vo2maxMethod: Vo2MaxMethod = Vo2MaxMethod.PACINGLAB,
 ) {
+    /** The colour the app wears. */
+    val palette: PaletteChoice get() = paletteOf(design)
+
+    /** The colour [design] has, or would have when chosen. */
+    fun paletteOf(design: DesignChoice): PaletteChoice = palettes[design] ?: design.palettes.first()
+
     /** Age in whole years on [date], or null without a birth date. */
     fun ageOn(date: LocalDate): Int? = birthDate?.let { Period.between(it, date).years }
 }
@@ -134,8 +176,13 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         dataStore.edit { it[SESSION_MERGE_GAP_MINUTES] = gap.toMinutes().toInt() }
     }
 
-    suspend fun setTheme(theme: ThemeChoice) {
-        dataStore.edit { it[THEME] = theme.name }
+    suspend fun setDesign(design: DesignChoice) {
+        dataStore.edit { it[DESIGN] = design.name }
+    }
+
+    /** Sets the colour of the design theme that [palette] belongs to; each theme keeps its own. */
+    suspend fun setPalette(palette: PaletteChoice) {
+        dataStore.edit { it[paletteKey(palette.design)] = palette.name }
     }
 
     suspend fun setDarkMode(mode: DarkMode) {
@@ -227,7 +274,10 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         internal fun read(values: Preferences): UserPreferences = UserPreferences(
             sessionMergeGap = values[SESSION_MERGE_GAP_MINUTES]?.let { Duration.ofMinutes(it.toLong()) }
                 ?.takeIf { it in Duration.ZERO..MAX_MERGE_GAP } ?: TrainingSessions.DEFAULT_MAX_GAP,
-            theme = values[THEME]?.let { name -> ThemeChoice.entries.firstOrNull { it.name == name } } ?: ThemeChoice.INDIGO,
+            design = values[DESIGN]?.let { name -> DesignChoice.entries.firstOrNull { it.name == name } } ?: DesignChoice.TACTILE,
+            palettes = DesignChoice.entries.mapNotNull { design ->
+                values[paletteKey(design)]?.let { name -> design.palettes.firstOrNull { it.name == name } }?.let { design to it }
+            }.toMap(),
             darkMode = values[DARK_MODE]?.let { name -> DarkMode.entries.firstOrNull { it.name == name } } ?: DarkMode.SYSTEM,
             depth = values[DEPTH]?.let { name -> DepthChoice.entries.firstOrNull { it.name == name } } ?: DepthChoice.CARDS,
             speedByDefault = values[SPEED_BY_DEFAULT] ?: false,
@@ -270,7 +320,12 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         val MIN_SLEEP_NEED: Duration = Duration.ofHours(6)
         val MAX_SLEEP_NEED: Duration = Duration.ofHours(10)
         private val SESSION_MERGE_GAP_MINUTES = intPreferencesKey("session_merge_gap_minutes")
-        private val THEME = stringPreferencesKey("theme")
+        private val DESIGN = stringPreferencesKey("design")
+
+        /** Tactile's colour keeps the key from before there were other design themes. */
+        private fun paletteKey(design: DesignChoice) =
+            stringPreferencesKey(if (design == DesignChoice.TACTILE) "theme" else "theme_${design.name.lowercase()}")
+
         private val DARK_MODE = stringPreferencesKey("dark_mode")
         private val DEPTH = stringPreferencesKey("depth")
         private val SPEED_BY_DEFAULT = booleanPreferencesKey("speed_by_default")

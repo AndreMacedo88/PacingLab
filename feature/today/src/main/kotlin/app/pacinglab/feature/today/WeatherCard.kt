@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,8 +29,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.data.weather.WeatherState
 import app.pacinglab.core.designsystem.component.CardHeader
+import app.pacinglab.core.designsystem.component.ThemedCard
 import app.pacinglab.core.designsystem.component.TonalKeyButton
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.CardKind
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.core.model.WeatherCondition
 import app.pacinglab.core.model.WeatherForecast
@@ -55,10 +55,7 @@ class WeatherAccess(val locationRefused: Boolean = false, val onAllowLocation: (
  */
 @Composable
 internal fun WeatherCard(state: WeatherState?, locale: Locale, access: WeatherAccess, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    ThemedCard(modifier = modifier.fillMaxWidth(), kind = CardKind.TILE) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

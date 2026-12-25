@@ -12,7 +12,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -53,6 +51,7 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import app.pacinglab.R
 import app.pacinglab.core.data.sync.SyncProblem
+import app.pacinglab.core.designsystem.component.AppFrame
 import app.pacinglab.core.designsystem.component.DashboardHost
 import app.pacinglab.core.designsystem.component.KeyBar
 import app.pacinglab.core.designsystem.component.LocalDashboardHost
@@ -134,22 +133,18 @@ fun PacingLabApp(modifier: Modifier = Modifier, syncProblems: Flow<SyncProblem> 
     )
 
     CompositionLocalProvider(LocalDashboardHost provides host) {
-        Scaffold(
-            modifier = modifier,
-            snackbarHost = { SlabSnackbarHost(snackbars) },
-            // Each screen draws its own top app bar and handles the status bar inset itself; the frame
-            // only reserves space for the navigation bar.
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = {
-                // The reaction test takes taps anywhere on the screen, so nothing else may sit under a thumb; the
-                // search has the whole screen for its results.
-                val last = backStack.lastOrNull()
-                if (last != ReactionTestKey && last != SearchKey) {
-                    Destinations(currentTopLevel) { destination ->
-                        if (destination != currentTopLevel || backStack.size > 1) backStack.replaceWith(destination.key)
-                    }
+        // The reaction test takes taps anywhere on the screen, so nothing else may sit under a thumb; the search has the
+        // whole screen for its results.
+        val last = backStack.lastOrNull()
+        AppFrame(
+            showBar = last != ReactionTestKey && last != SearchKey,
+            bar = {
+                Destinations(currentTopLevel) { destination ->
+                    if (destination != currentTopLevel || backStack.size > 1) backStack.replaceWith(destination.key)
                 }
             },
+            snackbarHost = { SlabSnackbarHost(snackbars) },
+            modifier = modifier,
         ) { padding ->
             SharedTransitionLayout(
                 Modifier

@@ -28,12 +28,15 @@ spotless {
     val ktlintStyle = mapOf("ktlint_code_style" to "intellij_idea")
     // The map renderer and the app frame's dashboard services (search, pinning to Today) are app-wide infrastructure,
     // like the theme, so they may travel as CompositionLocals; LocalCardPress links a card to the charts inside it, and
-    // LocalSharedScreens gives shared elements the frame's transition scopes.
+    // LocalSharedScreens gives shared elements the frame's transition scopes. LocalLook is the design theme in use,
+    // LocalCardFrame links a card it draws to the card's title, and LocalBarRoom and LocalBackdrop
+    // keep lists clear of a floating bar and let it blur what passes under it.
     val composeStyle =
         ktlintStyle +
             (
                 "compose_allowed_composition_locals" to
-                    "LocalMapSnapshots,LocalDashboardHost,LocalCardPress,LocalInStandingCard,LocalSharedScreens,LocalDepth"
+                    "LocalMapSnapshots,LocalDashboardHost,LocalCardPress,LocalInStandingCard,LocalSharedScreens," +
+                    "LocalLook,LocalCardFrame,LocalBarRoom,LocalBackdrop"
                 )
     kotlin {
         target(sources("**/*.kt"))

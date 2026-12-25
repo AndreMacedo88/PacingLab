@@ -2,6 +2,7 @@ package app.pacinglab.core.designsystem.component
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -37,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,7 +49,8 @@ import app.pacinglab.core.designsystem.R
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.math.MathEquation
 import app.pacinglab.core.designsystem.math.inlineMath
-import app.pacinglab.core.designsystem.theme.LocalDepth
+import app.pacinglab.core.designsystem.theme.CardKind
+import app.pacinglab.core.designsystem.theme.LocalLook
 
 /**
  * The title row of a card, with an info button at the end when [info] is given. The row is always
@@ -58,28 +62,47 @@ import app.pacinglab.core.designsystem.theme.LocalDepth
  */
 @Composable
 fun CardHeader(title: String, modifier: Modifier = Modifier, info: String? = null, advanced: String? = null) {
-    Row(modifier = modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
-        )
-        // Shifted outwards so that the glyph, not its touch target, lines up with the card's padding.
-        if (info != null) InfoButton(title = title, text = info, advanced = advanced, modifier = Modifier.offset(x = 12.dp))
+    val look = LocalLook.current
+    val frame = LocalCardFrame.current
+    val kind = frame?.kind ?: CardKind.PLAIN
+    val height = look.cardTitleHeight
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(bottom = if (frame != null) look.cardTitleRoom(kind) else 0.dp)
+            .heightIn(min = height)
+            .cardTitleRow(frame),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) {
+            Text(text = title, style = look.cardTitle, color = look.cardTitleInk(kind), modifier = look.cardTitlePatch())
+        }
+        if (info != null) {
+            // Shifted outwards so that the glyph, not its touch target, lines up with the card's padding. In a lower
+            // title row the target keeps its size and reaches over the row's edges.
+            Box(Modifier.offset(x = 12.dp).size(width = 48.dp, height = height), contentAlignment = Alignment.Center) {
+                InfoButton(title, info, Modifier.wrapContentSize(unbounded = true), advanced, tint = look.cardIconInk(kind))
+            }
+        }
     }
 }
 
 /** A small "i" that opens a dialog with [text] under [title], and [advanced] folded away at its end. */
 @Composable
-fun InfoButton(title: String, text: String, modifier: Modifier = Modifier, advanced: String? = null) {
+fun InfoButton(
+    title: String,
+    text: String,
+    modifier: Modifier = Modifier,
+    advanced: String? = null,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     var open by rememberSaveable { mutableStateOf(false) }
     IconButton(onClick = { open = true }, modifier = modifier) {
         Icon(
             painter = painterResource(PacingLabIcons.Info),
             contentDescription = stringResource(R.string.info_about, title),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
+            tint = tint,
+            modifier = Modifier.size(20.dp).then(LocalLook.current.cardIconPatch()),
         )
     }
     if (open) InfoDialog(title = title, text = text, advanced = advanced, onDismiss = { open = false })
@@ -91,7 +114,7 @@ fun InfoButton(title: String, text: String, modifier: Modifier = Modifier, advan
  */
 @Composable
 fun InfoDialog(title: String, text: String, onDismiss: () -> Unit, modifier: Modifier = Modifier, advanced: String? = null) {
-    if (LocalDepth.current.controls) {
+    if (LocalLook.current.controls) {
         PhysicalInfoDialog(title = title, text = text, onDismiss = onDismiss, modifier = modifier, advanced = advanced)
     } else {
         FlatInfoDialog(title = title, text = text, onDismiss = onDismiss, modifier = modifier, advanced = advanced)
@@ -162,7 +185,7 @@ fun AdvancedInfo(text: String, modifier: Modifier = Modifier, initiallyOpen: Boo
     var open by rememberSaveable { mutableStateOf(initiallyOpen) }
     val clickLabel = stringResource(if (open) R.string.info_advanced_hide else R.string.info_advanced_show)
     Column(modifier.padding(top = 12.dp)) {
-        if (LocalDepth.current.controls) {
+        if (LocalLook.current.controls) {
             FoldKey(open = open, onToggle = { open = !open }, clickLabel = clickLabel) { AdvancedLabel(open) }
             if (open) Spacer(Modifier.height(12.dp))
         } else {
@@ -173,7 +196,9 @@ fun AdvancedInfo(text: String, modifier: Modifier = Modifier, initiallyOpen: Boo
                     .heightIn(min = 48.dp)
                     .clickable(role = Role.Button, onClickLabel = clickLabel) { open = !open },
                 verticalAlignment = Alignment.CenterVertically,
-            ) { AdvancedLabel(open) }
+            ) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) { AdvancedLabel(open) }
+            }
         }
         if (open) InfoText(text)
     }
@@ -184,13 +209,11 @@ private fun RowScope.AdvancedLabel(open: Boolean) {
     Text(
         text = stringResource(R.string.info_advanced),
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.weight(1f),
     )
     Icon(
         painter = painterResource(PacingLabIcons.ChevronRight),
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
         modifier = Modifier.size(20.dp).rotate(if (open) -90f else 90f),
     )
 }

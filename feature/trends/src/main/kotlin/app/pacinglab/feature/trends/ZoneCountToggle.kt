@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.designsystem.theme.LocalLook
 
 /**
  * A small switch between five zones and three, for a card where the choice is a detail rather than the
@@ -46,7 +47,7 @@ internal fun ZoneCountToggle(five: Boolean, onChange: (Boolean) -> Unit, modifie
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        val shape = RoundedCornerShape(50)
+        val shape = LocalLook.current.badge(RoundedCornerShape(50))
         Row(Modifier.height(22.dp).clip(shape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)) {
             Side("5", chosen = five)
             Side("3", chosen = !five)

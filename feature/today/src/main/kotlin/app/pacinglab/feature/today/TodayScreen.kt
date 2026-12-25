@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,16 +25,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,11 +73,13 @@ import app.pacinglab.core.designsystem.component.SectionHeading
 import app.pacinglab.core.designsystem.component.SettingsAction
 import app.pacinglab.core.designsystem.component.SharedBounds
 import app.pacinglab.core.designsystem.component.SharedKeys
-import app.pacinglab.core.designsystem.component.dashboardCardColors
+import app.pacinglab.core.designsystem.component.ThemedCard
 import app.pacinglab.core.designsystem.component.icon
 import app.pacinglab.core.designsystem.component.label
+import app.pacinglab.core.designsystem.component.pagePadding
 import app.pacinglab.core.designsystem.component.rememberFocusedCard
 import app.pacinglab.core.designsystem.format.Formats
+import app.pacinglab.core.designsystem.theme.LocalLook
 import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.core.maps.RouteLegend
@@ -294,7 +290,7 @@ fun TodayScreen(
             is TodayUiState.Loaded -> LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = pagePadding(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(rows, key = { it.key }) { row ->
@@ -559,7 +555,7 @@ private fun LastWorkoutCard(
             ?.let { stringResource(R.string.unit_pace, it) },
         workout.load?.let { stringResource(R.string.workout_load, it.roundToInt()) },
     )
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = dashboardCardColors()) {
+    ThemedCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -567,7 +563,9 @@ private fun LastWorkoutCard(
             CardHeader(title = stringResource(R.string.workout_title))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
-                    Modifier.size(40.dp).background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp)),
+                    Modifier.size(
+                        40.dp,
+                    ).background(MaterialTheme.colorScheme.secondaryContainer, LocalLook.current.badge(RoundedCornerShape(12.dp))),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

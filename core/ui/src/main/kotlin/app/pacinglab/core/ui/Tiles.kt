@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +27,9 @@ import app.pacinglab.core.designsystem.component.RangePill
 import app.pacinglab.core.designsystem.component.SharedBounds
 import app.pacinglab.core.designsystem.component.SharedKeys
 import app.pacinglab.core.designsystem.component.StatusPill
+import app.pacinglab.core.designsystem.component.ThemedCard
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.CardKind
 import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import java.time.LocalDate
@@ -66,8 +66,7 @@ fun Tile(
     status: (@Composable () -> Unit)? = null,
     chart: @Composable () -> Unit = {},
 ) {
-    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    val content: @Composable () -> Unit = {
+    ThemedCard(modifier = modifier.fillMaxHeight(), kind = CardKind.TILE, onClick = onClick, sidePadding = 14.dp) {
         Column(modifier = Modifier.fillMaxHeight().padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleLarge.tabularNumbers(), maxLines = 1)
@@ -84,11 +83,6 @@ fun Tile(
                 Box(Modifier.padding(top = 10.dp)) { status() }
             }
         }
-    }
-    if (onClick == null) {
-        Card(modifier = modifier.fillMaxHeight(), colors = colors) { content() }
-    } else {
-        Card(onClick = onClick, modifier = modifier.fillMaxHeight(), colors = colors) { content() }
     }
 }
 

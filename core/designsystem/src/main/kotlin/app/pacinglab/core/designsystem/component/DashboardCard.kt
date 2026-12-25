@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -31,8 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -56,9 +52,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.designsystem.R
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
-import app.pacinglab.core.designsystem.theme.Depth
-import app.pacinglab.core.designsystem.theme.LocalDepth
-import app.pacinglab.core.designsystem.theme.raised
+import app.pacinglab.core.designsystem.theme.LocalLook
 import kotlinx.coroutines.delay
 
 /**
@@ -78,17 +72,13 @@ data class CardActions(
 )
 
 /**
- * A card on a page that is not a dashboard, such as a session or a settings page: the dashboards' card colour, and
- * standing up as their cards do when cards are physical. With [onClick] the whole card opens something.
+ * A card on a page that is not a dashboard, such as a session or a settings page, looking and standing as the
+ * dashboards' cards do. With [onClick] the whole card opens something.
  */
 @Composable
 fun PageCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     DashboardCard(modifier) {
-        if (onClick != null) {
-            Card(onClick = onClick, colors = dashboardCardColors(), content = content)
-        } else {
-            Card(colors = dashboardCardColors(), content = content)
-        }
+        ThemedCard(onClick = onClick, content = content)
     }
 }
 
@@ -120,13 +110,13 @@ fun DashboardCard(
     }
     val outline = MaterialTheme.colorScheme.primary
     val menu = actions != null && (actions.todayId != null || actions.onHide != null || actions.onArrange != null)
-    val depth = LocalDepth.current
+    val look = LocalLook.current
     // Only the outer card stands up: a tile inside a card stays flat on it, unless that card is no more than a frame.
     val inStanding = LocalInStandingCard.current
-    val standing = depth.cards && frame && !inStanding
+    val standing = look.standingCards && frame && !inStanding
     Box(
         modifier
-            .then(if (standing) Modifier.raised(CARD_SHAPE, depth, CARD_HEIGHT) else Modifier)
+            .then(if (standing) look.standing() else Modifier)
             .onSizeChanged { height = it.height }
             .then(
                 if (menu) {
@@ -143,10 +133,9 @@ fun DashboardCard(
             )
             .drawWithContent {
                 drawContent()
-                if (standing) drawRoundRect(rimBrush(depth), cornerRadius = CornerRadius(CARD_CORNER.toPx()), style = Stroke(RIM.toPx()))
                 val shown = flash.value
                 if (shown > 0f) {
-                    val radius = CornerRadius(CARD_CORNER.toPx())
+                    val radius = CornerRadius(look.cardCorner.toPx())
                     drawRoundRect(outline.copy(alpha = FLASH_FILL * shown), cornerRadius = radius)
                     drawRoundRect(outline.copy(alpha = shown), cornerRadius = radius, style = Stroke(FLASH_STROKE.toPx()))
                 }
@@ -296,13 +285,6 @@ fun rememberFocusedCard(focus: String?, listState: LazyListState, ready: Boolean
     return flashing
 }
 
-private val CARD_CORNER = 12.dp
-private val CARD_SHAPE = RoundedCornerShape(CARD_CORNER)
-private val CARD_HEIGHT = 4.dp
-private val RIM = 1.dp
-
-/** The card's edge catching the light at the top left, drawn over the card itself. */
-private fun rimBrush(depth: Depth) = Brush.linearGradient(0f to depth.rim, 0.5f to Color.Transparent)
 private val FLASH_STROKE = 2.dp
 private const val FLASH_FILL = 0.14f
 private const val FLASH_IN_MILLIS = 200

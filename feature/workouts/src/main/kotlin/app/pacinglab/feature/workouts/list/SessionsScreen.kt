@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,8 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,13 +28,10 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -69,10 +63,14 @@ import app.pacinglab.core.designsystem.component.PageCard
 import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.component.SlabBottomSheet
 import app.pacinglab.core.designsystem.component.SlabMenu
+import app.pacinglab.core.designsystem.component.ThemedCard
 import app.pacinglab.core.designsystem.component.icon
 import app.pacinglab.core.designsystem.component.label
+import app.pacinglab.core.designsystem.component.pagePadding
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.CardKind
+import app.pacinglab.core.designsystem.theme.LocalLook
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.core.model.Sport
 import app.pacinglab.feature.workouts.R
@@ -153,6 +151,7 @@ fun SessionsScreen(
         pinned = { ViewSwitch(view, onChange = { view = it }) },
         refreshing = state.refreshing,
         onRefresh = onRefresh,
+        loose = true,
     ) {
         when (view) {
             SessionsView.LIST -> SessionList(state, onRefresh, onOpenSession, onOpenDataSources, onFilter, locale, zoneId, today)
@@ -192,7 +191,7 @@ private fun SessionList(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 16.dp),
+        contentPadding = pagePadding(side = 0.dp, top = 0.dp),
     ) {
         val sync = state.sync
         if (sync is SyncStatus.Importing) {
@@ -336,7 +335,7 @@ private fun CalendarView(state: WorkoutsUiState, onOpenSession: (String) -> Unit
     val selected = picked?.let(LocalDate::ofEpochDay) ?: latest
     val sessions = state.sessions.filter { it.date(zoneId) == selected }.sortedBy { it.start }
     val dayFormat = remember(locale) { DateTimeFormatter.ofPattern("EEEE d MMMM", locale) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(side = 0.dp, top = 0.dp)) {
         item(key = "calendar") {
             SessionCalendar(
                 days = state.calendar,
@@ -562,10 +561,7 @@ private fun ImportingCard(status: SyncStatus.Importing, locale: Locale, zoneId: 
 
 @Composable
 private fun NoticeCard(title: String, detail: String?, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth().padding(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-    ) {
+    ThemedCard(modifier = modifier.fillMaxWidth().padding(16.dp), kind = CardKind.NOTICE) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
             if (detail != null) {
@@ -609,6 +605,7 @@ private fun SessionRow(
     val zone = session.zoneOffset ?: zoneId
     val title = session.title()
     val recorded = session.capture == Capture.RECORDED
+    val badge = LocalLook.current.badge(CircleShape)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -621,14 +618,9 @@ private fun SessionRow(
                 .size(40.dp)
                 .then(
                     when {
-                        !recorded -> Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-
-                        session.sport == Sport.RUN -> Modifier.background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-
-                        else -> Modifier.background(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = SECONDARY_BADGE_ALPHA),
-                            CircleShape,
-                        )
+                        !recorded -> Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, badge)
+                        session.sport == Sport.RUN -> Modifier.background(MaterialTheme.colorScheme.primaryContainer, badge)
+                        else -> Modifier.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = SECONDARY_BADGE_ALPHA), badge)
                     },
                 ),
             contentAlignment = Alignment.Center,

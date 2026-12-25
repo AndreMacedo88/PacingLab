@@ -1,7 +1,12 @@
 package app.pacinglab.feature.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -10,10 +15,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import app.pacinglab.core.data.repository.BackupState
 import app.pacinglab.core.data.repository.DarkMode
+import app.pacinglab.core.data.repository.DesignChoice
+import app.pacinglab.core.data.repository.PaletteChoice
 import app.pacinglab.core.data.repository.PlacedCard
-import app.pacinglab.core.data.repository.ThemeChoice
 import app.pacinglab.core.data.repository.UserPreferences
 import app.pacinglab.core.data.repository.WeeklyBackupProblem
 import app.pacinglab.core.data.repository.WeeklyBackupState
@@ -83,7 +90,7 @@ class SettingsScreenScreenshotTest {
     @Config(qualifiers = PHONE)
     fun appearanceAmberDark() = capture(
         SettingsSection.APPEARANCE,
-        preferences.copy(theme = ThemeChoice.AMBER, darkMode = DarkMode.DARK),
+        preferences.copy(palettes = mapOf(DesignChoice.TACTILE to PaletteChoice.AMBER), darkMode = DarkMode.DARK),
         ThemePalette.AMBER,
         dark = true,
     )
@@ -92,7 +99,7 @@ class SettingsScreenScreenshotTest {
     @Config(qualifiers = PHONE)
     fun appearanceGreenDark() = capture(
         SettingsSection.APPEARANCE,
-        preferences.copy(theme = ThemeChoice.GREEN, darkMode = DarkMode.DARK),
+        preferences.copy(palettes = mapOf(DesignChoice.TACTILE to PaletteChoice.GREEN), darkMode = DarkMode.DARK),
         ThemePalette.GREEN,
         dark = true,
     )
@@ -101,9 +108,27 @@ class SettingsScreenScreenshotTest {
     @Config(qualifiers = PHONE)
     fun appearanceBlueLight() = capture(
         SettingsSection.APPEARANCE,
-        preferences.copy(theme = ThemeChoice.BLUE, darkMode = DarkMode.LIGHT),
+        preferences.copy(palettes = mapOf(DesignChoice.TACTILE to PaletteChoice.BLUE), darkMode = DarkMode.LIGHT),
         ThemePalette.BLUE,
         dark = false,
+    )
+
+    @Test
+    @Config(qualifiers = "w360dp-h832dp-xxhdpi")
+    fun appearanceSwiss() = capture(
+        SettingsSection.APPEARANCE,
+        preferences.copy(design = DesignChoice.SWISS, palettes = mapOf(DesignChoice.SWISS to PaletteChoice.SWISS_COBALT)),
+        ThemePalette.SWISS_COBALT,
+        dark = false,
+    )
+
+    @Test
+    @Config(qualifiers = "w360dp-h832dp-xxhdpi")
+    fun appearanceRisoDark() = capture(
+        SettingsSection.APPEARANCE,
+        preferences.copy(design = DesignChoice.RISO, darkMode = DarkMode.DARK),
+        ThemePalette.RISO_BLUE_PINK,
+        dark = true,
     )
 
     @Test
@@ -151,16 +176,45 @@ class SettingsScreenScreenshotTest {
 
     @Test
     fun choosingAColourReportsIt() {
-        var chosen: ThemeChoice? = null
+        var chosen: PaletteChoice? = null
         compose.setContent {
             PacingLabTheme {
-                SettingsSectionScreen(SettingsSection.APPEARANCE, preferences, SettingsActions(onTheme = { chosen = it }), onBack = {})
+                SettingsSectionScreen(SettingsSection.APPEARANCE, preferences, SettingsActions(onPalette = { chosen = it }), onBack = {})
             }
         }
 
         compose.onNodeWithText("Green").performClick()
 
-        assertThat(chosen).isEqualTo(ThemeChoice.GREEN)
+        assertThat(chosen).isEqualTo(PaletteChoice.GREEN)
+    }
+
+    @Test
+    fun choosingAThemeReportsIt() {
+        var chosen: DesignChoice? = null
+        compose.setContent {
+            PacingLabTheme {
+                SettingsSectionScreen(SettingsSection.APPEARANCE, preferences, SettingsActions(onDesign = { chosen = it }), onBack = {})
+            }
+        }
+
+        // The picture is the target as much as the name under it.
+        compose.onNodeWithText("Glass").performTouchInput { click(Offset(centerX, height * 0.25f)) }
+
+        assertThat(chosen).isEqualTo(DesignChoice.GLASS)
+    }
+
+    @Test
+    fun depthBelongsToTactile() {
+        var shown by mutableStateOf(preferences)
+        compose.setContent {
+            PacingLabTheme { SettingsSectionScreen(SettingsSection.APPEARANCE, shown, SettingsActions(), onBack = {}) }
+        }
+        compose.onNodeWithText("Depth").assertExists()
+
+        shown = preferences.copy(design = DesignChoice.SWISS)
+
+        compose.onNodeWithText("Depth").assertDoesNotExist()
+        compose.onNodeWithText("Cobalt").assertExists()
     }
 
     @Test
@@ -272,7 +326,7 @@ class SettingsScreenScreenshotTest {
     private fun capture(
         section: SettingsSection,
         preferences: UserPreferences = this.preferences,
-        palette: ThemePalette = ThemePalette.INDIGO,
+        palette: ThemePalette = ThemePalette.Default,
         dark: Boolean = false,
         weekly: WeeklyBackupState? = null,
     ) {

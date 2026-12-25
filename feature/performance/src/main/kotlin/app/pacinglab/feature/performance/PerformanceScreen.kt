@@ -4,21 +4,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,8 +40,9 @@ import app.pacinglab.core.designsystem.component.JumpChips
 import app.pacinglab.core.designsystem.component.SectionHeading
 import app.pacinglab.core.designsystem.component.SettingsAction
 import app.pacinglab.core.designsystem.component.Span
-import app.pacinglab.core.designsystem.component.dashboardCardColors
-import app.pacinglab.core.designsystem.component.heroBorder
+import app.pacinglab.core.designsystem.component.ThemedCard
+import app.pacinglab.core.designsystem.component.cardKind
+import app.pacinglab.core.designsystem.component.pagePadding
 import app.pacinglab.core.designsystem.component.rememberFocusedCard
 import app.pacinglab.core.designsystem.format.Formats
 import kotlinx.coroutines.launch
@@ -172,7 +166,7 @@ fun PerformanceScreen(
             is PerformanceUiState.Loaded -> LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = pagePadding(),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 val running = state.running
@@ -271,20 +265,13 @@ internal fun PerformanceCard(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val body: @Composable () -> Unit = {
+    ThemedCard(modifier = modifier.fillMaxWidth(), kind = cardKind(hero), onClick = onClick) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             CardHeader(title = title, info = info, advanced = advanced)
             content()
-        }
-    }
-    if (onClick == null) {
-        Card(modifier = modifier.fillMaxWidth(), colors = dashboardCardColors(hero), border = heroBorder(hero)) { body() }
-    } else {
-        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = dashboardCardColors(hero), border = heroBorder(hero)) {
-            body()
         }
     }
 }
