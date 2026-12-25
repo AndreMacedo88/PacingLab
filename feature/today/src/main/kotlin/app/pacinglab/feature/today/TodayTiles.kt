@@ -78,7 +78,6 @@ internal fun TodayUiState.Loaded.nightlyTile(metric: NightlyMetric): NightlyTile
 internal fun SleepTile(state: TodayUiState.Loaded, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val night = state.lastNight()
     val score = night?.let { state.sleepScores[it.date] }
-    val colors = chartColors()
     Tile(
         label = stringResource(R.string.tile_sleep),
         value = score?.score?.toString() ?: DASH,
@@ -93,6 +92,7 @@ internal fun SleepTile(state: TodayUiState.Loaded, onClick: () -> Unit, modifier
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (night != null && night.stageMillis.isNotEmpty()) {
+                val colors = chartColors()
                 // Deep, REM, light, awake: the order the colours were checked in.
                 SegmentBar(
                     weights = listOf(SleepStageType.DEEP, SleepStageType.REM, SleepStageType.LIGHT, SleepStageType.AWAKE)

@@ -14,6 +14,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.theme.isDark
 import app.pacinglab.core.model.Route
 import org.maplibre.android.MapLibre
@@ -44,7 +45,7 @@ import java.util.Locale
  * Runs on the native MapLibre library, so it draws nothing in JVM tests.
  */
 @Composable
-fun InteractiveRouteMap(routes: List<Route>, shade: RouteShade, modifier: Modifier = Modifier) {
+fun DataScreenScope.InteractiveRouteMap(routes: List<Route>, shade: RouteShade, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val dark = isDark()

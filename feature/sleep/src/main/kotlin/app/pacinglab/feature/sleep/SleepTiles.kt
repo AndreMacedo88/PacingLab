@@ -22,6 +22,8 @@ import app.pacinglab.core.analytics.recovery.Night
 import app.pacinglab.core.analytics.recovery.SleepDebtLevel
 import app.pacinglab.core.analytics.recovery.SleepRating
 import app.pacinglab.core.analytics.recovery.SleepScore
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.chart.Sparkline
 import app.pacinglab.core.designsystem.chart.weekdayInitials
 import app.pacinglab.core.designsystem.component.CardActions
@@ -157,13 +159,13 @@ private fun Tile(
     good: Boolean,
     modifier: Modifier = Modifier,
     hero: Boolean = false,
-    chart: @Composable () -> Unit,
+    chart: @Composable DataScreenScope.() -> Unit,
 ) {
     ThemedCard(modifier = modifier.fillMaxHeight(), kind = cardKind(hero), sidePadding = 14.dp) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.headlineSmall.tabularNumbers())
-            chart()
+            DataScreen(content = chart)
             StatusChip(status, good)
         }
     }

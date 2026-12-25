@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.recovery.Night
 import app.pacinglab.core.analytics.recovery.NightlyMetric
 import app.pacinglab.core.analytics.recovery.NightlyRange
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.chart.Sparkline
 import app.pacinglab.core.designsystem.component.RangePill
 import app.pacinglab.core.designsystem.component.SharedBounds
@@ -54,7 +56,7 @@ fun RowScope.EmptyTile(modifier: Modifier = Modifier) {
 
 /**
  * A small card: label, headline value, one line of context, a mini chart and, at the bottom, a status
- * pill. The pill sits at the foot of the tile so that pills line up across a row.
+ * pill. The [chart] stands on a [DataScreen]. The pill sits at the foot of the tile so that pills line up across a row.
  */
 @Composable
 fun Tile(
@@ -64,7 +66,7 @@ fun Tile(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     status: (@Composable () -> Unit)? = null,
-    chart: @Composable () -> Unit = {},
+    chart: @Composable DataScreenScope.() -> Unit = {},
 ) {
     ThemedCard(modifier = modifier.fillMaxHeight(), kind = CardKind.TILE, onClick = onClick, sidePadding = 14.dp) {
         Column(modifier = Modifier.fillMaxHeight().padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -77,7 +79,7 @@ fun Tile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Box(Modifier.padding(top = 8.dp)) { chart() }
+            Box(Modifier.padding(top = 8.dp)) { DataScreen(content = chart) }
             if (status != null) {
                 Spacer(Modifier.weight(1f))
                 Box(Modifier.padding(top = 10.dp)) { status() }
@@ -148,7 +150,6 @@ fun NightlyTile(
     val metric = data.metric
     val value = data.value
     val range = data.range
-    val colors = chartColors()
     // The tile grows into the measure's page when it opens.
     SharedBounds(SharedKeys.metric(metric.name), modifier) {
         Tile(
@@ -181,6 +182,7 @@ fun NightlyTile(
                 else -> null
             },
         ) {
+            val colors = chartColors()
             Sparkline(
                 values = data.week,
                 color = when (metric) {

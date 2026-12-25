@@ -45,6 +45,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pacinglab.core.analytics.intervals.PhaseKind
 import app.pacinglab.core.analytics.load.EffortLoad
 import app.pacinglab.core.data.weather.SessionWeatherState
+import app.pacinglab.core.designsystem.chart.DataPage
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.component.LatchChip
 import app.pacinglab.core.designsystem.component.PageCard
 import app.pacinglab.core.designsystem.component.PageScaffold
@@ -357,13 +359,15 @@ private fun RouteSection(scope: DetailScope, coloring: RouteColoring, showSpeed:
     val shades = rememberRouteShades(scope.routes, scope.heartRate, scope.analysis.zones.map { it.zoneSet }, scope.sport, showSpeed)
     val shade = shades.of(coloring)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        RouteMap(
-            routes = scope.routes,
-            contentDescription = stringResource(R.string.map_description),
-            modifier = Modifier.clickable(onClickLabel = stringResource(R.string.map_open)) { expanded = true },
-            shade = shade,
-        )
-        RouteLegend(shade)
+        DataScreen {
+            RouteMap(
+                routes = scope.routes,
+                contentDescription = stringResource(R.string.map_description),
+                modifier = Modifier.clickable(onClickLabel = stringResource(R.string.map_open)) { expanded = true },
+                shade = shade,
+            )
+            RouteLegend(shade)
+        }
         if (scope.routeOnlyFrom.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.map_only_from, scope.routeOnlyFrom.joinToString(", ")),
@@ -409,8 +413,10 @@ private fun RouteMapDialog(routes: List<Route>, shades: RouteShades, coloring: R
                         )
                     }
                 }
-                InteractiveRouteMap(routes, shade, Modifier.weight(1f).fillMaxWidth())
-                RouteLegend(shade, Modifier.padding(16.dp))
+                DataPage(Modifier.weight(1f)) {
+                    InteractiveRouteMap(routes, shade, Modifier.weight(1f).fillMaxWidth())
+                    RouteLegend(shade, Modifier.padding(16.dp))
+                }
             }
         }
     }

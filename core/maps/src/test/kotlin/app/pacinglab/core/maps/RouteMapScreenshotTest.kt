@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.theme.PacingLabTheme
 import app.pacinglab.core.model.HeartRateSeries
 import app.pacinglab.core.model.IntensityZone
@@ -122,8 +123,10 @@ class RouteMapScreenshotTest {
                     Surface {
                         val shade = rememberRouteShades(listOf(route), heartRate, listOf(five, three), Sport.RUN).of(coloring)
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            RouteMap(listOf(route), contentDescription = "Route", shade = shade)
-                            RouteLegend(shade)
+                            DataScreen {
+                                RouteMap(listOf(route), contentDescription = "Route", shade = shade)
+                                RouteLegend(shade)
+                            }
                         }
                     }
                 }

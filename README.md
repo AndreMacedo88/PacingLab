@@ -39,7 +39,7 @@ Early development, used daily by its author. What works today:
   an experimental marker of stress and other loads on the body
 - Optional link to your own Home Assistant: bedroom temperature, humidity and CO2 as sleep factors, and
   PacingLab's daily values sent back as sensors for dashboards and automations
-- Seven design themes, each with its own colours, light and dark
+- Nine design themes, each with its own colours, light and dark
 - The mathematics behind each analysis, typeset in the cards' information under "Advanced info"
 - A home-screen widget, reminders to rate the morning and gym sessions, and a backup of everything you
   entered yourself, every week if you like

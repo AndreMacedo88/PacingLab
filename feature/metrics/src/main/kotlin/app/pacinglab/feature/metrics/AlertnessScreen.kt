@@ -39,6 +39,7 @@ import app.pacinglab.core.analytics.alertness.AlertnessHistory
 import app.pacinglab.core.analytics.alertness.ScoredTest
 import app.pacinglab.core.data.repository.AlertnessRepository
 import app.pacinglab.core.designsystem.chart.ChartLevel
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.chart.HistoryChart
 import app.pacinglab.core.designsystem.component.AdvancedInfo
 import app.pacinglab.core.designsystem.component.DialogButton
@@ -139,18 +140,20 @@ fun AlertnessScreen(
             item(key = "history") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.alertness_page_history), style = MaterialTheme.typography.titleMedium)
-                    HistoryChart(
-                        values = period.days.map { state.days[it]?.score },
-                        color = chartColors().series[0],
-                        description = stringResource(R.string.alertness_page_history_chart),
-                        levels = levels(),
-                        scale = SCALE,
-                        labels = period.axisLabels(locale),
-                        selected = selected ?: period.days.indexOfLast { it in state.days }.takeIf { it >= 0 },
-                        onSelect = { selected = it },
-                        format = { it.roundToInt().toString() },
-                        height = 160.dp,
-                    )
+                    DataScreen {
+                        HistoryChart(
+                            values = period.days.map { state.days[it]?.score },
+                            color = chartColors().series[0],
+                            description = stringResource(R.string.alertness_page_history_chart),
+                            levels = levels(),
+                            scale = SCALE,
+                            labels = period.axisLabels(locale),
+                            selected = selected ?: period.days.indexOfLast { it in state.days }.takeIf { it >= 0 },
+                            onSelect = { selected = it },
+                            format = { it.roundToInt().toString() },
+                            height = 160.dp,
+                        )
+                    }
                 }
             }
             item(key = "calibration") { Calibration(state, onTest) }

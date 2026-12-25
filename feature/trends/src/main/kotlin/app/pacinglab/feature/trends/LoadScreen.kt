@@ -55,6 +55,7 @@ import app.pacinglab.core.analytics.load.FormDay
 import app.pacinglab.core.analytics.load.LoadBand
 import app.pacinglab.core.analytics.load.WeekSummary
 import app.pacinglab.core.data.repository.PlacedCard
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.component.CardActions
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.DashboardCard
@@ -260,19 +261,21 @@ private fun FormCard(days: List<FormDay>, today: LocalDate, initialSpan: Span, l
         advanced = stringResource(R.string.form_advanced),
     ) {
         SpanButtons(FORM_SPANS, span, onSelect = { span = it })
-        Readout(day, ramp, isToday = day.date == today, locale = locale)
-        FormChart(
-            days = shown,
-            selected = selected,
-            onSelect = { selected = it },
-            description = stringResource(
-                R.string.form_chart_description,
-                day.fitness.roundToInt(),
-                day.fatigue.roundToInt(),
-                day.form.roundToInt(),
-            ),
-            locale = locale,
-        )
+        DataScreen {
+            Readout(day, ramp, isToday = day.date == today, locale = locale)
+            FormChart(
+                days = shown,
+                selected = selected,
+                onSelect = { selected = it },
+                description = stringResource(
+                    R.string.form_chart_description,
+                    day.fitness.roundToInt(),
+                    day.fatigue.roundToInt(),
+                    day.form.roundToInt(),
+                ),
+                locale = locale,
+            )
+        }
     }
 }
 

@@ -24,6 +24,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.data.repository.EfficiencyHistory
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.ThemedCard
 import app.pacinglab.core.designsystem.theme.CardKind
@@ -77,7 +79,9 @@ internal fun EfficiencyCard(history: EfficiencyHistory, today: LocalDate, locale
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            EfficiencyChart(history, today, stringResource(R.string.efficiency_description, reference), locale)
+            DataScreen {
+                EfficiencyChart(history, today, stringResource(R.string.efficiency_description, reference), locale)
+            }
             val warm = history.points.count { it.heatAdjusted }
             if (warm > 0) {
                 Text(
@@ -91,7 +95,7 @@ internal fun EfficiencyCard(history: EfficiencyHistory, today: LocalDate, locale
 }
 
 @Composable
-private fun EfficiencyChart(
+private fun DataScreenScope.EfficiencyChart(
     history: EfficiencyHistory,
     today: LocalDate,
     description: String,

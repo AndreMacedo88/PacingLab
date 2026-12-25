@@ -42,6 +42,12 @@ enum class DesignTheme {
 
     /** Two inks printed on paper, a little out of register. */
     RISO,
+
+    /** A measuring instrument: matt housing, keys with a lamp, charts on dark screens. */
+    INSTRUMENT,
+
+    /** Art Deco: stepped corners, fine double lines, metal on lacquer. */
+    DECO,
 }
 
 /** What a key is for, which decides its shape and how strongly it speaks. */
@@ -205,6 +211,14 @@ abstract class Look internal constructor(
     /** Behind the words of a card's title, where they interrupt the card's edge. */
     internal open fun cardTitlePatch(): Modifier = Modifier
     internal open fun cardIconPatch(): Modifier = Modifier
+
+    // Charts.
+
+    /** What a chart sees around it where the look sets its charts into dark screens; null where they stand on the card. */
+    internal open val screen: Look? get() = null
+
+    /** Draws such a screen. */
+    internal open fun screenFace(): Modifier = Modifier
 
     // Keys.
 

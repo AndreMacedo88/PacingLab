@@ -26,6 +26,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.recovery.FeelingAgreement
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.component.RestedPicker
 import app.pacinglab.core.designsystem.theme.chartColors
@@ -86,12 +88,12 @@ internal fun FeelingCard(agreement: FeelingAgreement, morning: LocalDate, modifi
                 )
             }
         }
-        if (count > 0) FeelingStrip(agreement, morning, locale)
+        if (count > 0) DataScreen { FeelingStrip(agreement, morning, locale) }
     }
 }
 
 @Composable
-private fun FeelingStrip(agreement: FeelingAgreement, morning: LocalDate, locale: Locale, modifier: Modifier = Modifier) {
+private fun DataScreenScope.FeelingStrip(agreement: FeelingAgreement, morning: LocalDate, locale: Locale, modifier: Modifier = Modifier) {
     val dot = chartColors().series[0]
     val grid = chartColors().grid
     val ink = MaterialTheme.colorScheme.onSurfaceVariant

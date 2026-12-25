@@ -33,6 +33,8 @@ import app.pacinglab.core.analytics.alertness.AlertnessDay
 import app.pacinglab.core.analytics.alertness.AlertnessHistory
 import app.pacinglab.core.analytics.alertness.AlertnessLevel
 import app.pacinglab.core.analytics.alertness.ScoredTest
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.component.StatusPill
 import app.pacinglab.core.designsystem.component.TonalKeyButton
@@ -126,7 +128,9 @@ fun AlertnessSummary(
                     AlertnessPill(day.level)
                     ExperimentalPill()
                 }
-                AlertnessChart(day, history.testsOn(date, zone), zone, now = now)
+                DataScreen {
+                    AlertnessChart(day, history.testsOn(date, zone), zone, now = now)
+                }
                 if (day.assumed) Muted(stringResource(R.string.alertness_assumed))
                 if (onTest != null) TestRow(history, onTest, testButton)
             }
@@ -173,7 +177,7 @@ private fun Muted(text: String) {
  * three hours run underneath.
  */
 @Composable
-fun AlertnessChart(
+fun DataScreenScope.AlertnessChart(
     day: AlertnessDay,
     tests: List<ScoredTest>,
     zone: ZoneId,

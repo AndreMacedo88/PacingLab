@@ -26,6 +26,8 @@ import app.pacinglab.core.analytics.recovery.Night
 import app.pacinglab.core.analytics.recovery.SleepTiming
 import app.pacinglab.core.analytics.recovery.SleepWindow
 import app.pacinglab.core.analytics.recovery.SocialJetlagLevel
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.component.StatusPill
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
@@ -104,18 +106,20 @@ internal fun SleepTimingCard(nights: List<Night>, night: Night, freeDays: Set<Da
                 }
             }
         }
-        TimingChart(
-            rows = listOf(
-                stringResource(R.string.timing_workdays) to work,
-                stringResource(R.string.timing_free_days) to free,
-            ),
-            description = stringResource(
-                R.string.timing_chart_description,
-                clock(work.midpointClock),
-                clock(free.midpointClock),
-            ),
-            locale = locale,
-        )
+        DataScreen {
+            TimingChart(
+                rows = listOf(
+                    stringResource(R.string.timing_workdays) to work,
+                    stringResource(R.string.timing_free_days) to free,
+                ),
+                description = stringResource(
+                    R.string.timing_chart_description,
+                    clock(work.midpointClock),
+                    clock(free.midpointClock),
+                ),
+                locale = locale,
+            )
+        }
         Text(
             stringResource(R.string.timing_basis, work.nights, free.nights),
             style = MaterialTheme.typography.bodySmall,
@@ -126,7 +130,12 @@ internal fun SleepTimingCard(nights: List<Night>, night: Night, freeDays: Set<Da
 
 /** Each group's average night as a bar from falling asleep to waking, with its middle marked. */
 @Composable
-private fun TimingChart(rows: List<Pair<String, SleepWindow>>, description: String, locale: Locale, modifier: Modifier = Modifier) {
+private fun DataScreenScope.TimingChart(
+    rows: List<Pair<String, SleepWindow>>,
+    description: String,
+    locale: Locale,
+    modifier: Modifier = Modifier,
+) {
     val colors = chartColors()
     val ink = MaterialTheme.colorScheme.onSurface
     val ring = MaterialTheme.colorScheme.surfaceContainerLow

@@ -44,6 +44,8 @@ import app.pacinglab.core.analytics.performance.BestPair
 import app.pacinglab.core.analytics.performance.Effort
 import app.pacinglab.core.analytics.performance.EffortBests
 import app.pacinglab.core.analytics.performance.RaceDistance
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.component.Span
 import app.pacinglab.core.designsystem.component.SpanButtons
 import app.pacinglab.core.designsystem.theme.chartColors
@@ -81,15 +83,17 @@ internal fun BestEffortsCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            SpeedDurationChart(bests.durations, locale)
-            Legend()
+            DataScreen {
+                SpeedDurationChart(bests.durations, locale)
+                Legend()
+            }
             DistanceTable(bests.distances, onOpenWorkout, locale)
         }
     }
 }
 
 @Composable
-private fun SpeedDurationChart(durations: Map<Int, BestPair>, locale: Locale, modifier: Modifier = Modifier) {
+private fun DataScreenScope.SpeedDurationChart(durations: Map<Int, BestPair>, locale: Locale, modifier: Modifier = Modifier) {
     val colors = chartColors()
     val gpsColor = colors.series[0]
     val watchColor = colors.muted
@@ -170,7 +174,7 @@ private fun DrawScope.series(
 }
 
 @Composable
-private fun Legend(modifier: Modifier = Modifier) {
+private fun DataScreenScope.Legend(modifier: Modifier = Modifier) {
     val colors = chartColors()
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
         LegendItem(stringResource(R.string.efforts_gps), colors.series[0], dashed = false)
@@ -179,7 +183,7 @@ private fun Legend(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun LegendItem(label: String, color: Color, dashed: Boolean, modifier: Modifier = Modifier) {
+private fun DataScreenScope.LegendItem(label: String, color: Color, dashed: Boolean, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(Modifier.width(24.dp).height(10.dp)) {
             val effect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())) else null

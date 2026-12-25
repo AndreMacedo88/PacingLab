@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.zones.ZoneDistribution
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.chart.HeartRateChart
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.ChoiceRow
@@ -87,14 +89,16 @@ internal fun HeartRateCard(
                     val models = listOf(R.string.zones_five, R.string.zones_three)
                     ChoiceRow(count = models.size, selected = selected, onSelect = { selected = it }) { Text(stringResource(models[it])) }
                     val distribution = distributions[selected.coerceAtMost(distributions.lastIndex)]
-                    HeartRateChart(
-                        heartRate = heartRate,
-                        zones = distribution.zoneSet,
-                        zoneId = zoneId,
-                        description = stringResource(R.string.zones_chart_description),
-                        showLegend = false,
-                    )
-                    ZoneBars(distribution)
+                    DataScreen(spacing = 12.dp) {
+                        HeartRateChart(
+                            heartRate = heartRate,
+                            zones = distribution.zoneSet,
+                            zoneId = zoneId,
+                            description = stringResource(R.string.zones_chart_description),
+                            showLegend = false,
+                        )
+                        ZoneBars(distribution)
+                    }
                 }
             }
         }
@@ -102,7 +106,7 @@ internal fun HeartRateCard(
 }
 
 @Composable
-private fun ZoneBars(distribution: ZoneDistribution, modifier: Modifier = Modifier) {
+private fun DataScreenScope.ZoneBars(distribution: ZoneDistribution, modifier: Modifier = Modifier) {
     val zones = distribution.zoneSet
     val colors = zoneColors(zones.size)
     val longest = distribution.millis.max().coerceAtLeast(1)

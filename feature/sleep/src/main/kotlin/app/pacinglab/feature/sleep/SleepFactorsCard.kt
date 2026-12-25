@@ -48,6 +48,8 @@ import app.pacinglab.core.analytics.recovery.RestednessStanding
 import app.pacinglab.core.analytics.recovery.SleepFactor
 import app.pacinglab.core.analytics.recovery.SleepFactors
 import app.pacinglab.core.analytics.recovery.SleepOutcome
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.component.ChoiceRow
 import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.component.SlabBottomSheet
@@ -351,7 +353,9 @@ internal fun FactorDetail(effect: FactorEffect, outcome: SleepOutcome, predictiv
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FactorScatter(effect, outcome, locale, Modifier.fillMaxWidth().height(220.dp).padding(top = 8.dp))
+        DataScreen {
+            FactorScatter(effect, outcome, locale, Modifier.fillMaxWidth().height(220.dp).padding(top = 8.dp))
+        }
         Text(
             text = stringResource(R.string.factors_detail_note),
             style = MaterialTheme.typography.bodySmall,
@@ -362,7 +366,7 @@ internal fun FactorDetail(effect: FactorEffect, outcome: SleepOutcome, predictiv
 
 /** The nights by the factor's value, the outcome adjusted for the other factors, and the estimated line. */
 @Composable
-private fun FactorScatter(effect: FactorEffect, outcome: SleepOutcome, locale: Locale, modifier: Modifier = Modifier) {
+private fun DataScreenScope.FactorScatter(effect: FactorEffect, outcome: SleepOutcome, locale: Locale, modifier: Modifier = Modifier) {
     val colors = chartColors()
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val line = if (!effect.clear) {

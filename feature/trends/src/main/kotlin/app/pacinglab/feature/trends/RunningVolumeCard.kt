@@ -24,6 +24,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.load.RunningDistance
 import app.pacinglab.core.analytics.load.RunningWeek
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.component.StatusPill
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.StatusColors
@@ -82,7 +84,9 @@ internal fun RunningVolumeCard(running: RunningDistance, today: LocalDate, local
             style = MaterialTheme.typography.bodySmall.tabularNumbers(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        RunningChart(running.weeks.reversed(), today, locale)
+        DataScreen {
+            RunningChart(running.weeks.reversed(), today, locale)
+        }
         Text(
             stringResource(R.string.running_legend),
             style = MaterialTheme.typography.bodySmall,
@@ -95,7 +99,7 @@ internal fun RunningVolumeCard(running: RunningDistance, today: LocalDate, local
 private const val WEEK_ALPHA = 0.4f
 
 @Composable
-private fun RunningChart(weeks: List<RunningWeek>, today: LocalDate, locale: Locale, modifier: Modifier = Modifier) {
+private fun DataScreenScope.RunningChart(weeks: List<RunningWeek>, today: LocalDate, locale: Locale, modifier: Modifier = Modifier) {
     val colors = chartColors()
     val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val measurer = rememberTextMeasurer()

@@ -47,6 +47,14 @@ enum class ThemePalette(val design: DesignTheme, val swatch: Color, val secondSw
     RISO_BLUE_PINK(DesignTheme.RISO, Riso.BluePink),
     RISO_GREEN_ORANGE(DesignTheme.RISO, Riso.GreenOrange),
     RISO_PRUSSIAN_VERMILION(DesignTheme.RISO, Riso.PrussianVermilion),
+
+    INSTRUMENT_YELLOW(DesignTheme.INSTRUMENT, Instrument.Yellow),
+    INSTRUMENT_ORANGE(DesignTheme.INSTRUMENT, Instrument.Orange),
+    INSTRUMENT_GREEN(DesignTheme.INSTRUMENT, Instrument.Green),
+
+    DECO_GOLD(DesignTheme.DECO, Deco.Gold),
+    DECO_EMERALD(DesignTheme.DECO, Deco.Emerald),
+    DECO_SAPPHIRE(DesignTheme.DECO, Deco.Sapphire),
     ;
 
     /** Tactile's palettes are full Material 3 schemes generated from one seed each (see Palettes.kt). */
@@ -70,6 +78,8 @@ enum class ThemePalette(val design: DesignTheme, val swatch: Color, val secondSw
                 DesignTheme.CONSOLE -> Console(setting.dark, dyes, setting.density)
                 DesignTheme.AERO -> Aero(setting.dark, dyes)
                 DesignTheme.RISO -> Riso(setting.dark, dyes, setting.density)
+                DesignTheme.INSTRUMENT -> Instrument(setting.dark, dyes)
+                DesignTheme.DECO -> Deco(setting.dark, dyes)
             }
         },
     )

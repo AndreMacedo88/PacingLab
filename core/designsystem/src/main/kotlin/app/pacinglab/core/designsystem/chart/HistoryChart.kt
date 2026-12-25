@@ -40,7 +40,7 @@ import kotlin.math.roundToInt
  * @param format turns a value on the scale into its axis label.
  */
 @Composable
-fun HistoryChart(
+fun DataScreenScope.HistoryChart(
     values: List<Double?>,
     color: Color,
     description: String,

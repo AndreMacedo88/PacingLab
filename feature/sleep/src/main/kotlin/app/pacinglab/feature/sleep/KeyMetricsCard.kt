@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.pacinglab.core.analytics.recovery.Night
 import app.pacinglab.core.analytics.recovery.SleepScore
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.chart.Sparkline
 import app.pacinglab.core.designsystem.chart.weekdayInitials
 import app.pacinglab.core.designsystem.component.Span
@@ -46,7 +48,6 @@ internal fun KeyMetricsCard(
     val count = requireNotNull(span.days)
     val days = (count - 1 downTo 0).map { until.minusDays(it) }
     val byDate = nights.associateBy { it.date }
-    val colors = chartColors()
     fun series(value: (Night) -> Double?) = days.map { byDate[it]?.let(value) }
     SleepCard(stringResource(R.string.sleep_metrics_title), stringResource(R.string.sleep_metrics_info), modifier) {
         SpanButtons(listOf(Span.WEEK, Span.MONTH), span, onSelect = { span = it })
@@ -61,12 +62,14 @@ internal fun KeyMetricsCard(
             Sparkline(
                 values = asleep,
                 bands = days.map { day -> needs[day]?.let { it / HOUR..Double.POSITIVE_INFINITY } },
-                color = colors.series[2],
+                color = chartColors().series[2],
                 labels = labels,
             )
         }
         Text(stringResource(R.string.sleep_metrics_windows), style = MaterialTheme.typography.labelLarge)
-        SleepWindows(days.mapNotNull { byDate[it] }, until, stringResource(R.string.sleep_schedule_description), locale)
+        DataScreen {
+            SleepWindows(days.mapNotNull { byDate[it] }, until, stringResource(R.string.sleep_schedule_description), locale)
+        }
         val awake = series { night -> night.continuity?.let { it.wakeAfterOnsetMillis / MINUTE } }
         MetricRow(
             stringResource(R.string.sleep_quality_awake),
@@ -89,7 +92,7 @@ internal fun KeyMetricsCard(
                 Sparkline(
                     values = shares,
                     band = typical.first.toDouble()..typical.last.toDouble(),
-                    color = colors.stage(type),
+                    color = chartColors().stage(type),
                     labels = labels,
                 )
             }
@@ -98,7 +101,7 @@ internal fun KeyMetricsCard(
 }
 
 @Composable
-private fun MetricRow(name: String, average: String?, modifier: Modifier = Modifier, chart: @Composable () -> Unit) {
+private fun MetricRow(name: String, average: String?, modifier: Modifier = Modifier, chart: @Composable DataScreenScope.() -> Unit) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.labelLarge)
@@ -108,7 +111,7 @@ private fun MetricRow(name: String, average: String?, modifier: Modifier = Modif
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Box(Modifier.weight(1.2f)) { chart() }
+        Box(Modifier.weight(1.2f)) { DataScreen(content = chart) }
     }
 }
 

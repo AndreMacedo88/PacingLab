@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.recovery.Night
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.core.model.SleepStageType
@@ -103,17 +104,19 @@ internal fun HeartRateCard(night: Night, locale: Locale, modifier: Modifier = Mo
                 Value(stringResource(R.string.sleep_resting_hr_short), stringResource(R.string.unit_bpm, it.roundToInt()))
             }
         }
-        SleepingHeartRateChart(
-            night = night,
-            sleeping = sleeping,
-            restingLabel = night.restingHr?.let { stringResource(R.string.sleep_heart_rate_resting_line, it.roundToInt()) },
-            description = stringResource(
-                R.string.sleep_heart_rate_description,
-                sleeping.average.roundToInt(),
-                sleeping.lowest.roundToInt(),
-            ),
-            locale = locale,
-        )
+        DataScreen {
+            SleepingHeartRateChart(
+                night = night,
+                sleeping = sleeping,
+                restingLabel = night.restingHr?.let { stringResource(R.string.sleep_heart_rate_resting_line, it.roundToInt()) },
+                description = stringResource(
+                    R.string.sleep_heart_rate_description,
+                    sleeping.average.roundToInt(),
+                    sleeping.lowest.roundToInt(),
+                ),
+                locale = locale,
+            )
+        }
     }
 }
 

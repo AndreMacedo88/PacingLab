@@ -15,8 +15,11 @@ class LookContrastTest {
     private fun looks(): List<Pair<String, Look>> = ThemePalette.entries.flatMap { palette ->
         listOf(false, true).flatMap { dark ->
             val depths = if (palette.design == DesignTheme.TACTILE) Physicality.entries else listOf(Physicality.CARDS)
-            depths.map { depth ->
-                "$palette ${if (dark) "dark" else "light"} $depth" to palette.look(LookSetting(dark, depth, density))
+            depths.flatMap { depth ->
+                val name = "$palette ${if (dark) "dark" else "light"} $depth"
+                val look = palette.look(LookSetting(dark, depth, density))
+                // A theme with dark screens for its charts is readable on those as well.
+                listOfNotNull(name to look, look.screen?.let { "$name, on a chart's screen" to it })
             }
         }
     }

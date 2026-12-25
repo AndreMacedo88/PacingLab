@@ -57,6 +57,8 @@ import app.pacinglab.core.analytics.performance.Vo2MaxTrend
 import app.pacinglab.core.data.repository.Vo2MaxHistory
 import app.pacinglab.core.data.repository.Vo2MaxMethod
 import app.pacinglab.core.data.repository.Vo2MaxOverview
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.component.ChoiceRow
 import app.pacinglab.core.designsystem.component.DialogButton
 import app.pacinglab.core.designsystem.component.SlabDatePickerDialog
@@ -143,18 +145,20 @@ internal fun Vo2MaxCard(
         }
         if (trend != null) {
             SpanButtons(VO2MAX_SPANS, range, onSelect = { range = it })
-            Legend(method, history.points.map { it.source }.toSet())
-            Vo2MaxChart(
-                history,
-                today,
-                range,
-                locale,
-                stringResource(
-                    R.string.vo2_chart_description,
-                    stringResource(method.label()),
-                    "%.1f".format(locale, trend.current.value),
-                ),
-            )
+            DataScreen {
+                Legend(method, history.points.map { it.source }.toSet())
+                Vo2MaxChart(
+                    history,
+                    today,
+                    range,
+                    locale,
+                    stringResource(
+                        R.string.vo2_chart_description,
+                        stringResource(method.label()),
+                        "%.1f".format(locale, trend.current.value),
+                    ),
+                )
+            }
         }
         Entries(overview, locale, actions)
         TextButton(onClick = { adding = true }) { Text(stringResource(R.string.vo2_add_test)) }
@@ -264,7 +268,7 @@ private fun kilometres(meters: Double, locale: Locale): String =
     DecimalFormat("0.###", DecimalFormatSymbols.getInstance(locale)).format(meters / 1000)
 
 @Composable
-private fun Legend(method: Vo2MaxMethod, sources: Set<Vo2MaxSource>, modifier: Modifier = Modifier) {
+private fun DataScreenScope.Legend(method: Vo2MaxMethod, sources: Set<Vo2MaxSource>, modifier: Modifier = Modifier) {
     val colors = chartColors()
     val ink = MaterialTheme.colorScheme.onSurface
     FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -289,7 +293,7 @@ private fun Legend(method: Vo2MaxMethod, sources: Set<Vo2MaxSource>, modifier: M
 }
 
 @Composable
-private fun LegendItem(label: String, modifier: Modifier = Modifier, width: Dp = 16.dp, mark: DrawScope.() -> Unit) {
+private fun DataScreenScope.LegendItem(label: String, modifier: Modifier = Modifier, width: Dp = 16.dp, mark: DrawScope.() -> Unit) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(Modifier.size(width = width, height = 12.dp), onDraw = mark)
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -297,7 +301,7 @@ private fun LegendItem(label: String, modifier: Modifier = Modifier, width: Dp =
 }
 
 @Composable
-private fun Vo2MaxChart(
+private fun DataScreenScope.Vo2MaxChart(
     history: Vo2MaxHistory,
     today: LocalDate,
     range: Span,

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.geo.PaceShading
 import app.pacinglab.core.analytics.geo.RouteShading
 import app.pacinglab.core.analytics.workout.StreamCleaning
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.chart.ZoneLegend
 import app.pacinglab.core.designsystem.format.Formats
 import app.pacinglab.core.designsystem.theme.paceColors
@@ -113,7 +114,7 @@ internal fun levelsOf(shade: RouteShade): List<IntArray>? = when (shade) {
  * left and its fast end on the right. Nothing for a plain line.
  */
 @Composable
-fun RouteLegend(shade: RouteShade, modifier: Modifier = Modifier) {
+fun DataScreenScope.RouteLegend(shade: RouteShade, modifier: Modifier = Modifier) {
     when (shade) {
         RouteShade.Plain -> Unit
         is RouteShade.Zones -> ZoneLegend(shade.zones, modifier)

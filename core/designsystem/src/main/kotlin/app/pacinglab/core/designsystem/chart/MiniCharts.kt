@@ -48,7 +48,7 @@ import kotlin.math.abs
  * as zero for a signed value. Values are scaled to fit, ranges included.
  */
 @Composable
-fun Sparkline(
+fun DataScreenScope.Sparkline(
     values: List<Double?>,
     modifier: Modifier = Modifier,
     color: Color = chartColors().series[0],
@@ -160,7 +160,7 @@ data class ChartLevel(val range: ClosedFloatingPointRange<Double>, val color: Co
  * falls in, the way [Sparkline] colours values inside and outside a range. [labels] go under the days.
  */
 @Composable
-fun LevelSparkline(
+fun DataScreenScope.LevelSparkline(
     values: List<Double?>,
     levels: List<ChartLevel>,
     scale: ClosedFloatingPointRange<Double>,
@@ -256,7 +256,7 @@ fun weekdayInitials(dates: List<LocalDate>, locale: Locale): List<String> =
  * go under the days, as for [Sparkline], with the one at [today] marked (the last by default).
  */
 @Composable
-fun MiniBars(
+fun DataScreenScope.MiniBars(
     values: List<Double?>,
     modifier: Modifier = Modifier,
     color: Color = chartColors().series[0],
@@ -294,7 +294,7 @@ fun MiniBars(
 
 /** One bar split into segments proportional to [weights], with a small gap between them. */
 @Composable
-fun SegmentBar(weights: List<Double>, colors: List<Color>, modifier: Modifier = Modifier, height: Dp = 8.dp) {
+fun DataScreenScope.SegmentBar(weights: List<Double>, colors: List<Color>, modifier: Modifier = Modifier, height: Dp = 8.dp) {
     val total = weights.sum()
     Row(modifier = modifier.fillMaxWidth().height(height), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         if (total <= 0) {

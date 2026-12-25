@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.theme.LocalLook
 import app.pacinglab.core.designsystem.theme.isDark
 import app.pacinglab.core.model.Route
@@ -47,7 +48,7 @@ import app.pacinglab.core.model.Route
  * a level (no heart rate nearby, a gap) are grey.
  */
 @Composable
-fun RouteMap(
+fun DataScreenScope.RouteMap(
     routes: List<Route>,
     contentDescription: String,
     modifier: Modifier = Modifier,

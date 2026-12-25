@@ -57,6 +57,7 @@ import app.pacinglab.core.analytics.recovery.Readiness
 import app.pacinglab.core.analytics.recovery.SleepRating
 import app.pacinglab.core.analytics.recovery.SleepScore
 import app.pacinglab.core.data.repository.PlacedCard
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.chart.HeartRateChart
 import app.pacinglab.core.designsystem.chart.MiniBars
 import app.pacinglab.core.designsystem.chart.SegmentBar
@@ -595,22 +596,31 @@ private fun LastWorkoutCard(
             }
             val zones = workout.zones
             if (zones != null && workout.heartRate.size > 1) {
-                HeartRateChart(
-                    heartRate = workout.heartRate,
-                    zones = zones,
-                    zoneId = zone,
-                    description = stringResource(R.string.workout_heart_rate),
-                    height = 100.dp,
-                    scrubbable = false,
-                )
+                DataScreen {
+                    HeartRateChart(
+                        heartRate = workout.heartRate,
+                        zones = zones,
+                        zoneId = zone,
+                        description = stringResource(R.string.workout_heart_rate),
+                        height = 100.dp,
+                        scrubbable = false,
+                    )
+                }
             }
             if (workout.routes.isNotEmpty()) {
                 val zoneSets = listOfNotNull(workout.zones, workout.polarizedZones)
                 val shade = rememberRouteShades(workout.routes, workout.heartRate, zoneSets, workout.sport).of(routeColoring)
-                RouteMap(routes = workout.routes, contentDescription = stringResource(R.string.workout_map), height = 120.dp, shade = shade)
-                // The heart rate chart above already names the five zones.
-                val chartLegend = zones != null && workout.heartRate.size > 1
-                if (!(chartLegend && shade is RouteShade.Zones && shade.zones == zones)) RouteLegend(shade)
+                DataScreen {
+                    RouteMap(
+                        routes = workout.routes,
+                        contentDescription = stringResource(R.string.workout_map),
+                        height = 120.dp,
+                        shade = shade,
+                    )
+                    // The heart rate chart above already names the five zones.
+                    val chartLegend = zones != null && workout.heartRate.size > 1
+                    if (!(chartLegend && shade is RouteShade.Zones && shade.zones == zones)) RouteLegend(shade)
+                }
             }
         }
     }

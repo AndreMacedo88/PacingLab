@@ -10,8 +10,10 @@ Needs fonttools in a throwaway venv (pip install fonttools).
 
     python tools/theme_fonts.py <folder with the downloaded fonts>
 
-The fonts are under the SIL Open Font License 1.1; their licences are in the app's assets (licences/). "Istok" is a
-reserved font name, so its trimmed copy goes by another name inside the file.
+Fonts whose source is not in the folder are left as they are.
+
+The fonts are under the SIL Open Font License 1.1; their licences are in the app's assets (licences/). "Istok" and
+"Limelight" are reserved font names, so their trimmed copies go by other names inside the file.
 """
 
 from __future__ import annotations
@@ -42,6 +44,12 @@ FONTS = {
     "IstokWeb-Regular.ttf": ("aero_sans_regular.ttf", None, "Aero Sans"),
     "IstokWeb-Bold.ttf": ("aero_sans_bold.ttf", None, "Aero Sans"),
     "Bitter.ttf": ("bitter.ttf", {"wght": (600, 900)}, None),
+    "Barlow-Regular.ttf": ("barlow_regular.ttf", None, None),
+    "Barlow-Medium.ttf": ("barlow_medium.ttf", None, None),
+    "Barlow-SemiBold.ttf": ("barlow_semibold.ttf", None, None),
+    "Barlow-Bold.ttf": ("barlow_bold.ttf", None, None),
+    "Jost.ttf": ("jost.ttf", {"wght": (300, 700)}, None),
+    "Limelight.ttf": ("deco_display.ttf", None, "Deco Display"),
 }
 
 
@@ -80,6 +88,8 @@ def main() -> None:
     folder = Path(sys.argv[1])
     OUT.mkdir(parents=True, exist_ok=True)
     for source, (target, limits, family) in FONTS.items():
+        if not (folder / source).exists():
+            continue
         trim(folder / source, OUT / target, limits, family)
         size = (OUT / target).stat().st_size
         print(f"{target:24}{size / 1024:7.0f} KB")

@@ -30,6 +30,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.recovery.HrvVariation
 import app.pacinglab.core.analytics.recovery.RecoveryDay
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.Span
 import app.pacinglab.core.designsystem.component.SpanButtons
@@ -98,17 +100,19 @@ internal fun RecoveryCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            BandTrendChart(
-                days = shown.map { it.date },
-                line = shown.map { it.hrvRecentMs },
-                dots = shown.map { it.hrvMs },
-                bands = shown.map { it.hrvNormal },
-                color = colors.series[0],
-                first = first,
-                today = today,
-                description = stringResource(R.string.recovery_hrv_description),
-                locale = locale,
-            )
+            DataScreen {
+                BandTrendChart(
+                    days = shown.map { it.date },
+                    line = shown.map { it.hrvRecentMs },
+                    dots = shown.map { it.hrvMs },
+                    bands = shown.map { it.hrvNormal },
+                    color = chartColors().series[0],
+                    first = first,
+                    today = today,
+                    description = stringResource(R.string.recovery_hrv_description),
+                    locale = locale,
+                )
+            }
             Headline(
                 name = stringResource(R.string.recovery_resting),
                 value = latest.restingWeek?.let { stringResource(R.string.recovery_resting_value, it.roundToInt()) },
@@ -116,17 +120,19 @@ internal fun RecoveryCard(
                     stringResource(R.string.recovery_resting_range, it.start.roundToInt(), it.endInclusive.roundToInt())
                 },
             )
-            BandTrendChart(
-                days = shown.map { it.date },
-                line = shown.map { it.restingWeek },
-                dots = shown.map { it.restingHr },
-                bands = shown.map { it.restingNormal },
-                color = colors.restingHr,
-                first = first,
-                today = today,
-                description = stringResource(R.string.recovery_resting_description),
-                locale = locale,
-            )
+            DataScreen {
+                BandTrendChart(
+                    days = shown.map { it.date },
+                    line = shown.map { it.restingWeek },
+                    dots = shown.map { it.restingHr },
+                    bands = shown.map { it.restingNormal },
+                    color = chartColors().restingHr,
+                    first = first,
+                    today = today,
+                    description = stringResource(R.string.recovery_resting_description),
+                    locale = locale,
+                )
+            }
         }
     }
 }
@@ -149,7 +155,7 @@ private fun Headline(name: String, value: String?, range: String?, modifier: Mod
  * out-of-range colour where it does not.
  */
 @Composable
-private fun BandTrendChart(
+private fun DataScreenScope.BandTrendChart(
     days: List<LocalDate>,
     line: List<Double?>,
     dots: List<Double?>,

@@ -33,6 +33,7 @@ import app.pacinglab.core.data.repository.DayHeartRate
 import app.pacinglab.core.data.repository.DayHeartRateRepository
 import app.pacinglab.core.data.repository.NightRepository
 import app.pacinglab.core.data.repository.TrainingLoadRepository
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.chart.HeartRateChart
 import app.pacinglab.core.designsystem.component.PageScaffold
 import app.pacinglab.core.designsystem.component.PageTopBar
@@ -171,13 +172,15 @@ fun HeartRateDayScreen(state: HeartRateDayState?, onBack: () -> Unit, onDay: (Lo
                 }
                 state.zones?.let { zones ->
                     item(key = "chart") {
-                        HeartRateChart(
-                            heartRate = day.series,
-                            zones = zones,
-                            zoneId = day.zone,
-                            description = stringResource(R.string.metric_heart_rate_chart, day.lowest ?: 0, day.highest ?: 0),
-                            height = 220.dp,
-                        )
+                        DataScreen {
+                            HeartRateChart(
+                                heartRate = day.series,
+                                zones = zones,
+                                zoneId = day.zone,
+                                description = stringResource(R.string.metric_heart_rate_chart, day.lowest ?: 0, day.highest ?: 0),
+                                height = 220.dp,
+                            )
+                        }
                     }
                     item(key = "zones") { ZoneTimes(day, zones) }
                 }

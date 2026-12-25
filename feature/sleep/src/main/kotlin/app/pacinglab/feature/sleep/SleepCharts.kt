@@ -25,6 +25,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.recovery.Night
 import app.pacinglab.core.analytics.recovery.SleepingHeartRate
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.theme.ChartColors
 import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.model.SleepStageType
@@ -56,7 +57,7 @@ private fun SleepStageType.lane(): Int = when (this) {
  * the night's brief awakenings known, a lane under Awake marks each of them, in a lighter awake colour.
  */
 @Composable
-internal fun StageLanes(
+internal fun DataScreenScope.StageLanes(
     night: Night,
     laneLabels: List<String>,
     description: String,
@@ -167,7 +168,7 @@ internal fun RangeBar(
  * reference line and the lowest stretch marked.
  */
 @Composable
-internal fun SleepingHeartRateChart(
+internal fun DataScreenScope.SleepingHeartRateChart(
     night: Night,
     sleeping: SleepingHeartRate,
     restingLabel: String?,
@@ -239,7 +240,13 @@ private fun DrawScope.clockLabels(measurer: TextMeasurer, night: Night, time: Da
  * the selected night in full colour. Lined-up bars mean a regular rhythm.
  */
 @Composable
-internal fun SleepWindows(nights: List<Night>, selected: LocalDate, description: String, locale: Locale, modifier: Modifier = Modifier) {
+internal fun DataScreenScope.SleepWindows(
+    nights: List<Night>,
+    selected: LocalDate,
+    description: String,
+    locale: Locale,
+    modifier: Modifier = Modifier,
+) {
     val colors = chartColors()
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val style = MaterialTheme.typography.labelSmall.copy(color = ink)

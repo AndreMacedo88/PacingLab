@@ -38,6 +38,7 @@ import app.pacinglab.core.analytics.recovery.Night
 import app.pacinglab.core.analytics.recovery.NightlyMetric
 import app.pacinglab.core.analytics.recovery.NightlyRange
 import app.pacinglab.core.data.repository.NightRepository
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.chart.HistoryChart
 import app.pacinglab.core.designsystem.component.AdvancedInfo
 import app.pacinglab.core.designsystem.component.PageScaffold
@@ -164,17 +165,23 @@ fun NightlyMetricScreen(
                 )
             }
             item(key = "chart") {
-                HistoryChart(
-                    values = values,
-                    color = metric.color(),
-                    description = stringResource(R.string.metric_chart_description, stringResource(metric.title()), period.label(locale)),
-                    bands = ranges.map { it?.let { r -> r.low..r.high } },
-                    trend = trend,
-                    labels = period.axisLabels(locale),
-                    selected = shown,
-                    onSelect = { selected = it },
-                    format = { metric.number(it, locale) },
-                )
+                DataScreen {
+                    HistoryChart(
+                        values = values,
+                        color = metric.color(),
+                        description = stringResource(
+                            R.string.metric_chart_description,
+                            stringResource(metric.title()),
+                            period.label(locale),
+                        ),
+                        bands = ranges.map { it?.let { r -> r.low..r.high } },
+                        trend = trend,
+                        labels = period.axisLabels(locale),
+                        selected = shown,
+                        onSelect = { selected = it },
+                        format = { metric.number(it, locale) },
+                    )
+                }
             }
             item(key = "stats") { Stats(metric, values, ranges, locale) }
             if (period.span == Span.WEEK || period.span == Span.MONTH) {

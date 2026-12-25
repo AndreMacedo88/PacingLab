@@ -22,6 +22,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.data.repository.SessionRecoveryPoint
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import java.time.LocalDate
@@ -66,7 +68,9 @@ internal fun RepRecoveryCard(points: List<SessionRecoveryPoint>, today: LocalDat
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        RecoveryChart(points, trend, today, stringResource(R.string.hrr_description), locale)
+        DataScreen {
+            RecoveryChart(points, trend, today, stringResource(R.string.hrr_description), locale)
+        }
     }
 }
 
@@ -78,7 +82,7 @@ private fun rollingMedian(points: List<SessionRecoveryPoint>): List<Pair<LocalDa
 }
 
 @Composable
-private fun RecoveryChart(
+private fun DataScreenScope.RecoveryChart(
     points: List<SessionRecoveryPoint>,
     trend: List<Pair<LocalDate, Double>>,
     today: LocalDate,

@@ -113,6 +113,16 @@ internal object Faces {
     val MPlusCode = variable(R.font.m_plus_1_code, 400, 500, 600, 700)
     val Bitter = variable(R.font.bitter, 600, 700, 800)
     val IstokWeb = FontFamily(Font(R.font.aero_sans_regular, FontWeight.Normal), Font(R.font.aero_sans_bold, FontWeight.Bold))
+    val Barlow = FontFamily(
+        Font(R.font.barlow_regular, FontWeight.Normal),
+        Font(R.font.barlow_medium, FontWeight.Medium),
+        Font(R.font.barlow_semibold, FontWeight.SemiBold),
+        Font(R.font.barlow_bold, FontWeight.Bold),
+    )
+    val Jost = variable(R.font.jost, 300, 400, 500, 600, 700)
+
+    /** One weight, and digits of unequal widths: for titles, never for numbers. */
+    val Limelight = FontFamily(Font(R.font.deco_display, FontWeight.Normal))
 }
 
 /**
@@ -126,6 +136,7 @@ internal fun lookTypography(
     scale: Float = 1f,
     heads: (TextStyle) -> TextStyle = { it },
     titles: (TextStyle) -> TextStyle = { it },
+    bodies: (TextStyle) -> TextStyle = { it },
     labels: (TextStyle) -> TextStyle = { it },
 ): Typography {
     val base = Typography()
@@ -141,9 +152,9 @@ internal fun lookTypography(
         titleLarge = titles(base.titleLarge.inFace(head)),
         titleMedium = titles(base.titleMedium.inFace(body)),
         titleSmall = titles(base.titleSmall.inFace(body)),
-        bodyLarge = base.bodyLarge.inFace(body),
-        bodyMedium = base.bodyMedium.inFace(body),
-        bodySmall = base.bodySmall.inFace(body),
+        bodyLarge = bodies(base.bodyLarge.inFace(body)),
+        bodyMedium = bodies(base.bodyMedium.inFace(body)),
+        bodySmall = bodies(base.bodySmall.inFace(body)),
         labelLarge = labels(base.labelLarge.inFace(body)),
         labelMedium = labels(base.labelMedium.inFace(body)),
         labelSmall = labels(base.labelSmall.inFace(body)),

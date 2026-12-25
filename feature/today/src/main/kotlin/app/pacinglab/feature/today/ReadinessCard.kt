@@ -27,6 +27,7 @@ import app.pacinglab.core.analytics.recovery.Readiness
 import app.pacinglab.core.analytics.recovery.ReadinessLevel
 import app.pacinglab.core.analytics.recovery.Standing
 import app.pacinglab.core.designsystem.chart.ChartLevel
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.chart.LevelSparkline
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.Meter
@@ -133,25 +134,27 @@ private fun Felt(rating: Int, modifier: Modifier = Modifier) {
 /** The last week's scores on the bands of the three levels, coloured by the level each falls in. */
 @Composable
 private fun Week(history: List<Readiness>, days: List<String>, modifier: Modifier = Modifier) {
-    LevelSparkline(
-        values = history.map { it.score?.toDouble() },
-        levels = listOf(
-            ChartLevel(
-                WEEK_SCALE_FLOOR..Readiness.MODERATE_FROM.toDouble(),
-                StatusColors.Serious,
-                stringResource(R.string.readiness_level_low),
+    DataScreen {
+        LevelSparkline(
+            values = history.map { it.score?.toDouble() },
+            levels = listOf(
+                ChartLevel(
+                    WEEK_SCALE_FLOOR..Readiness.MODERATE_FROM.toDouble(),
+                    StatusColors.Serious,
+                    stringResource(R.string.readiness_level_low),
+                ),
+                ChartLevel(
+                    Readiness.MODERATE_FROM.toDouble()..Readiness.READY_FROM.toDouble(),
+                    StatusColors.Warning,
+                    stringResource(R.string.readiness_level_moderate),
+                ),
+                ChartLevel(Readiness.READY_FROM.toDouble()..100.0, StatusColors.Good, stringResource(R.string.readiness_level_ready)),
             ),
-            ChartLevel(
-                Readiness.MODERATE_FROM.toDouble()..Readiness.READY_FROM.toDouble(),
-                StatusColors.Warning,
-                stringResource(R.string.readiness_level_moderate),
-            ),
-            ChartLevel(Readiness.READY_FROM.toDouble()..100.0, StatusColors.Good, stringResource(R.string.readiness_level_ready)),
-        ),
-        scale = WEEK_SCALE_FLOOR..100.0,
-        labels = days,
-        modifier = modifier,
-    )
+            scale = WEEK_SCALE_FLOOR..100.0,
+            labels = days,
+            modifier = modifier,
+        )
+    }
 }
 
 /** Scores below this sit on the bottom edge of the week chart, so that the three levels get room. */

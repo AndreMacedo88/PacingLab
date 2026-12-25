@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.chart.HeartRateChart
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.SharedBounds
@@ -84,15 +85,17 @@ fun HeartRateTodayCard(
                     }
                 }
                 if (zones != null && day.size > 1) {
-                    HeartRateChart(
-                        heartRate = day,
-                        zones = zones,
-                        zoneId = zoneId,
-                        description = stringResource(R.string.heart_rate_chart, day.bpm.min(), day.bpm.max()),
-                        height = 96.dp,
-                        scrubbable = false,
-                        showLegend = false,
-                    )
+                    DataScreen {
+                        HeartRateChart(
+                            heartRate = day,
+                            zones = zones,
+                            zoneId = zoneId,
+                            description = stringResource(R.string.heart_rate_chart, day.bpm.min(), day.bpm.max()),
+                            height = 96.dp,
+                            scrubbable = false,
+                            showLegend = false,
+                        )
+                    }
                 }
             }
         }

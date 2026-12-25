@@ -20,6 +20,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.chart.Sparkline
 import app.pacinglab.core.designsystem.component.AppFrame
 import app.pacinglab.core.designsystem.component.CardHeader
@@ -159,6 +160,34 @@ class DesignThemesScreenshotTest {
     @Config(qualifiers = "w384dp-h832dp-xxhdpi")
     fun risoDialogDark() = dialog(ThemePalette.RISO_BLUE_PINK, dark = true)
 
+    @Test
+    fun instrument() = gallery(ThemePalette.INSTRUMENT_YELLOW, dark = false)
+
+    @Test
+    fun instrumentDark() = gallery(ThemePalette.INSTRUMENT_YELLOW, dark = true)
+
+    @Test
+    @Config(qualifiers = "w384dp-h832dp-xxhdpi")
+    fun instrumentDialog() = dialog(ThemePalette.INSTRUMENT_YELLOW, dark = false)
+
+    @Test
+    @Config(qualifiers = "w384dp-h832dp-xxhdpi")
+    fun instrumentDialogDark() = dialog(ThemePalette.INSTRUMENT_YELLOW, dark = true)
+
+    @Test
+    fun deco() = gallery(ThemePalette.DECO_GOLD, dark = false)
+
+    @Test
+    fun decoDark() = gallery(ThemePalette.DECO_GOLD, dark = true)
+
+    @Test
+    @Config(qualifiers = "w384dp-h832dp-xxhdpi")
+    fun decoDialog() = dialog(ThemePalette.DECO_GOLD, dark = false)
+
+    @Test
+    @Config(qualifiers = "w384dp-h832dp-xxhdpi")
+    fun decoDialogDark() = dialog(ThemePalette.DECO_GOLD, dark = true)
+
     private fun gallery(palette: ThemePalette, dark: Boolean) {
         compose.setContent { PacingLabTheme(darkTheme = dark, palette = palette) { Gallery(palette) } }
         compose.onRoot().captureRoboImage()
@@ -290,7 +319,9 @@ private fun Tile(title: String, value: String, standing: RangeStanding, modifier
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(value, style = MaterialTheme.typography.headlineSmall.tabularNumbers())
-                Sparkline(values = listOf(4.0, 6.0, 5.0, 7.0, 6.5, 8.0, 7.0), color = chartColors().series[0], band = 4.5..7.5)
+                DataScreen {
+                    Sparkline(values = listOf(4.0, 6.0, 5.0, 7.0, 6.5, 8.0, 7.0), color = chartColors().series[0], band = 4.5..7.5)
+                }
                 RangePill(standing)
             }
         }

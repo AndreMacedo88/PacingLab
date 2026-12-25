@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.chart.Sparkline
 import app.pacinglab.core.designsystem.component.CardHeader
 import app.pacinglab.core.designsystem.component.PageCard
@@ -57,7 +58,9 @@ internal fun RunningFormCard(form: RunningFormView, locale: Locale, modifier: Mo
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Sparkline(values = form.minutes.map { it.cadence }, color = chartColors().series[0])
+                DataScreen {
+                    Sparkline(values = form.minutes.map { it.cadence }, color = chartColors().series[0])
+                }
             }
             Text(
                 pluralStringResource(R.plurals.running_form_minutes, form.overall.minutes, form.overall.minutes),

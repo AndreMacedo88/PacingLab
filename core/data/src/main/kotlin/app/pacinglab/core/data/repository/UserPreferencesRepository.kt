@@ -31,6 +31,8 @@ enum class DesignChoice {
     CONSOLE,
     AERO,
     RISO,
+    INSTRUMENT,
+    DECO,
     ;
 
     /** Its colours, in the order the settings offer them. */
@@ -62,6 +64,12 @@ enum class PaletteChoice(val design: DesignChoice) {
     RISO_BLUE_PINK(DesignChoice.RISO),
     RISO_GREEN_ORANGE(DesignChoice.RISO),
     RISO_PRUSSIAN_VERMILION(DesignChoice.RISO),
+    INSTRUMENT_YELLOW(DesignChoice.INSTRUMENT),
+    INSTRUMENT_ORANGE(DesignChoice.INSTRUMENT),
+    INSTRUMENT_GREEN(DesignChoice.INSTRUMENT),
+    DECO_GOLD(DesignChoice.DECO),
+    DECO_EMERALD(DesignChoice.DECO),
+    DECO_SAPPHIRE(DesignChoice.DECO),
 }
 
 /** Sets the heart rate weighting of training load: Banister fitted TRIMP to blood lactate separately by sex. */

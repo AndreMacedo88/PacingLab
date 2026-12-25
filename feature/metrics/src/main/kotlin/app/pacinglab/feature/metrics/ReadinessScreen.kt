@@ -43,6 +43,7 @@ import app.pacinglab.core.data.repository.NightRepository
 import app.pacinglab.core.data.repository.TrainingLoadRepository
 import app.pacinglab.core.data.repository.WellnessRepository
 import app.pacinglab.core.designsystem.chart.ChartLevel
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.chart.HistoryChart
 import app.pacinglab.core.designsystem.component.PageScaffold
 import app.pacinglab.core.designsystem.component.PageTopBar
@@ -156,16 +157,18 @@ fun ReadinessScreen(state: ReadinessState?, onBack: () -> Unit, modifier: Modifi
                 ReadinessReadout(shown?.let { days[it] }, state.today, locale, shown?.let { state.rested[days[it].date] })
             }
             item(key = "chart") {
-                HistoryChart(
-                    values = scores,
-                    color = MaterialTheme.colorScheme.primary,
-                    description = stringResource(R.string.readiness_chart_description, period.label(locale)),
-                    levels = levels(),
-                    scale = 0.0..100.0,
-                    labels = period.axisLabels(locale),
-                    selected = shown,
-                    onSelect = { selected = it },
-                )
+                DataScreen {
+                    HistoryChart(
+                        values = scores,
+                        color = MaterialTheme.colorScheme.primary,
+                        description = stringResource(R.string.readiness_chart_description, period.label(locale)),
+                        levels = levels(),
+                        scale = 0.0..100.0,
+                        labels = period.axisLabels(locale),
+                        selected = shown,
+                        onSelect = { selected = it },
+                    )
+                }
             }
             shown?.let { index -> item(key = "contributors") { Contributors(days[index]) } }
             item(key = "about") {

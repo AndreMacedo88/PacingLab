@@ -657,7 +657,7 @@ private fun ChoiceName(name: String, chosen: Boolean, modifier: Modifier = Modif
     )
 }
 
-private const val DESIGNS_PER_ROW = 4
+private const val DESIGNS_PER_ROW = 3
 private val DESIGN_PICTURE_HEIGHT = 128.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -830,6 +830,8 @@ private fun DesignChoice.label(): Int = when (this) {
     DesignChoice.CONSOLE -> R.string.design_console
     DesignChoice.AERO -> R.string.design_aero
     DesignChoice.RISO -> R.string.design_riso
+    DesignChoice.INSTRUMENT -> R.string.design_instrument
+    DesignChoice.DECO -> R.string.design_deco
 }
 
 private fun DesignChoice.description(): Int = when (this) {
@@ -840,6 +842,8 @@ private fun DesignChoice.description(): Int = when (this) {
     DesignChoice.CONSOLE -> R.string.design_console_description
     DesignChoice.AERO -> R.string.design_aero_description
     DesignChoice.RISO -> R.string.design_riso_description
+    DesignChoice.INSTRUMENT -> R.string.design_instrument_description
+    DesignChoice.DECO -> R.string.design_deco_description
 }
 
 private fun PaletteChoice.label(): Int = when (this) {
@@ -866,6 +870,12 @@ private fun PaletteChoice.label(): Int = when (this) {
     PaletteChoice.RISO_BLUE_PINK -> R.string.palette_riso_blue_pink
     PaletteChoice.RISO_GREEN_ORANGE -> R.string.palette_riso_green_orange
     PaletteChoice.RISO_PRUSSIAN_VERMILION -> R.string.palette_riso_prussian_vermilion
+    PaletteChoice.INSTRUMENT_YELLOW -> R.string.palette_instrument_yellow
+    PaletteChoice.INSTRUMENT_ORANGE -> R.string.palette_instrument_orange
+    PaletteChoice.INSTRUMENT_GREEN -> R.string.palette_instrument_green
+    PaletteChoice.DECO_GOLD -> R.string.palette_deco_gold
+    PaletteChoice.DECO_EMERALD -> R.string.palette_deco_emerald
+    PaletteChoice.DECO_SAPPHIRE -> R.string.palette_deco_sapphire
 }
 
 private fun Sex.label(): Int = when (this) {

@@ -232,6 +232,7 @@ object SearchIndex {
         setting(
             SettingsR.string.settings_design, SettingsSection.APPEARANCE, "theme",
             "look", "style", "design", "appearance", "tactile", "swiss", "brutal", "glass", "console", "aero", "riso",
+            "instrument", "braun", "art deco",
         ),
         setting(SettingsR.string.settings_palette, SettingsSection.APPEARANCE, "colour", "color", "palette", "accent"),
         setting(SettingsR.string.settings_dark_mode, SettingsSection.APPEARANCE, "dark_mode", "dark", "light", "night mode"),

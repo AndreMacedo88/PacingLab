@@ -25,6 +25,7 @@ import app.pacinglab.core.analytics.recovery.Night
 import app.pacinglab.core.analytics.recovery.NightlyMetric
 import app.pacinglab.core.analytics.recovery.NightlyRange
 import app.pacinglab.core.analytics.recovery.Vitals
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.chart.Sparkline
 import app.pacinglab.core.designsystem.chart.weekdayInitials
 import app.pacinglab.core.designsystem.component.RangePill
@@ -45,7 +46,6 @@ import kotlin.math.roundToInt
 @Composable
 internal fun VitalsCard(nights: List<Night>, night: Night, onOpenMetric: (NightlyMetric) -> Unit, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
-    val colors = chartColors()
     val days = (WEEK - 1 downTo 0).map { night.date.minusDays(it) }
     val labels = weekdayInitials(days, locale)
     val byDate = nights.associateBy { it.date }
@@ -58,13 +58,13 @@ internal fun VitalsCard(nights: List<Night>, night: Night, onOpenMetric: (Nightl
     ) {
         vitals?.takeIf { it.judged > 0 }?.let { VitalsVerdict(it, name = { metric -> stringResource(metric.label()) }) }
         val rows = listOf(
-            NightlyMetric.HRV to colors.series[0],
-            NightlyMetric.RESTING_HR to colors.restingHr,
-            NightlyMetric.BREATHING_RATE to colors.series[2],
-            NightlyMetric.OXYGEN_SATURATION to colors.oxygenSaturation,
-            NightlyMetric.SKIN_TEMPERATURE to colors.skinTemperature,
-        ).filter { (metric, _) -> metric !in SECONDARY_ONLY || days.any { day -> byDate[day]?.let(metric.value) != null } }
-        for ((metric, color) in rows) {
+            NightlyMetric.HRV,
+            NightlyMetric.RESTING_HR,
+            NightlyMetric.BREATHING_RATE,
+            NightlyMetric.OXYGEN_SATURATION,
+            NightlyMetric.SKIN_TEMPERATURE,
+        ).filter { metric -> metric !in SECONDARY_ONLY || days.any { day -> byDate[day]?.let(metric.value) != null } }
+        for (metric in rows) {
             val ranges = remember(nights, night, metric) { days.map { NightlyRange.of(nights, metric, it) } }
             val value = metric.value(night)
             val range = ranges.last()
@@ -85,7 +85,7 @@ internal fun VitalsCard(nights: List<Night>, night: Night, onOpenMetric: (Nightl
                 },
                 values = days.map { day -> byDate[day]?.let(metric.value)?.let(metric::rounded) },
                 bands = ranges.map { it?.let { r -> r.low..r.high } },
-                color = color,
+                color = { metric.color() },
                 labels = labels,
                 status = value?.let { { RangePill(range?.standing(it)) } },
                 onClick = { onOpenMetric(metric) },
@@ -101,7 +101,7 @@ private fun BodyRow(
     usual: String?,
     values: List<Double?>,
     bands: List<ClosedFloatingPointRange<Double>?>,
-    color: Color,
+    color: @Composable () -> Color,
     labels: List<String>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -116,12 +116,24 @@ private fun BodyRow(
             }
             status?.let { Box(Modifier.padding(top = 4.dp)) { it() } }
         }
-        Box(Modifier.weight(1f)) { Sparkline(values = values, color = color, bands = bands, labels = labels) }
+        Box(Modifier.weight(1f)) {
+            DataScreen { Sparkline(values = values, color = color(), bands = bands, labels = labels) }
+        }
     }
 }
 
 /** Measures only the Google Health API supplies; their rows show once a recent night has a value. */
 private val SECONDARY_ONLY = setOf(NightlyMetric.OXYGEN_SATURATION, NightlyMetric.SKIN_TEMPERATURE)
+
+/** The measure's own hue among the charts. */
+@Composable
+private fun NightlyMetric.color(): Color = when (this) {
+    NightlyMetric.HRV -> chartColors().series[0]
+    NightlyMetric.RESTING_HR, NightlyMetric.SLEEPING_HR -> chartColors().restingHr
+    NightlyMetric.BREATHING_RATE -> chartColors().series[2]
+    NightlyMetric.OXYGEN_SATURATION -> chartColors().oxygenSaturation
+    NightlyMetric.SKIN_TEMPERATURE -> chartColors().skinTemperature
+}
 
 private fun NightlyMetric.label(): Int = when (this) {
     NightlyMetric.HRV -> R.string.sleep_hrv

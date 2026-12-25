@@ -30,6 +30,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.load.FormDay
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.component.claimsPress
 import app.pacinglab.core.designsystem.theme.chartColors
 import java.time.DayOfWeek
@@ -48,7 +49,7 @@ import kotlin.math.roundToInt
  * its index in [days] while the finger is down and null on release.
  */
 @Composable
-internal fun FormChart(
+internal fun DataScreenScope.FormChart(
     days: List<FormDay>,
     selected: Int?,
     onSelect: (Int?) -> Unit,

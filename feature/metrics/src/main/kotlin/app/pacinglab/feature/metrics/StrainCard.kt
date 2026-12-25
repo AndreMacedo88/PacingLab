@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.strain.StrainLevel
 import app.pacinglab.core.data.strain.StrainHistory
+import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.chart.LevelSparkline
 import app.pacinglab.core.designsystem.component.ProgressGroove
 import app.pacinglab.core.designsystem.theme.tabularNumbers
@@ -71,14 +72,16 @@ internal fun StrainCard(history: StrainHistory?, locale: Locale, modifier: Modif
         }
         val byDate = history.days.associate { it.date to it.score?.toDouble() }
         val description = stringResource(R.string.strain_chart)
-        LevelSparkline(
-            values = (CHART_DAYS - 1 downTo 0).map { byDate[history.today.minusDays(it.toLong())] },
-            levels = strainLevels(),
-            scale = SCALE,
-            modifier = Modifier.semantics { contentDescription = description },
-            // Tall enough for the narrow raised band to carry its name.
-            height = 88.dp,
-        )
+        DataScreen {
+            LevelSparkline(
+                values = (CHART_DAYS - 1 downTo 0).map { byDate[history.today.minusDays(it.toLong())] },
+                levels = strainLevels(),
+                scale = SCALE,
+                modifier = Modifier.semantics { contentDescription = description },
+                // Tall enough for the narrow raised band to carry its name.
+                height = 88.dp,
+            )
+        }
         if (latest.level == StrainLevel.RAISED || latest.level == StrainLevel.HIGH) {
             val causes = history.causes[latest.date].orEmpty()
             Text(

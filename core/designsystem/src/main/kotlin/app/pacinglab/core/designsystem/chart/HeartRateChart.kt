@@ -60,7 +60,7 @@ import kotlin.math.floor
  * reads out the time, heart rate and zone under the finger.
  */
 @Composable
-fun HeartRateChart(
+fun DataScreenScope.HeartRateChart(
     heartRate: HeartRateSeries,
     zones: ZoneSet,
     zoneId: ZoneId,
@@ -242,7 +242,7 @@ private fun zonePaths(heartRate: HeartRateSeries, zones: ZoneSet, x: (Long) -> F
 /** The zones with their colours, easiest first. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ZoneLegend(zones: ZoneSet, modifier: Modifier = Modifier) {
+fun DataScreenScope.ZoneLegend(zones: ZoneSet, modifier: Modifier = Modifier) {
     val fills = zoneColors(zones.size)
     FlowRow(
         modifier.fillMaxWidth(),

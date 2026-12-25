@@ -28,6 +28,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.pacinglab.core.analytics.performance.AerobicDecoupling
 import app.pacinglab.core.analytics.performance.DecouplingPoint
+import app.pacinglab.core.designsystem.chart.DataScreen
+import app.pacinglab.core.designsystem.chart.DataScreenScope
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
 import app.pacinglab.core.designsystem.theme.chartColors
 import app.pacinglab.core.designsystem.theme.tabularNumbers
@@ -86,7 +88,7 @@ internal fun DecouplingCard(points: List<DecouplingPoint>, onOpenWorkout: (Strin
                 )
             }
         }
-        if (points.size > 1) DecouplingChart(points, locale)
+        if (points.size > 1) DataScreen { DecouplingChart(points, locale) }
         if (points.any { it.warm }) {
             Text(
                 stringResource(R.string.decoupling_warm_legend),
@@ -98,7 +100,7 @@ internal fun DecouplingCard(points: List<DecouplingPoint>, onOpenWorkout: (Strin
 }
 
 @Composable
-private fun DecouplingChart(points: List<DecouplingPoint>, locale: Locale, modifier: Modifier = Modifier) {
+private fun DataScreenScope.DecouplingChart(points: List<DecouplingPoint>, locale: Locale, modifier: Modifier = Modifier) {
     val colors = chartColors()
     val dot = colors.series[0]
     val ring = MaterialTheme.colorScheme.surfaceContainerLow

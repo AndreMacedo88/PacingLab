@@ -19,6 +19,10 @@
     <string name="design_aero_description">Sky, gloss and gel buttons, as interfaces looked around 2007.</string>
     <string name="design_riso">Riso</string>
     <string name="design_riso_description">Two inks printed on paper, slightly out of register.</string>
+    <string name="design_instrument">Instrument</string>
+    <string name="design_instrument_description">A measuring instrument: matt housing, keys with a lamp, charts on dark screens.</string>
+    <string name="design_deco">Art Deco</string>
+    <string name="design_deco_description">Stepped corners, fine double lines, and metal on lacquer or ivory.</string>
     <string name="settings_palette">Colour</string>
     <string name="palette_indigo">Indigo</string>
     <string name="palette_amber">Amber</string>
@@ -43,6 +47,12 @@
     <string name="palette_riso_blue_pink">Blue and pink</string>
     <string name="palette_riso_green_orange">Green and orange</string>
     <string name="palette_riso_prussian_vermilion">Prussian blue and vermilion</string>
+    <string name="palette_instrument_yellow">Braun yellow</string>
+    <string name="palette_instrument_orange">Signal orange</string>
+    <string name="palette_instrument_green">Lab green</string>
+    <string name="palette_deco_gold">Black and gold</string>
+    <string name="palette_deco_emerald">Emerald and gold</string>
+    <string name="palette_deco_sapphire">Sapphire and silver</string>
     <string name="settings_dark_mode">Light or dark</string>
     <string name="dark_mode_system">System</string>
     <string name="dark_mode_light">Light</string>
@@ -288,7 +298,7 @@
     <string name="about_libraries">Built with</string>
     <string name="about_libraries_summary">Jetpack Compose, Room, Hilt, WorkManager, DataStore and the Health Connect client (Apache License 2.0); MapLibre Native (BSD 2-clause); Google Play services for signing in to Google Health; OkHttp for Home Assistant (Apache License 2.0)</string>
     <string name="about_typefaces">Typefaces</string>
-    <string name="about_typefaces_summary">Inter Tight, Archivo, Figtree, M PLUS 1 Code, Istok Web and Bitter, in some of the themes, under the SIL Open Font License 1.1</string>
+    <string name="about_typefaces_summary">Inter Tight, Archivo, Figtree, M PLUS 1 Code, Istok Web, Bitter, Barlow, Jost and Limelight, in some of the themes, under the SIL Open Font License 1.1</string>
     <string name="zones_set_own">Set your own boundaries</string>
     <string name="zones_edit_own">Change your boundaries</string>
     <string name="zones_custom_caption">Boundaries you set, used for every session and chart. Change them back to automatic to follow your threshold heart rate again.</string>
