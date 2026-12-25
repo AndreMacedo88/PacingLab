@@ -15,6 +15,7 @@ import app.pacinglab.core.data.home.HomeAssistantValues
 import app.pacinglab.core.data.home.KeystoreSecretBox
 import app.pacinglab.core.data.home.SecretBox
 import app.pacinglab.core.data.reminder.GymEffortReminder
+import app.pacinglab.core.data.reminder.IllnessNotice
 import app.pacinglab.core.data.reminder.MorningCheck
 import app.pacinglab.core.data.reminder.MorningCheckAlarm
 import app.pacinglab.core.data.reminder.MorningReminder
@@ -79,6 +80,10 @@ interface DataBindings {
     @Binds
     @IntoSet
     fun gymEffortReminder(reminder: GymEffortReminder): AfterSync
+
+    @Binds
+    @IntoSet
+    fun illnessNotice(notice: IllnessNotice): AfterSync
 
     @Binds
     @IntoSet

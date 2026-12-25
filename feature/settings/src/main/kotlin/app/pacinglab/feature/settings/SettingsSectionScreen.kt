@@ -128,12 +128,15 @@ fun SettingsSectionRoute(
         uri?.let(viewModel::startWeeklyBackup)
     }
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(viewModel::restore) }
-    // The reminders need permission to notify; each is switched on only once that is granted.
+    // The reminders and the illness notice need permission to notify; each is switched on only once that is granted.
     val askForMorning = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) viewModel.setMorningReminder(true)
     }
     val askForGym = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) viewModel.setGymReminder(true)
+    }
+    val askForIllness = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) viewModel.setIllnessNotice(true)
     }
     val context = LocalContext.current
     val mayNotify = { context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED }
@@ -162,6 +165,9 @@ fun SettingsSectionRoute(
             onMorningFallback = viewModel::setMorningFallback,
             onGymReminder = { on ->
                 if (on && !mayNotify()) askForGym.launch(Manifest.permission.POST_NOTIFICATIONS) else viewModel.setGymReminder(on)
+            },
+            onIllnessNotice = { on ->
+                if (on && !mayNotify()) askForIllness.launch(Manifest.permission.POST_NOTIFICATIONS) else viewModel.setIllnessNotice(on)
             },
             onSessionWeather = viewModel::setSessionWeather,
             onFreeDays = viewModel::setFreeDays,
@@ -201,6 +207,7 @@ class SettingsActions(
     val onMorningReminder: (Boolean) -> Unit = {},
     val onMorningFallback: (LocalTime) -> Unit = {},
     val onGymReminder: (Boolean) -> Unit = {},
+    val onIllnessNotice: (Boolean) -> Unit = {},
     val onSessionWeather: (Boolean) -> Unit = {},
     val onFreeDays: (Set<DayOfWeek>) -> Unit = {},
     val onHeatAdjustment: (Boolean) -> Unit = {},
@@ -345,6 +352,14 @@ fun SettingsSectionScreen(
                         )
                     }
                     tile("morning_fallback", flashing) { MorningFallbackItem(preferences.morningFallback, actions.onMorningFallback) }
+                    tile("illness_notice", flashing) {
+                        SwitchItem(
+                            title = stringResource(R.string.settings_illness_notice),
+                            summary = stringResource(R.string.settings_illness_notice_summary),
+                            checked = preferences.illnessNotice,
+                            onChange = actions.onIllnessNotice,
+                        )
+                    }
                 }
 
                 SettingsSection.APPEARANCE -> {
@@ -432,7 +447,7 @@ fun SettingsSectionScreen(
 internal val SETTINGS_ON_PAGE: Map<SettingsSection, List<String>> = mapOf(
     SettingsSection.PROFILE to listOf("sex", "birth_date", "physiology"),
     SettingsSection.TRAINING to listOf("merge_gap", "strength_in_load", "gym_reminder", "heat"),
-    SettingsSection.SLEEP to listOf("sleep_need", "free_days", "morning_reminder", "morning_fallback"),
+    SettingsSection.SLEEP to listOf("sleep_need", "free_days", "morning_reminder", "morning_fallback", "illness_notice"),
     SettingsSection.APPEARANCE to listOf("theme", "colour", "dark_mode", "depth", "speed", "route_coloring"),
     SettingsSection.DATA to listOf("data_sources", "session_weather", "backup", "weekly_backup", "backup_reminder", "restore"),
 )

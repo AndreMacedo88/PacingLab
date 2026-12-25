@@ -1,11 +1,8 @@
 package app.pacinglab.notification
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import app.pacinglab.R
 import app.pacinglab.core.data.reminder.EffortQuestion
@@ -16,7 +13,6 @@ import app.pacinglab.core.designsystem.format.Formats
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -110,15 +106,9 @@ class PlatformQuestionNotifier @Inject constructor(
         .setAutoCancel(true)
         .setShowWhen(chosen == null)
         .apply {
-            openApp()?.let(::setContentIntent)
+            context.openApp()?.let(::setContentIntent)
             if (chosen != null) setTimeoutAfter(SAVED_MILLIS)
         }
-
-    private fun openApp(): PendingIntent? {
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        launch.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        return PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    }
 
     /** The manager with both channels in place, or null when the athlete turned notifications off. */
     private fun ready(): NotificationManager? {
@@ -126,26 +116,22 @@ class PlatformQuestionNotifier @Inject constructor(
         manager.deleteNotificationChannel(LEGACY_CHANNEL)
         manager.createNotificationChannels(
             listOf(
-                silentChannel(RESTED_CHANNEL, R.string.notification_rested_channel, R.string.notification_rested_channel_description),
-                silentChannel(EFFORT_CHANNEL, R.string.notification_effort_channel, R.string.notification_effort_channel_description),
+                context.silentChannel(
+                    RESTED_CHANNEL,
+                    R.string.notification_rested_channel,
+                    R.string.notification_rested_channel_description,
+                ),
+                context.silentChannel(
+                    EFFORT_CHANNEL,
+                    R.string.notification_effort_channel,
+                    R.string.notification_effort_channel_description,
+                ),
             ),
         )
         return manager
     }
 
-    /** Shown like any notification, on the lock screen too, but without sound or vibration (the athlete's wish). */
-    private fun silentChannel(id: String, name: Int, description: Int) =
-        NotificationChannel(id, context.getString(name), NotificationManager.IMPORTANCE_DEFAULT).apply {
-            this.description = context.getString(description)
-            setSound(null, null)
-            enableVibration(false)
-            setShowBadge(false)
-        }
-
-    private fun millisUntilMidnightAfter(day: LocalDate): Long {
-        val end = day.plusDays(1).atStartOfDay(clock.zone).toInstant()
-        return (end.toEpochMilli() - Instant.now(clock).toEpochMilli()).coerceAtLeast(SAVED_MILLIS)
-    }
+    private fun millisUntilMidnightAfter(day: LocalDate): Long = clock.millisUntilEndOf(day).coerceAtLeast(SAVED_MILLIS)
 
     internal companion object {
         const val RESTED_CHANNEL = "morning_question"

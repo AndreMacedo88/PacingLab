@@ -62,6 +62,15 @@
     <string name="notification_effort_channel_description">Asks how hard a gym session felt once it has synced, if you have not rated it yet. Answer with one tap on the notification.</string>
     <string name="notification_effort_title">How hard was the gym session?</string>
     <string name="notification_effort_when">%1$s %2$s, %3$s</string>
+    <string name="notification_illness_channel">Illness notice</string>
+    <string name="notification_illness_channel_description">Tells you once when two or more vitals move the way an illness moves them, two mornings in a row.</string>
+    <string name="notification_illness_title">Unusual vitals for two days</string>
+    <string name="notification_illness_text">Last night: %1$s. An illness can start like this, but alcohol, travel and hard training look the same. Go by how you feel.</string>
+    <string name="notification_illness_hrv">HRV low</string>
+    <string name="notification_illness_resting_hr">resting heart rate high</string>
+    <string name="notification_illness_breathing">breathing rate high</string>
+    <string name="notification_illness_oxygen">SpO2 low</string>
+    <string name="notification_illness_skin">skin temperature high</string>
     <string name="notification_today">Today</string>
     <string name="notification_yesterday">Yesterday</string>
     <string name="notification_saved">Saved</string>

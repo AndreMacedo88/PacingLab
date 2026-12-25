@@ -156,7 +156,7 @@ data class FactorEffect(
  * The factors of one outcome.
  *
  * @property nights the nights analysed, after leaving out those that looked like an illness.
- * @property excluded nights left out because they looked like an illness ([SleepFactors.illnessNights]).
+ * @property excluded nights left out because they looked like an illness ([IllnessSigns]).
  * @property effects the factors with enough variety, before-the-night factors first, each group most
  *   certain first. Empty until [nights] reaches [SleepFactors.MIN_NIGHTS].
  * @property waiting factors without enough variety yet, such as a yes-or-no factor seen on too few nights.
@@ -241,7 +241,7 @@ data class RestednessEstimate(
  * Each outcome (the sleep score, and how rested the athlete said they felt) is regressed on all its
  * factors at once with [ShrinkageRegression], so that each effect is the factor's own with the others
  * held equal, every effect is shrunk towards zero until the nights argue otherwise, and odd nights count
- * less. Nights that look like an illness ([illnessNights]) are left out, so a cold does not pass for the
+ * less. Nights that look like an illness ([IllnessSigns]) are left out, so a cold does not pass for the
  * effect of the training before it.
  *
  * Factors before the night are fitted alone, which gives their total effects (a late session that
@@ -311,7 +311,7 @@ data class SleepFactors(val score: OutcomeFactors, val rested: OutcomeFactors, v
             val all = history.nights
             val latest = all.lastOrNull()?.date
             val recent = if (latest == null) emptyList() else all.filter { it.date > latest.minusDays(MAX_NIGHTS.toLong()) }
-            val ill = illnessNights(all, recent)
+            val ill = recent.firstOrNull()?.let { IllnessSigns.mornings(all, it.date) }.orEmpty()
             val bouts = training.sortedBy { it.end }
             val every = recent.map { night ->
                 Row(night, values(night, all, history.needs, bouts, form, freeDays, strain) + climateValues(climate[night.date]))
@@ -358,20 +358,6 @@ data class SleepFactors(val score: OutcomeFactors, val rested: OutcomeFactors, v
         }
 
         private fun rootMeanSquare(values: List<Double>): Double = sqrt(values.sumOf { it * it } / values.size)
-
-        /**
-         * The nights among [recent] that look like an illness: two or more vitals outside their range the way an
-         * infection moves them ([Vitals.illness]) on two or more mornings in a row, every morning of the run left
-         * out. An illness lasts days, while a single such morning comes up by chance or after a hard day (each
-         * vital leaves its 10th to 90th percentile range on a fifth of nights). Counting any two vitals
-         * outside on a single morning ([Vitals.alert]) left out about a quarter of ordinary nights, and selected
-         * them by the very signals that training moves. The latest morning waits for the next to join a run.
-         */
-        internal fun illnessNights(all: List<Night>, recent: List<Night>): Set<LocalDate> {
-            val from = recent.firstOrNull()?.date?.minusDays(1) ?: return emptySet()
-            val unwell = all.filter { it.date >= from && Vitals.of(all, it.date)?.illness == true }.map { it.date }.toSet()
-            return unwell.filter { it.minusDays(1) in unwell || it.plusDays(1) in unwell }.toSet()
-        }
 
         private class Row(val night: Night, val values: Map<SleepFactor, Double?>)
 

@@ -67,9 +67,9 @@ waits for you in the app. It goes nowhere else.
 - You can review or revoke PacingLab's access at any time in Health Connect's settings, and for the
   Google Health API in your Google account's security settings. Location access can be revoked in
   Android's app settings. Weather for sessions can be switched off in Settings > Data and privacy.
-- The morning and gym reminders are off until you switch them on in Settings > Sleep and Settings >
-  Training; they are notifications on your phone, and an answer tapped on one is saved on the phone
-  like one given in the app. They send nothing anywhere.
+- The morning and gym reminders and the illness notice are off until you switch them on in Settings >
+  Sleep and Settings > Training; they are notifications on your phone, and an answer tapped on one is
+  saved on the phone like one given in the app. They send nothing anywhere.
 - Settings > Data and privacy > Back up your entries saves what you entered by hand (heart rate values,
   tests, races, ratings and settings) to a file you choose. Back up every week, off until you switch it
   on, writes the same over one file that you place yourself, once a week. PacingLab sends neither file

@@ -123,6 +123,8 @@ class SettingsViewModel @Inject constructor(
 
     fun setGymReminder(on: Boolean) = launch { repository.setGymReminder(on) }
 
+    fun setIllnessNotice(on: Boolean) = launch { repository.setIllnessNotice(on) }
+
     fun setBackupReminder(on: Boolean) = launch { repository.setBackupReminder(on) }
 
     fun setSessionWeather(on: Boolean) = launch { repository.setSessionWeather(on) }

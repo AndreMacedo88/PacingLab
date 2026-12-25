@@ -97,11 +97,16 @@ import kotlinx.coroutines.launch
  * other than Today returns to Today, and back from Today leaves the app. Settings open on top of the
  * current screen from the gear at the right of each top-level app bar, the search from the magnifier beside it.
  * Summaries open the card they stand for on its own tab, scrolled to it; a long press on a card can pin it to
- * Today, which a snackbar confirms.
+ * Today, which a snackbar confirms. [start] is the tab a new start opens on.
  */
 @Composable
-fun PacingLabApp(modifier: Modifier = Modifier, syncProblems: Flow<SyncProblem> = emptyFlow(), shell: ShellViewModel = hiltViewModel()) {
-    val backStack = rememberNavBackStack(TodayKey())
+fun PacingLabApp(
+    modifier: Modifier = Modifier,
+    syncProblems: Flow<SyncProblem> = emptyFlow(),
+    start: NavKey = TodayKey(),
+    shell: ShellViewModel = hiltViewModel(),
+) {
+    val backStack = rememberNavBackStack(start)
     val currentTopLevel = TopLevelDestination.of(backStack.firstOrNull())
 
     BackHandler(enabled = backStack.size == 1 && !TopLevelDestination.TODAY.matches(backStack.first())) {

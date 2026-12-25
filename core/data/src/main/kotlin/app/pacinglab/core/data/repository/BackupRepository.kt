@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import app.pacinglab.core.data.reminder.GymEffortReminder
+import app.pacinglab.core.data.reminder.IllnessNotice
 import app.pacinglab.core.data.reminder.MorningCheck
 import app.pacinglab.core.data.reminder.MorningReminder
 import app.pacinglab.core.database.store.EffortStore
@@ -387,7 +388,7 @@ class BackupRepository @Inject constructor(
         /** Preference keys that belong to this installation, not to the athlete. */
         internal val DEVICE_KEYS: Set<String> =
             GoogleHealthRepository.DEVICE_KEYS + MorningReminder.DEVICE_KEYS + MorningCheck.DEVICE_KEYS + GymEffortReminder.DEVICE_KEYS +
-                WeeklyBackup.DEVICE_KEYS + setOf(SAVED_AT.name, FINGERPRINT.name)
+                IllnessNotice.DEVICE_KEYS + WeeklyBackup.DEVICE_KEYS + setOf(SAVED_AT.name, FINGERPRINT.name)
 
         /** The suggested file name for a backup made on [date]. */
         fun fileName(date: LocalDate): String = "pacinglab-backup-$date.json"

@@ -21,6 +21,9 @@ import app.pacinglab.core.designsystem.theme.Physicality
 import app.pacinglab.core.designsystem.theme.ThemePalette
 import app.pacinglab.core.maps.LocalMapSnapshots
 import app.pacinglab.core.maps.MapSnapshots
+import app.pacinglab.feature.metrics.BodyCardKind
+import app.pacinglab.feature.metrics.navigation.BodyKey
+import app.pacinglab.feature.today.navigation.TodayKey
 import app.pacinglab.ui.PacingLabApp
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -37,6 +40,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val start = if (intent.getBooleanExtra(EXTRA_VITALS, false)) BodyKey(BodyCardKind.VITALS.id) else TodayKey()
         setContent {
             val settings by preferences.preferences.collectAsStateWithLifecycle(UserPreferences())
             val dark = when (settings.darkMode) {
@@ -58,7 +62,7 @@ class MainActivity : ComponentActivity() {
                 physicality = Physicality.valueOf(settings.depth.name),
             ) {
                 CompositionLocalProvider(LocalMapSnapshots provides mapSnapshots) {
-                    PacingLabApp(syncProblems = syncScheduler.problems)
+                    PacingLabApp(syncProblems = syncScheduler.problems, start = start)
                 }
             }
         }
@@ -70,9 +74,12 @@ class MainActivity : ComponentActivity() {
         syncScheduler.syncNow()
     }
 
-    private companion object {
+    companion object {
+        /** Set to open the app on the vitals, on Body; from the illness notice. */
+        const val EXTRA_VITALS = "app.pacinglab.extra.VITALS"
+
         // The scrims Android's own edge-to-edge default draws behind three-button navigation.
-        val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
-        val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+        private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+        private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
 }

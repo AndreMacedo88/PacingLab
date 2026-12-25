@@ -230,6 +230,18 @@ object SearchIndex {
             "wake",
         ),
         setting(
+            SettingsR.string.settings_illness_notice,
+            SettingsSection.SLEEP,
+            "illness_notice",
+            "illness",
+            "sick",
+            "infection",
+            "fever",
+            "cold",
+            "vitals",
+            "notification",
+        ),
+        setting(
             SettingsR.string.settings_design, SettingsSection.APPEARANCE, "theme",
             "look", "style", "design", "appearance", "tactile", "swiss", "brutal", "glass", "console", "aero", "riso",
             "instrument", "braun", "art deco",

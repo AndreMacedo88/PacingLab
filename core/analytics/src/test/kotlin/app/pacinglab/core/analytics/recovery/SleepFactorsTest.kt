@@ -178,7 +178,7 @@ class SleepFactorsTest {
             weekend,
         ).score
 
-        assertThat(SleepFactors.illnessNights(nights, nights)).isEmpty()
+        assertThat(IllnessSigns.mornings(nights, first)).isEmpty()
         assertThat(score.excluded).isEqualTo(0)
         assertThat(score.nights).isEqualTo(60)
     }

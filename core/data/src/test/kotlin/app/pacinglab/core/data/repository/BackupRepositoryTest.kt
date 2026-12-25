@@ -156,6 +156,7 @@ class BackupRepositoryTest {
             it[longPreferencesKey("google_health_last_sync")] = 1L
             it[stringPreferencesKey("google_health_problem")] = "UNREACHABLE"
             it[stringPreferencesKey("morning_reminder_last")] = "2026-10-28"
+            it[stringPreferencesKey("illness_notice_last")] = "2026-10-28"
         }
 
         val (text, written) = phone.backup.export()

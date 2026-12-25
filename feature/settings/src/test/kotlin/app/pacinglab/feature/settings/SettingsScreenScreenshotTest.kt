@@ -76,6 +76,9 @@ class SettingsScreenScreenshotTest {
     fun sleepAutomatic() = capture(SettingsSection.SLEEP, preferences.copy(sleepNeed = null))
 
     @Test
+    fun sleepWithNotifications() = capture(SettingsSection.SLEEP, preferences.copy(morningReminder = true, illnessNotice = true))
+
+    @Test
     @Config(qualifiers = PHONE)
     fun trainingChanged() = capture(
         SettingsSection.TRAINING,

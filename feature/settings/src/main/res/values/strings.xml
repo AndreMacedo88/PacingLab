@@ -230,7 +230,7 @@
     <string name="settings_section_profile">Profile</string>
     <string name="settings_profile_summary">Sex, birth date, heart rate and zones</string>
     <string name="settings_training_summary">Joining workouts, gym sessions, heat</string>
-    <string name="settings_sleep_summary">Sleep need, free days, morning reminder</string>
+    <string name="settings_sleep_summary">Sleep need, free days, morning reminder, illness notice</string>
     <string name="settings_appearance_title">Appearance and units</string>
     <string name="settings_appearance_summary">Theme, colour, light or dark, pace or speed, route colours</string>
     <string name="settings_widget_title">Home-screen widget</string>
@@ -333,6 +333,8 @@
     <string name="settings_morning_reminder_summary">A silent notification asks how rested you feel once last night has synced, if you have not answered yet (until 13:00). Answer with one tap on it.</string>
     <string name="settings_morning_fallback">Fallback time</string>
     <string name="settings_morning_fallback_summary">When last night has not synced by then, the morning question opens anyway, on Today and in the reminder. It never opens before 05:00.</string>
+    <string name="settings_illness_notice">Illness notice</string>
+    <string name="settings_illness_notice_summary">A silent notification when two or more vitals move the way an illness moves them (HRV and SpO2 down, resting heart rate, breathing and skin temperature up) two mornings in a row. Once per illness. Ordinary nights will set it off a few times a year.</string>
     <string name="settings_gym_reminder">Gym effort reminder</string>
     <string name="settings_gym_reminder_summary">A silent notification asks how hard a gym session felt once it has synced, if you have not rated it yet. Answer with one tap on it.</string>
     <string name="settings_session_weather">Weather for sessions</string>
