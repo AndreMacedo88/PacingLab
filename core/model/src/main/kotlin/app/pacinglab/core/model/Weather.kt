@@ -18,6 +18,9 @@ enum class WeatherCondition {
     THUNDERSTORM,
     ;
 
+    /** Something falls from the sky, or thunder is about. */
+    val wet: Boolean get() = this == DRIZZLE || this == RAIN || this == SNOW || this == THUNDERSTORM
+
     companion object {
         /** The condition of WMO code [code] (WMO 4677 as used by forecast models), or null for an unknown code. */
         fun ofWmo(code: Int): WeatherCondition? = when (code) {
@@ -42,9 +45,13 @@ enum class WeatherCondition {
  * @property dewPoint in degrees Celsius; the measure of humidity that matters for heat while running.
  * @property windSpeed mean wind 10 m above ground, in metres per second.
  * @property windGusts strongest gusts in metres per second.
- * @property precipitation in millimetres over the preceding hour.
- * @property precipitationChance the chance of precipitation in per cent; null for the current weather.
+ * @property precipitation in millimetres: in a forecast hour, over the hour that starts at [time]; for the current
+ *   weather, over the time just before it.
+ * @property precipitationChance the chance of precipitation in per cent over the hour that starts at [time]; null for the
+ *   current weather.
  * @property daylight whether the sun is up, for the day or night icon.
+ * @property groundTemperature of the ground's surface, in degrees Celsius; null when the forecast has none.
+ * @property snowDepth snow lying on the ground, in metres; null when the forecast has none.
  */
 data class WeatherReading(
     val time: Instant,
@@ -57,7 +64,12 @@ data class WeatherReading(
     val precipitation: Double,
     val precipitationChance: Int?,
     val daylight: Boolean,
+    val groundTemperature: Double? = null,
+    val snowDepth: Double? = null,
 )
+
+/** Sunrise and sunset of one day. */
+data class SunTimes(val sunrise: Instant, val sunset: Instant)
 
 /**
  * A forecast for one place.
@@ -67,6 +79,8 @@ data class WeatherReading(
  * @property fetched when it was downloaded.
  * @property now the current weather.
  * @property hours hourly forecast from the current hour on.
+ * @property earlier the hours just before the current one, oldest first, for whether the ground is still wet.
+ * @property sun sunrise and sunset of the days the hours cover; without the days on which the sun does not rise or set.
  */
 data class WeatherForecast(
     val place: Coordinates,
@@ -76,6 +90,8 @@ data class WeatherForecast(
     val hours: List<WeatherReading>,
     val todayLow: Double?,
     val todayHigh: Double?,
+    val earlier: List<WeatherReading> = emptyList(),
+    val sun: List<SunTimes> = emptyList(),
 )
 
 /**

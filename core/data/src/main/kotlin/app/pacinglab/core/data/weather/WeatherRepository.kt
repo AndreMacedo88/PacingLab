@@ -116,7 +116,8 @@ class WeatherRepository @Inject constructor(
     /** The forecast from the current hour on. */
     private fun WeatherForecast.from(now: Instant): WeatherForecast {
         val hour = now.truncatedTo(ChronoUnit.HOURS)
-        return copy(hours = hours.filter { it.time >= hour })
+        val (past, coming) = hours.partition { it.time < hour }
+        return copy(hours = coming, earlier = earlier + past)
     }
 
     private fun Coordinates.rounded() = Coordinates((latitude * 100).roundToInt() / 100.0, (longitude * 100).roundToInt() / 100.0)

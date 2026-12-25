@@ -61,28 +61,32 @@ internal fun WeatherCard(state: WeatherState?, locale: Locale, access: WeatherAc
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CardHeader(title = stringResource(R.string.weather_title), info = stringResource(R.string.weather_info))
-            when (state) {
-                null -> Note(stringResource(R.string.weather_loading))
+            if (state is WeatherState.Ready) Forecast(state.forecast, state.outdated, locale) else NoForecast(state, access)
+        }
+    }
+}
 
-                WeatherState.NeedsLocation -> {
-                    Note(stringResource(R.string.weather_needs_location))
-                    TonalKeyButton(onClick = access.onAllowLocation) {
-                        Text(
-                            stringResource(if (access.locationRefused) R.string.weather_open_settings else R.string.weather_allow_location),
-                        )
-                    }
-                }
+/** Why there is no forecast yet, and what the athlete can do about it. */
+@Composable
+internal fun ColumnScope.NoForecast(state: WeatherState?, access: WeatherAccess) {
+    when (state) {
+        null -> Note(stringResource(R.string.weather_loading))
 
-                WeatherState.NoLocation -> Note(stringResource(R.string.weather_no_location))
-
-                WeatherState.NoConnection -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Note(stringResource(R.string.weather_no_connection), Modifier.weight(1f))
-                    TextButton(onClick = access.onRetry) { Text(stringResource(R.string.weather_retry)) }
-                }
-
-                is WeatherState.Ready -> Forecast(state.forecast, state.outdated, locale)
+        WeatherState.NeedsLocation -> {
+            Note(stringResource(R.string.weather_needs_location))
+            TonalKeyButton(onClick = access.onAllowLocation) {
+                Text(stringResource(if (access.locationRefused) R.string.weather_open_settings else R.string.weather_allow_location))
             }
         }
+
+        WeatherState.NoLocation -> Note(stringResource(R.string.weather_no_location))
+
+        WeatherState.NoConnection -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Note(stringResource(R.string.weather_no_connection), Modifier.weight(1f))
+            TextButton(onClick = access.onRetry) { Text(stringResource(R.string.weather_retry)) }
+        }
+
+        is WeatherState.Ready -> Unit
     }
 }
 
@@ -137,7 +141,7 @@ private fun ColumnScope.Forecast(forecast: WeatherForecast, outdated: Boolean, l
 private fun Hours(forecast: WeatherForecast, locale: Locale) {
     val hour = remember(locale) { DateTimeFormatter.ofPattern("HH", locale) }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        items(forecast.hours, key = { it.time.epochSecond }) { reading ->
+        items(forecast.hours.take(HOURS_SHOWN), key = { it.time.epochSecond }) { reading ->
             val label = hour.format(reading.time.atOffset(forecast.offset))
             val chance = reading.precipitationChance?.takeIf { it >= MIN_CHANCE_SHOWN }
             val description = listOfNotNull(
@@ -179,12 +183,12 @@ private fun Measure(label: String, value: String, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun Note(text: String, modifier: Modifier = Modifier) {
+internal fun Note(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier = modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
-private fun degrees(celsius: Double): String = stringResource(R.string.weather_degrees, celsius.roundToInt())
+internal fun degrees(celsius: Double): String = stringResource(R.string.weather_degrees, celsius.roundToInt())
 
 @DrawableRes
 private fun WeatherReading.icon(): Int = when (condition) {
@@ -208,6 +212,9 @@ private fun WeatherCondition.label(): Int = when (this) {
     WeatherCondition.SNOW -> R.string.weather_snow
     WeatherCondition.THUNDERSTORM -> R.string.weather_thunderstorm
 }
+
+/** The strip shows a day ahead; the forecast reaches further. */
+private const val HOURS_SHOWN = 24
 
 /** Chances below this are left blank, so the hours with a real chance of rain stand out. */
 private const val MIN_CHANCE_SHOWN = 20
