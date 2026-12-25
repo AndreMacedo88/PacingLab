@@ -1,5 +1,6 @@
 package app.pacinglab.feature.metrics
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
@@ -62,6 +64,9 @@ import app.pacinglab.core.data.repository.AlertnessRepository
 import app.pacinglab.core.designsystem.component.KeyButton
 import app.pacinglab.core.designsystem.component.OutlinedKeyButton
 import app.pacinglab.core.designsystem.icon.PacingLabIcons
+import app.pacinglab.core.designsystem.theme.PacingLabTheme
+import app.pacinglab.core.designsystem.theme.Physicality
+import app.pacinglab.core.designsystem.theme.ThemePalette
 import app.pacinglab.core.designsystem.theme.tabularNumbers
 import app.pacinglab.core.model.ReactionTest
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -104,6 +109,7 @@ class ReactionTestViewModel @Inject constructor(private val alertness: Alertness
 @Composable
 fun ReactionTestRoute(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: ReactionTestViewModel = hiltViewModel()) {
     val history by viewModel.history.collectAsStateWithLifecycle()
+    LightSystemBarIcons()
     ReactionTestScreen(
         history = history,
         onBack = onBack,
@@ -115,6 +121,32 @@ fun ReactionTestRoute(onBack: () -> Unit, modifier: Modifier = Modifier, viewMod
         },
         modifier = modifier,
     )
+}
+
+/**
+ * The one look of the test, whatever theme the app wears: response times depend on how bright and how large the signal
+ * is, so tests are only comparable with each other when it never changes. It is the look the first tests were taken in.
+ */
+@Composable
+internal fun ReactionTestLook(content: @Composable () -> Unit) {
+    PacingLabTheme(darkTheme = true, palette = ThemePalette.AMBER, physicality = Physicality.CARDS, content = content)
+}
+
+/** The system's icons light, as the dark test needs them, until the screen goes. */
+@Composable
+private fun LightSystemBarIcons() {
+    val window = LocalActivity.current?.window ?: return
+    DisposableEffect(window) {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        val status = bars.isAppearanceLightStatusBars
+        val navigation = bars.isAppearanceLightNavigationBars
+        bars.isAppearanceLightStatusBars = false
+        bars.isAppearanceLightNavigationBars = false
+        onDispose {
+            bars.isAppearanceLightStatusBars = status
+            bars.isAppearanceLightNavigationBars = navigation
+        }
+    }
 }
 
 /** Where the screen is: the instructions, the test running, stopped part way, or done. */
@@ -131,9 +163,9 @@ sealed interface TestPhase {
 /**
  * The 3-minute reaction test ([ReactionTestRun]): instructions, then three minutes of tapping as soon as the
  * counter in the box starts, anywhere on the screen. Leaving the screen stops it, since only a full test
- * counts. A finished test is saved straight away and its result shown against what the model expected.
+ * counts. A finished test is saved straight away and its result shown against what the model expected. It always wears
+ * [ReactionTestLook].
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReactionTestScreen(
     history: AlertnessHistory?,
@@ -143,6 +175,20 @@ fun ReactionTestScreen(
     onDiscard: (Instant) -> Unit,
     modifier: Modifier = Modifier,
     initialPhase: TestPhase = TestPhase.Intro,
+) {
+    ReactionTestLook { TestPhases(history, onBack, onBegin, onFinish, onDiscard, initialPhase, modifier) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TestPhases(
+    history: AlertnessHistory?,
+    onBack: () -> Unit,
+    onBegin: () -> Pair<Instant, ZoneOffset?>,
+    onFinish: (ReactionTest) -> Unit,
+    onDiscard: (Instant) -> Unit,
+    initialPhase: TestPhase,
+    modifier: Modifier = Modifier,
 ) {
     var phase by remember { mutableStateOf(initialPhase) }
     var attempts by remember { mutableIntStateOf(0) }

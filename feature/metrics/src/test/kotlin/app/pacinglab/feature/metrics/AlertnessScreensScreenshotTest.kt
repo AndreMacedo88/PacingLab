@@ -1,5 +1,6 @@
 package app.pacinglab.feature.metrics
 
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -49,10 +50,14 @@ class AlertnessScreensScreenshotTest {
     fun testIntro() = capture { ReactionTestScreen(history, onBack = {}, onBegin = begin, onFinish = {}, onDiscard = {}) }
 
     @Test
-    fun testCounterRunning() = capture { TestArea(ReactionTestRun.State.Stimulus(0), counter = 247, progress = 0.4f) }
+    fun testCounterRunning() = capture {
+        ReactionTestLook { Surface { TestArea(ReactionTestRun.State.Stimulus(0), counter = 247, progress = 0.4f) } }
+    }
 
     @Test
-    fun testTooSoonDark() = capture(dark = true) { TestArea(ReactionTestRun.State.FalseStart(0, 0), counter = 0, progress = 0.7f) }
+    fun testTooSoonDark() = capture(dark = true) {
+        ReactionTestLook { Surface { TestArea(ReactionTestRun.State.FalseStart(0, 0), counter = 0, progress = 0.7f) } }
+    }
 
     @Test
     fun testStopped() = capture {
