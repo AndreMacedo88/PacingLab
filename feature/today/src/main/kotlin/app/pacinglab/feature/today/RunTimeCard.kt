@@ -22,12 +22,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -131,7 +133,7 @@ private fun ColumnScope.BestTime(state: RunTimeState.Ready, locale: Locale, zone
         Length(times.length, onLength)
     }
     if (slot != null) {
-        Facts(slot, locale)
+        Facts(slot, locale, Modifier.keepingHeight(held != null))
     } else {
         Note(stringResource(R.string.run_times_none_detail))
     }
@@ -180,11 +182,26 @@ private fun lengthText(length: Duration): String {
     }
 }
 
-/** How good the time is, what speaks against it as pills in that condition's colour, and the rest of the weather in words. */
+/**
+ * Keeps the height from before while [on] and cuts what does not fit, so that the strip below stays under the finger that
+ * moves along it.
+ */
 @Composable
-private fun Facts(slot: RunSlot, locale: Locale) {
+private fun Modifier.keepingHeight(on: Boolean): Modifier {
+    val before = remember { IntArray(1) }
+    return clipToBounds().layout { measurable, constraints ->
+        val content = measurable.measure(constraints)
+        if (!on) before[0] = content.height
+        layout(content.width, if (on) before[0] else content.height) { content.place(0, 0) }
+    }
+}
+
+/** How good the time is, what speaks against it as pills, the worst first, and the rest of the weather in words. */
+@Composable
+private fun Facts(slot: RunSlot, locale: Locale, modifier: Modifier = Modifier) {
     val concerns = slot.concerns
     FlowRow(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
@@ -194,7 +211,7 @@ private fun Facts(slot: RunSlot, locale: Locale) {
             RunLevel.FAIR -> StatusPill(stringResource(R.string.run_times_fair), StatusColors.Warning, PacingLabIcons.Info)
             RunLevel.POOR -> StatusPill(stringResource(R.string.run_times_poor), StatusColors.Serious, PacingLabIcons.Warning)
         }
-        for ((concern, level) in concerns) {
+        for ((concern, level) in concerns.entries.sortedByDescending { it.value }) {
             StatusPill(concern.text(slot, level, locale), level.color(), concern.icon(slot))
         }
         if (RunConcern.RAIN !in concerns) Fact(stringResource(if (slot.rain < TRACE) R.string.run_times_dry else R.string.run_times_trace))

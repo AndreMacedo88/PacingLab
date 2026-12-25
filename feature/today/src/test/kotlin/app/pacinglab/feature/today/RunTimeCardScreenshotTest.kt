@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +25,7 @@ import app.pacinglab.feature.today.SampleRunTimes.ready
 import app.pacinglab.feature.today.SampleRunTimes.wet
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEqualTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -105,10 +107,22 @@ class RunTimeCardScreenshotTest {
         // The day runs from 08:00 to 21:00; its right end is the last run before bed.
         strip.performTouchInput { down(Offset(width - 1f, height / 3f)) }
         compose.onNodeWithText("19:15–21:00").assertIsDisplayed()
-        compose.onNodeWithText("Near bedtime").assertIsDisplayed()
 
         strip.performTouchInput { up() }
         compose.onNodeWithText("13:15–15:00").assertIsDisplayed()
+    }
+
+    @Test
+    fun theStripStaysUnderTheFingerWhenMoreSpeaksAgainstATime() {
+        show(calm)
+        val strip = compose.onNodeWithContentDescription("Times for a run", substring = true)
+        val before = strip.getUnclippedBoundsInRoot()
+
+        strip.performTouchInput { down(Offset(width - 1f, height / 3f)) }
+
+        compose.onNodeWithText("Dark").assertIsDisplayed()
+        compose.onNodeWithText("Near bedtime").assertIsDisplayed()
+        assertThat(strip.getUnclippedBoundsInRoot()).isEqualTo(before)
     }
 
     private fun show(state: RunTimeState, onLength: (Duration) -> Unit = {}) = compose.setContent {
