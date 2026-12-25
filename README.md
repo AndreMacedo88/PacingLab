@@ -35,6 +35,8 @@ Early development, used daily by its author. What works today:
   it is likely to matter
 - Alertness through the day, predicted from sleep and the body clock and calibrated with a three-minute
   reaction test (experimental)
+- The best time for a run of the length you choose, today or tomorrow, from the forecast, daylight and
+  your usual sleep
 - Daytime strain: heart rate during still, awake minutes against your own usual for each hour of the day,
   an experimental marker of stress and other loads on the body
 - Optional link to your own Home Assistant: bedroom temperature, humidity and CO2 as sleep factors, and

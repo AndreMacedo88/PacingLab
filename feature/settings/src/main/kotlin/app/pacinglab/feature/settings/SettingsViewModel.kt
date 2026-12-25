@@ -133,6 +133,12 @@ class SettingsViewModel @Inject constructor(
 
     fun setHeatAdjustment(on: Boolean) = launch { repository.setHeatAdjustment(on) }
 
+    fun setSkipWork(on: Boolean) = launch { repository.setSkipWork(on) }
+
+    fun setWorkingHours(start: LocalTime, end: LocalTime) = launch { repository.setWorkingHours(start, end) }
+
+    fun setPreferDaylight(on: Boolean) = launch { repository.setPreferDaylight(on) }
+
     /** Saves the widget's measures and redraws it. */
     fun arrangeWidget(cards: List<PlacedCard>) = launch {
         dashboards.save(Dashboard.WIDGET, cards)

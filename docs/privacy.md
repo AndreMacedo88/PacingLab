@@ -1,6 +1,6 @@
 # PacingLab privacy policy
 
-Last updated: 23 December 2026
+Last updated: 25 December 2026
 
 PacingLab is a training analysis app for Android. This policy explains what data it uses and where that
 data goes.
@@ -42,10 +42,11 @@ three kinds of requests. None of them contains a measurement such as heart rate,
 
 - Map tiles from [OpenFreeMap](https://openfreemap.org) to draw route maps. These requests reveal the
   map area being shown, as any map does.
-- Weather forecasts from [Open-Meteo](https://open-meteo.com), only if you show the weather card and
-  allow approximate location. The request contains your approximate position rounded to two decimal
-  places (about 1 km) and nothing else. Your location is not stored, apart from the last forecast,
-  which is kept on the phone.
+- Weather forecasts from [Open-Meteo](https://open-meteo.com), only if you show the weather card or
+  the best time to run and allow approximate location. The request contains your approximate position
+  rounded to two decimal places (about 1 km) and nothing else: not when you sleep, work or run, which
+  the best time to run looks at on the phone. Your location is not stored, apart from the last
+  forecast, which is kept on the phone.
 - The weather during your sessions, from Open-Meteo, because heat changes heart rate and with it the
   estimates made from it. This is on until you switch it off in Settings > Data and privacy. After each
   sync PacingLab looks up the runs that have no weather yet, and it looks up any other session when you

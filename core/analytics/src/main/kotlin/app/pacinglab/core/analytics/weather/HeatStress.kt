@@ -27,10 +27,15 @@ enum class HeatStressLevel {
  * fitness.
  */
 object HeatStress {
-    fun wbgt(temperature: Double, humidityPercent: Double): Double {
-        val vapourPressure = humidityPercent / 100 * 6.105 * exp(17.27 * temperature / (237.7 + temperature))
-        return 0.567 * temperature + 0.393 * vapourPressure + 3.94
-    }
+    fun wbgt(temperature: Double, humidityPercent: Double): Double = shade(temperature, humidityPercent / 100 * saturation(temperature))
+
+    /** The same from the dew point, at which the air's water vapour would saturate it. */
+    fun wbgtOfDewPoint(temperature: Double, dewPoint: Double): Double = shade(temperature, saturation(dewPoint))
+
+    private fun shade(temperature: Double, vapourPressure: Double) = 0.567 * temperature + 0.393 * vapourPressure + 3.94
+
+    /** Water vapour pressure of saturated air in hPa. */
+    private fun saturation(temperature: Double) = 6.105 * exp(17.27 * temperature / (237.7 + temperature))
 
     fun level(wbgt: Double): HeatStressLevel = when {
         wbgt < 18 -> HeatStressLevel.LOW
@@ -50,7 +55,8 @@ object HeatStress {
  * beats a minute at a given pace on warm days. Cold is left alone: it hardly raises heart rate.
  */
 object HeatAdjustment {
-    /** Upper end of the WBGT range with the best performances, °C. */
+    /** The WBGT range with the best performances, °C. */
+    const val OPTIMUM_LOWER = 7.5
     const val OPTIMUM_UPPER = 15.0
 
     /** Share of speed lost per degree of WBGT above [OPTIMUM_UPPER]: the middle of 0.3 to 0.4 %. */

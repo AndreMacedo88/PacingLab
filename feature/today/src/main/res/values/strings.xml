@@ -104,6 +104,45 @@
     <string name="form_fatigued">Fatigued</string>
     <string name="tile_vo2max_change">%1$s in 4 weeks</string>
     <string name="tile_efficiency_detail">At %1$d bpm, %2$s</string>
+    <string name="run_times_title">Best time to run</string>
+    <string name="card_run_times">For a run of the length you set, by weather, daylight and your sleep</string>
+    <string name="run_times_info" formatted="false">When conditions suit a run of the length between the arrows: today, or tomorrow once today is over or has had its run. Whether to run, and how hard, is what readiness and training status are for.\n\nEvery quarter of an hour, from an hour after waking to two hours before you usually fall asleep, is judged as good, fair or poor. A run is as good as its worst quarter on its worst condition:\n- Rain: fair from 0.2 mm an hour or a chance of 30 %, poor from 1 mm an hour. No run is offered in thunder or in the half hour after it.\n- Wind: fair from 7 m/s, poor from 11 m/s or with gusts of 17 m/s. Forecasts are for 10 m above the ground; among houses and trees you feel less.\n- Heat: fair from 18 °C WBGT, which counts humidity, and poor from 23 °C.\n- Cold: fair when it feels like -10 °C.\n- Ground: poor when it is frozen and has been rained on in the last 12 hours, fair with snow. The forecast does not know your paths.\n- Darkness: fair.\n- Bedtime: fair when the run ends less than four hours before you usually fall asleep, because hard exercise then goes with later and shorter sleep.\n\nRuns that come out alike are told apart by rain, then by what warmth and wind cost, then by how near they are to your sharpest hours. When many starts are as good, the card gives the time they lie in instead of one of them.\n\n# The strip\nTall green stretches are good, lower amber ones fair and low orange ones poor. A thin line marks times that are over, at work or under thunder. Rain is blue, darkness is shaded, and the chosen time is framed. Hold or slide a finger on the strip to read another time.\n\nIn Settings > Training you can leave out your working hours and choose whether darkness counts. The forecast is Open-Meteo\'s, hour by hour, and less certain the further ahead.</string>
+    <string name="run_times_advanced" formatted="false" tools:ignore="Typos,TypographyDashes,TypographyFractions">The day is cut into quarters of an hour $q$. Each condition $c$ gives each quarter a level $L_c(q)$ from 0 (good) to 2 (poor), and a run over the quarters $Q$ has the level\n\n$$L = \\max_{q \\in Q}\\, \\max_c\\; L_c(q)$$\n\nAmong the runs of a day the first by this order is taken: fewest poor conditions, fewest fair ones, least rain (one step per 10 % chance and per 0.2 mm), least cost of warmth and wind to the whole per cent, then the shortest way to the middle of the hours in which the alertness model has you sharpest.\n\n# Warmth\nWBGT in the shade, with $e$ the vapour pressure in hPa at the dew point:\n\n$$W = 0.567\\, T + 0.393\\, e + 3.94$$\n\nEndurance performance is best from 7.5 to 15 °C WBGT and falls by 0.3 to 0.4 % per degree outside (Mantzios 2022), so in per cent\n\n$$c_W = 0.35\\, \\max(0,\\; W - 15,\\; 7.5 - W)$$\n\n# Wind\nAir resistance takes 7.5 % of the energy at 6 m/s and grows with the square of the speed through the air (Pugh 1971). A runner meets about 0.6 of the forecast wind $u$. On a course that returns to its start, wind then adds, in per cent,\n\n$$c_u = \\frac{7.5}{6^2}\\, (0.6\\, u)^2$$\n\nBoth costs only compare times with each other. Below 4 m/s at the runner, a wind tunnel study found no effect beyond the usual variation (Yamashita 2024), which is 7 m/s in the forecast.\n\n# Any time\nThe card gives a stretch when the starts next to the best one have the same conditions against them, at most one step more rain and at most 1 % more cost, over an hour or more.</string>
+    <string name="run_times_today">Today</string>
+    <string name="run_times_tomorrow">Tomorrow</string>
+    <string name="run_times_today_any">Today, any time</string>
+    <string name="run_times_tomorrow_any">Tomorrow, any time</string>
+    <string name="run_times_span">%1$s–%2$s</string>
+    <string name="run_times_none">No time</string>
+    <string name="run_times_none_detail">No stretch of this length is free. Try a shorter run.</string>
+    <string name="run_times_better_tomorrow">Better tomorrow, %1$s–%2$s</string>
+    <string name="run_times_shorter">Shorter run</string>
+    <string name="run_times_longer">Longer run</string>
+    <string name="run_times_minutes">%1$d min</string>
+    <string name="run_times_hours">%1$d h</string>
+    <string name="run_times_hours_minutes">%1$d h %2$02d</string>
+    <string name="run_times_good">Good</string>
+    <string name="run_times_fair">Fair</string>
+    <string name="run_times_poor">Poor</string>
+    <string name="run_times_dry">Dry</string>
+    <string name="run_times_trace">Hardly any rain</string>
+    <string name="run_times_wind">Wind %1$d m/s</string>
+    <string name="run_times_gusts">Gusts %1$d m/s</string>
+    <string name="run_times_daylight">Daylight</string>
+    <string name="run_times_dark">Dark</string>
+    <string name="run_times_partly_dark">Partly dark</string>
+    <string name="run_times_ice">Ice likely</string>
+    <string name="run_times_snow_ground">Snow on the ground</string>
+    <string name="run_times_rain">Rain, %1$s mm</string>
+    <string name="run_times_light_rain">Light rain</string>
+    <string name="run_times_light_snow">Light snow</string>
+    <string name="run_times_rain_chance">%1$d%% chance of rain</string>
+    <string name="run_times_warm">Warm</string>
+    <string name="run_times_hot">Hot</string>
+    <string name="run_times_cold">Very cold</string>
+    <string name="run_times_bedtime">Near bedtime</string>
+    <string name="run_times_strip">Times for a run from %1$s to %2$s, the best from %3$s to %4$s</string>
+    <string name="run_times_strip_plain">Times for a run from %1$s to %2$s</string>
     <string name="weather_title">Weather</string>
     <string name="card_weather">Now and the coming hours where you are</string>
     <string name="weather_info" formatted="false">Forecast by Open-Meteo (open-meteo.com, CC BY 4.0), which blends the national weather services\' models; in Denmark that includes DMI\'s.\n\nOnly your approximate position, rounded to about 1 km, is sent, with no other data. A forecast is reused for 20 minutes while you stay nearby.\n\nFeels like combines temperature, wind and humidity. Dew point is the measure of humidity that matters when running in heat: the higher it is, the less your sweat evaporates and cools you. Wind is in metres per second. Each hour shows its chance of rain from 20 % up.</string>

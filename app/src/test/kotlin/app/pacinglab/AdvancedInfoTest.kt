@@ -60,6 +60,7 @@ class AdvancedInfoTest {
         app.pacinglab.feature.workouts.R.string.effort_advanced,
         app.pacinglab.feature.workouts.R.string.session_decoupling_advanced,
         app.pacinglab.feature.workouts.R.string.conditions_advanced,
+        app.pacinglab.feature.today.R.string.run_times_advanced,
     )
 
     @Test

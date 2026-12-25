@@ -69,6 +69,7 @@ enum class TodayCard(
         TodaySection.TRAINING,
         hiddenByDefault = true,
     ),
+    RUN_TIME("run_time", true, R.string.run_times_title, R.string.card_run_times, TodaySection.TRAINING),
     WEATHER("weather", true, R.string.weather_title, R.string.card_weather, TodaySection.TRAINING),
     ;
 

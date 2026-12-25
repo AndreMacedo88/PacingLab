@@ -229,7 +229,7 @@
     <string name="physiology_editor_max_estimated">Optional. Leave empty to use the highest heart rate you held in your workouts, now %1$d bpm.</string>
     <string name="settings_section_profile">Profile</string>
     <string name="settings_profile_summary">Sex, birth date, heart rate and zones</string>
-    <string name="settings_training_summary">Joining workouts, gym sessions, heat</string>
+    <string name="settings_training_summary">Joining workouts, gym sessions, heat, best time to run</string>
     <string name="settings_sleep_summary">Sleep need, free days, morning reminder, illness notice</string>
     <string name="settings_appearance_title">Appearance and units</string>
     <string name="settings_appearance_summary">Theme, colour, light or dark, pace or speed, route colours</string>
@@ -243,6 +243,12 @@
     <string name="settings_data_summary">Data sources, weather lookups, backups</string>
     <string name="settings_free_days">Free days</string>
     <string name="settings_free_days_summary">Days without work or a fixed start. Sleep timing compares the nights before them with the other nights.</string>
+    <string name="settings_working_hours">Leave out working hours</string>
+    <string name="settings_working_hours_summary">Best time to run offers nothing between these times, except on your free days (Settings &gt; Sleep).</string>
+    <string name="settings_working_hours_from">From</string>
+    <string name="settings_working_hours_until">Until</string>
+    <string name="settings_daylight">Prefer daylight</string>
+    <string name="settings_daylight_summary">Best time to run counts a run in the dark as fair at best. Switched off, darkness makes no difference.</string>
     <string name="settings_heat">Correct estimates for heat</string>
     <string name="settings_heat_summary">VO2max and aerobic efficiency of warm runs are raised by the cost of heat (Mantzios 2022). Decoupling only marks warm runs either way.</string>
     <string name="settings_sex">Sex</string>

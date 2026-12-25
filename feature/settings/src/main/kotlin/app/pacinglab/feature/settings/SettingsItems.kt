@@ -130,7 +130,7 @@ internal fun SettingsItem(title: String, summary: String, @DrawableRes icon: Int
 @Composable
 internal fun RangeItem(
     title: String,
-    summary: String,
+    summary: String?,
     value: Int,
     range: IntRange,
     format: @Composable (Int) -> String,
@@ -158,7 +158,7 @@ internal fun RangeItem(
                 note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
-        Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        summary?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         above()
         val physical = physicalControls()
         val interaction = remember { MutableInteractionSource() }

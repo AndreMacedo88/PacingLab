@@ -172,6 +172,9 @@ fun SettingsSectionRoute(
             onSessionWeather = viewModel::setSessionWeather,
             onFreeDays = viewModel::setFreeDays,
             onHeatAdjustment = viewModel::setHeatAdjustment,
+            onSkipWork = viewModel::setSkipWork,
+            onWorkingHours = viewModel::setWorkingHours,
+            onPreferDaylight = viewModel::setPreferDaylight,
             onArrangeWidget = viewModel::arrangeWidget,
             onResetWidget = viewModel::resetWidget,
             onWidgetChart = viewModel::setWidgetChart,
@@ -211,6 +214,9 @@ class SettingsActions(
     val onSessionWeather: (Boolean) -> Unit = {},
     val onFreeDays: (Set<DayOfWeek>) -> Unit = {},
     val onHeatAdjustment: (Boolean) -> Unit = {},
+    val onSkipWork: (Boolean) -> Unit = {},
+    val onWorkingHours: (LocalTime, LocalTime) -> Unit = { _, _ -> },
+    val onPreferDaylight: (Boolean) -> Unit = {},
     val onArrangeWidget: (List<PlacedCard>) -> Unit = {},
     val onResetWidget: () -> Unit = {},
     val onWidgetChart: (WidgetChart) -> Unit = {},
@@ -338,6 +344,15 @@ fun SettingsSectionScreen(
                             onChange = actions.onHeatAdjustment,
                         )
                     }
+                    tile("working_hours", flashing) { WorkingHoursItem(preferences, actions.onSkipWork, actions.onWorkingHours) }
+                    tile("daylight", flashing) {
+                        SwitchItem(
+                            title = stringResource(R.string.settings_daylight),
+                            summary = stringResource(R.string.settings_daylight_summary),
+                            checked = preferences.preferDaylight,
+                            onChange = actions.onPreferDaylight,
+                        )
+                    }
                 }
 
                 SettingsSection.SLEEP -> {
@@ -446,7 +461,7 @@ fun SettingsSectionScreen(
  */
 internal val SETTINGS_ON_PAGE: Map<SettingsSection, List<String>> = mapOf(
     SettingsSection.PROFILE to listOf("sex", "birth_date", "physiology"),
-    SettingsSection.TRAINING to listOf("merge_gap", "strength_in_load", "gym_reminder", "heat"),
+    SettingsSection.TRAINING to listOf("merge_gap", "strength_in_load", "gym_reminder", "heat", "working_hours", "daylight"),
     SettingsSection.SLEEP to listOf("sleep_need", "free_days", "morning_reminder", "morning_fallback", "illness_notice"),
     SettingsSection.APPEARANCE to listOf("theme", "colour", "dark_mode", "depth", "speed", "route_coloring"),
     SettingsSection.DATA to listOf("data_sources", "session_weather", "backup", "weekly_backup", "backup_reminder", "restore"),
@@ -558,6 +573,59 @@ private fun MorningFallbackItem(time: LocalTime, onChange: (LocalTime) -> Unit, 
         default = MorningQuestion.DEFAULT_FALLBACK.minuteOfDay(),
     )
 }
+
+/** Hours the best time to run leaves out on working days: a switch, and while it is on the two times. */
+@Composable
+private fun WorkingHoursItem(
+    preferences: UserPreferences,
+    onSkip: (Boolean) -> Unit,
+    onHours: (LocalTime, LocalTime) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        SwitchItem(
+            title = stringResource(R.string.settings_working_hours),
+            summary = stringResource(R.string.settings_working_hours_summary),
+            checked = preferences.skipWork,
+            onChange = onSkip,
+        )
+        if (preferences.skipWork) {
+            val start = preferences.workStart.minuteOfDay()
+            val end = preferences.workEnd.minuteOfDay()
+            // Moving one time past the other takes the other along.
+            val save = { from: Int, to: Int -> onHours(LocalTime.ofSecondOfDay(from * 60L), LocalTime.ofSecondOfDay(to * 60L)) }
+            WorkTimeItem(
+                title = stringResource(R.string.settings_working_hours_from),
+                minutes = start,
+                range = WORK_FIRST..WORK_LAST - WORK_STEP,
+                onChange = { save(it, maxOf(end, it + WORK_STEP)) },
+            )
+            WorkTimeItem(
+                title = stringResource(R.string.settings_working_hours_until),
+                minutes = end,
+                range = WORK_FIRST + WORK_STEP..WORK_LAST,
+                onChange = { save(minOf(start, it - WORK_STEP), it) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun WorkTimeItem(title: String, minutes: Int, range: IntRange, onChange: (Int) -> Unit) {
+    RangeItem(
+        title = title,
+        summary = null,
+        value = minutes.coerceIn(range),
+        range = range,
+        step = WORK_STEP,
+        format = { LocalTime.ofSecondOfDay(it * 60L).format(CLOCK_TIME) },
+        onChange = onChange,
+    )
+}
+
+private const val WORK_FIRST = 5 * 60
+private const val WORK_LAST = 22 * 60
+private const val WORK_STEP = 30
 
 private fun LocalTime.minuteOfDay(): Int = toSecondOfDay() / 60
 

@@ -57,6 +57,7 @@ import app.pacinglab.core.analytics.recovery.Readiness
 import app.pacinglab.core.analytics.recovery.SleepRating
 import app.pacinglab.core.analytics.recovery.SleepScore
 import app.pacinglab.core.data.repository.PlacedCard
+import app.pacinglab.core.data.weather.RunTimeState
 import app.pacinglab.core.designsystem.chart.DataScreen
 import app.pacinglab.core.designsystem.chart.HeartRateChart
 import app.pacinglab.core.designsystem.chart.MiniBars
@@ -95,6 +96,7 @@ import app.pacinglab.core.ui.HeartRateTodayCard
 import app.pacinglab.core.ui.NightlyTile
 import app.pacinglab.core.ui.TileRow
 import kotlinx.coroutines.delay
+import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -159,6 +161,7 @@ fun TodayRoute(
         onRefresh = viewModel::refresh,
         onRate = viewModel::rate,
         onRateGym = viewModel::rateGym,
+        onRunLength = viewModel::setRunLength,
         onArrange = viewModel::arrange,
         onResetArrangement = viewModel::resetArrangement,
         focus = focus,
@@ -194,7 +197,7 @@ private sealed interface TodayRow {
 /**
  * The day as a briefing, arranged by the athlete: what waits to be done, readiness as the answer to "how am I",
  * alertness, last night's vitals and today's heart rate, then training: the latest session, the training
- * status and the load tiles, and the weather. Every card opens its detail or its home on another tab, scrolled
+ * status and the load tiles, the best time for the next run and the weather. Every card opens its detail or its home on another tab, scrolled
  * to it. The pencil in the app bar, or a long press on a card, switches to arranging the cards.
  */
 @Composable
@@ -208,6 +211,7 @@ fun TodayScreen(
     onRefresh: () -> Unit = {},
     onRate: (Int) -> Unit = {},
     onRateGym: (List<String>, Int) -> Unit = { _, _ -> },
+    onRunLength: (Duration) -> Unit = {},
     onArrange: (List<PlacedCard>) -> Unit = {},
     onResetArrangement: () -> Unit = {},
     initiallyEditing: Boolean = false,
@@ -307,6 +311,7 @@ fun TodayScreen(
                                     onOpen = onOpen,
                                     onRate = rate,
                                     onRateGym = onRateGym,
+                                    onRunLength = onRunLength,
                                     weatherAccess = weatherAccess,
                                     locale = locale,
                                     zoneId = zoneId,
@@ -369,6 +374,9 @@ private fun TodayUiState.Loaded.rows(answering: Boolean = false): List<TodayRow>
 
             TodayCard.SLEEP_DEBT -> sleepDebts.isNotEmpty()
 
+            // Without a forecast the weather card says why, once for both.
+            TodayCard.RUN_TIME -> extras.runTimes !is RunTimeState.NoForecast || cards.none { it.visible && it.id == TodayCard.WEATHER.id }
+
             else -> true
         }
     }
@@ -411,6 +419,7 @@ private fun WideCard(
     onOpen: (TodayDestination) -> Unit,
     onRate: (Int) -> Unit,
     onRateGym: (List<String>, Int) -> Unit,
+    onRunLength: (Duration) -> Unit,
     weatherAccess: WeatherAccess,
     locale: Locale,
     zoneId: ZoneId,
@@ -475,6 +484,8 @@ private fun WideCard(
                 routeColoring = state.routeColoring,
             )
         }
+
+        TodayCard.RUN_TIME -> RunTimeCard(state.extras.runTimes, locale, zoneId, weatherAccess, onRunLength)
 
         TodayCard.WEATHER -> WeatherCard(state.extras.weather, locale, weatherAccess)
 

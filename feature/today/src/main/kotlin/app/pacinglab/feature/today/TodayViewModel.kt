@@ -45,6 +45,8 @@ import app.pacinglab.core.data.repository.WorkoutRepository
 import app.pacinglab.core.data.strain.DaytimeStrainRepository
 import app.pacinglab.core.data.strain.StrainHistory
 import app.pacinglab.core.data.sync.SyncScheduler
+import app.pacinglab.core.data.weather.RunTimeRepository
+import app.pacinglab.core.data.weather.RunTimeState
 import app.pacinglab.core.data.weather.WeatherRepository
 import app.pacinglab.core.data.weather.WeatherState
 import app.pacinglab.core.model.HeartRateSeries
@@ -57,6 +59,7 @@ import app.pacinglab.core.model.ZoneSet
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -66,10 +69,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -121,6 +127,7 @@ data class TodayExtras(
     val strain: StrainHistory? = null,
     val alertness: AlertnessHistory? = null,
     val backup: BackupState? = null,
+    val runTimes: RunTimeState? = null,
 )
 
 sealed interface TodayUiState {
@@ -191,15 +198,22 @@ class TodayViewModel @Inject constructor(
     private val dayHeartRate: DayHeartRateRepository,
     private val performance: PerformanceRepository,
     private val weather: WeatherRepository,
+    runTimes: RunTimeRepository,
     private val trainingStatus: TrainingStatusRepository,
     private val strain: DaytimeStrainRepository,
     private val alertness: AlertnessRepository,
     private val backups: BackupRepository,
-    preferences: UserPreferencesRepository,
+    private val preferences: UserPreferencesRepository,
 ) : ViewModel() {
     private val trainingAnchors = trainingLoad.anchors
 
     private val cards = dashboards.layout(Dashboard.TODAY).map { it.arrange(TodayCard.catalog) }
+
+    private val weatherNow = weather.observe().startingWithLast()
+
+    private val runTimesNow = runTimes.observe().startingWithLast()
+
+    private fun runTimesWhen(shown: Boolean): Flow<RunTimeState?> = if (shown) runTimesNow else flowOf(null)
 
     /** Cards from other screens cost nothing while hidden: their data is read only when shown. */
     private val extras = cards.map { placed -> placed.filter { it.visible }.mapNotNull { TodayCard.of(it.id) }.toSet() }
@@ -225,7 +239,7 @@ class TodayViewModel @Inject constructor(
                 if (TodayCard.HEART_RATE in visible) dayHeartRate.observeToday() else flowOf(null),
                 trainingAnchors,
                 performanceCards,
-                if (TodayCard.WEATHER in visible) weather.observe() else flowOf(null),
+                if (TodayCard.WEATHER in visible) weatherNow else flowOf(null),
                 if (TodayCard.TRAINING_STATUS in visible) trainingStatus.observeStatus() else flowOf(null),
             ) { heartRate, anchors, fromPerformance, weatherNow, status ->
                 fromPerformance.copy(
@@ -235,6 +249,7 @@ class TodayViewModel @Inject constructor(
                     trainingStatus = status,
                 )
             }.combine(if (TodayCard.TODO in visible) backups.observeDue() else flowOf(null)) { extras, due -> extras.copy(backup = due) }
+                .combine(runTimesWhen(TodayCard.RUN_TIME in visible)) { extras, times -> extras.copy(runTimes = times) }
         }
 
     private val built = combine(
@@ -287,6 +302,11 @@ class TodayViewModel @Inject constructor(
 
     /** Looks up the weather again, for instance once the athlete allowed location. */
     fun refreshWeather() = weather.refresh()
+
+    /** Keeps the length of run the best time is looked for. */
+    fun setRunLength(length: Duration) {
+        viewModelScope.launch { preferences.setRunLength(length) }
+    }
 
     /** Records how rested the athlete feels today, or forgets the answer when they pick it again. */
     fun rate(rating: Int) {
@@ -388,6 +408,15 @@ class TodayViewModel @Inject constructor(
             kind = if (session.sport == Sport.RUN) kinds.kindOf(session, anchors) else null,
             polarizedZones = sessionAnchors?.let { Zones.of(ZoneModel.POLARIZED_THREE, it) },
         )
+    }
+
+    /**
+     * This flow, starting at once with the last value it had here, null at first: a forecast still being downloaded does
+     * not keep the rest of Today waiting, and coming back to Today does not blank its card.
+     */
+    private fun <T : Any> Flow<T>.startingWithLast(): Flow<T?> {
+        var last: T? = null
+        return onEach { last = it }.onStart<T?> { emit(last) }
     }
 
     companion object {

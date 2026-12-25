@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import app.pacinglab.core.analytics.load.BanisterWeighting
+import app.pacinglab.core.analytics.weather.RunTimes
 import app.pacinglab.core.analytics.workout.TrainingSessions
 import app.pacinglab.core.data.reminder.MorningQuestion
 import app.pacinglab.core.model.RouteColoring
@@ -141,6 +142,9 @@ enum class Vo2MaxMethod {
  * @property widgetChart what the home-screen widget charts over the last seven days.
  * @property routeColoring what routes on maps are coloured by, until changed on the full-screen map.
  * @property vo2maxMethod which VO2max the screens show.
+ * @property runLength the length of run the best time is looked for; null until chosen, for the usual length of recent runs.
+ * @property skipWork the best time to run leaves out the hours from [workStart] to [workEnd] on days that are not free.
+ * @property preferDaylight the best time to run counts a run in the dark as fair at best.
  */
 data class UserPreferences(
     val sessionMergeGap: Duration = TrainingSessions.DEFAULT_MAX_GAP,
@@ -166,6 +170,11 @@ data class UserPreferences(
     val widgetChart: WidgetChart = WidgetChart.READINESS,
     val routeColoring: RouteColoring = RouteColoring.ZONES_FIVE,
     val vo2maxMethod: Vo2MaxMethod = Vo2MaxMethod.PACINGLAB,
+    val runLength: Duration? = null,
+    val skipWork: Boolean = false,
+    val workStart: LocalTime = DEFAULT_WORK_START,
+    val workEnd: LocalTime = DEFAULT_WORK_END,
+    val preferDaylight: Boolean = true,
 ) {
     /** The colour the app wears. */
     val palette: PaletteChoice get() = paletteOf(design)
@@ -175,6 +184,11 @@ data class UserPreferences(
 
     /** Age in whole years on [date], or null without a birth date. */
     fun ageOn(date: LocalDate): Int? = birthDate?.let { Period.between(it, date).years }
+
+    companion object {
+        val DEFAULT_WORK_START: LocalTime = LocalTime.of(8, 0)
+        val DEFAULT_WORK_END: LocalTime = LocalTime.of(16, 0)
+    }
 }
 
 @Singleton
@@ -283,9 +297,53 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         dataStore.edit { it[VO2MAX_METHOD] = method.name }
     }
 
+    suspend fun setRunLength(length: Duration) {
+        require(validRunLength(length)) { "Run length must be quarters of an hour within ${RunTimes.LENGTHS}" }
+        dataStore.edit { it[RUN_LENGTH_MINUTES] = length.toMinutes().toInt() }
+    }
+
+    suspend fun setSkipWork(on: Boolean) {
+        dataStore.edit { it[SKIP_WORK] = on }
+    }
+
+    /** Sets the working hours, which start and end on one day. */
+    suspend fun setWorkingHours(start: LocalTime, end: LocalTime) {
+        require(start < end) { "Work must end after it starts" }
+        dataStore.edit {
+            it[WORK_START_MINUTES] = start.toSecondOfDay() / 60
+            it[WORK_END_MINUTES] = end.toSecondOfDay() / 60
+        }
+    }
+
+    suspend fun setPreferDaylight(on: Boolean) {
+        dataStore.edit { it[PREFER_DAYLIGHT] = on }
+    }
+
     companion object {
         /** The settings in [values], each at its default where none is stored. */
-        internal fun read(values: Preferences): UserPreferences = UserPreferences(
+        internal fun read(values: Preferences): UserPreferences = readRunning(values, readGeneral(values))
+
+        private fun readRunning(values: Preferences, general: UserPreferences): UserPreferences {
+            val start = values[WORK_START_MINUTES]?.let(::timeOfDay)
+            val end = values[WORK_END_MINUTES]?.let(::timeOfDay)
+            val valid = start != null && end != null && start < end
+            return general.copy(
+                runLength = values[RUN_LENGTH_MINUTES]?.let { Duration.ofMinutes(it.toLong()) }?.takeIf(::validRunLength),
+                skipWork = values[SKIP_WORK] ?: false,
+                workStart = if (valid) start else UserPreferences.DEFAULT_WORK_START,
+                workEnd = if (valid) end else UserPreferences.DEFAULT_WORK_END,
+                preferDaylight = values[PREFER_DAYLIGHT] ?: true,
+            )
+        }
+
+        private fun timeOfDay(minutes: Int): LocalTime? = minutes.takeIf {
+            it in 0 until 24 * 60
+        }?.let { LocalTime.ofSecondOfDay(it * 60L) }
+
+        private fun validRunLength(length: Duration): Boolean =
+            length in RunTimes.LENGTHS && length.toMinutes() % RunTimes.STEP.toMinutes() == 0L
+
+        private fun readGeneral(values: Preferences): UserPreferences = UserPreferences(
             sessionMergeGap = values[SESSION_MERGE_GAP_MINUTES]?.let { Duration.ofMinutes(it.toLong()) }
                 ?.takeIf { it in Duration.ZERO..MAX_MERGE_GAP } ?: TrainingSessions.DEFAULT_MAX_GAP,
             design = values[DESIGN]?.let { name -> DesignChoice.entries.firstOrNull { it.name == name } } ?: DesignChoice.TACTILE,
@@ -362,5 +420,10 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         private val WIDGET_CHART = stringPreferencesKey("widget_chart")
         private val ROUTE_COLORING = stringPreferencesKey("route_coloring")
         private val VO2MAX_METHOD = stringPreferencesKey("vo2max_method")
+        private val RUN_LENGTH_MINUTES = intPreferencesKey("run_length_minutes")
+        private val SKIP_WORK = booleanPreferencesKey("run_times_skip_work")
+        private val WORK_START_MINUTES = intPreferencesKey("work_start_minutes")
+        private val WORK_END_MINUTES = intPreferencesKey("work_end_minutes")
+        private val PREFER_DAYLIGHT = booleanPreferencesKey("run_times_prefer_daylight")
     }
 }

@@ -41,6 +41,8 @@ import app.pacinglab.core.data.repository.Vo2MaxHistory
 import app.pacinglab.core.data.repository.WeeklyBackupProblem
 import app.pacinglab.core.data.repository.WeeklyBackupState
 import app.pacinglab.core.data.strain.StrainHistory
+import app.pacinglab.core.data.weather.RunTimeState
+import app.pacinglab.core.data.weather.WeatherState
 import app.pacinglab.core.designsystem.component.InfoDialog
 import app.pacinglab.core.designsystem.theme.PacingLabTheme
 import app.pacinglab.core.model.HeartRateAnchors
@@ -221,6 +223,7 @@ class TodayScreenScreenshotTest {
                 progress = 21,
             ),
             alertness = SampleAlertness.history(today, ZoneOffset.UTC, now = java.time.LocalTime.of(11, 40)),
+            runTimes = SampleRunTimes.ready(minutes = 45),
         ),
         sleepHealth = SleepHistory.of(nights).health.filterKeys { it > today.minusDays(TodayViewModel.TILE_DAYS.toLong()) },
         sleepDebts = SleepHistory.of(nights).debts.filterKeys { it > today.minusDays(TodayViewModel.TILE_DAYS.toLong()) },
@@ -440,6 +443,24 @@ class TodayScreenScreenshotTest {
         assertThat(opened).isEqualTo(
             listOf(TodayDestination.Tab(TodayTab.LOAD, "form"), TodayDestination.Tab(TodayTab.BODY, "vitals")),
         )
+    }
+
+    @Test
+    @Config(qualifiers = "w384dp-h4000dp-xxhdpi")
+    fun withoutAForecastOneCardTellsWhy() {
+        val state = loaded(nights(40)).let {
+            it.copy(extras = it.extras.copy(runTimes = RunTimeState.NoForecast(WeatherState.NoConnection)))
+        }
+        var cards by mutableStateOf(state.cards)
+        compose.setContent {
+            PacingLabTheme { TodayScreen(state.copy(cards = cards), onOpen = {}, zoneId = ZoneOffset.UTC) }
+        }
+        compose.onNodeWithText("Best time to run").assertDoesNotExist()
+
+        // With the weather card hidden, the other tells.
+        cards = cards.map { if (it.id == TodayCard.WEATHER.id) it.copy(visible = false) else it }
+
+        compose.onNodeWithText("Best time to run").assertExists()
     }
 
     @Test

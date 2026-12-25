@@ -72,6 +72,12 @@ object SearchIndex {
             listOf("mental", "sharp", "sleepiness", "focus", "concentration"),
         ),
         SearchEntry(
+            TodayCard.RUN_TIME.title,
+            SearchGroup.TODAY,
+            TodayKey(TodayCard.RUN_TIME.id),
+            listOf("when to run", "weather window", "slot", "rain", "wind", "ice", "daylight", "forecast", "plan"),
+        ),
+        SearchEntry(
             TodayR.string.weather_title,
             SearchGroup.TODAY,
             TodayKey(TodayCard.WEATHER.id),
@@ -209,6 +215,16 @@ object SearchIndex {
             "rpe",
         ),
         setting(SettingsR.string.settings_heat, SettingsSection.TRAINING, "heat", "heat adjustment", "wbgt", "hot weather"),
+        setting(
+            SettingsR.string.settings_working_hours,
+            SettingsSection.TRAINING,
+            "working_hours",
+            "best time to run",
+            "work",
+            "office",
+            "job",
+        ),
+        setting(SettingsR.string.settings_daylight, SettingsSection.TRAINING, "daylight", "best time to run", "dark", "night", "light"),
         setting(SettingsR.string.settings_sleep_need, SettingsSection.SLEEP, "sleep_need", "hours of sleep", "need"),
         setting(SettingsR.string.settings_free_days, SettingsSection.SLEEP, "free_days", "weekend", "work days"),
         setting(

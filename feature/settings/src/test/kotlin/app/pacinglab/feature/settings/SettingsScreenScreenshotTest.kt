@@ -68,6 +68,9 @@ class SettingsScreenScreenshotTest {
     fun training() = capture(SettingsSection.TRAINING)
 
     @Test
+    fun trainingWithWorkingHours() = capture(SettingsSection.TRAINING, preferences.copy(skipWork = true))
+
+    @Test
     @Config(qualifiers = PHONE)
     fun sleep() = capture(SettingsSection.SLEEP)
 
